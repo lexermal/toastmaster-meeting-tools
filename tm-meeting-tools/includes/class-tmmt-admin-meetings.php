@@ -16,7 +16,7 @@ class TMMT_Admin_Meetings {
 	 * Hooks.
 	 */
 	public static function init() {
-		foreach ( array( 'create_meeting', 'save_meeting', 'delete_meeting', 'save_agenda' ) as $action ) {
+		foreach ( array( 'create_meeting', 'save_meeting', 'delete_meeting', 'save_agenda', 'reset_speech_evaluation' ) as $action ) {
 			add_action( 'admin_post_tmmt_' . $action, array( __CLASS__, 'handle_' . $action ) );
 		}
 	}
@@ -147,6 +147,8 @@ class TMMT_Admin_Meetings {
 			</label>
 			<?php submit_button( __( 'Save meeting', 'tm-meeting-tools' ), 'primary', 'submit', false ); ?>
 		</form>
+
+		<?php self::speech_evaluations_in_progress( $m ); ?>
 
 		<h2><?php esc_html_e( 'Agenda', 'tm-meeting-tools' ); ?></h2>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
@@ -337,6 +339,50 @@ class TMMT_Admin_Meetings {
 		}
 		// No notice: landing on the new meeting's page shows it worked.
 		TMMT_Admin::back( admin_url( 'admin.php?page=tmmt-meetings&meeting=' . $res['id'] ), null );
+	}
+
+	/**
+	 * Speeches someone is evaluating with the Speech Evaluator tool. Only one phone can evaluate a speech,
+	 * so an admin can reset one that is blocked (e.g. started by mistake on someone else's phone).
+	 *
+	 * @param array $m Meeting with agenda.
+	 */
+	private static function speech_evaluations_in_progress( $m ) {
+		$claims = TMMT_Results::speech_evaluation_claims( (int) $m['id'], '' );
+		if ( ! $claims ) {
+			return;
+		}
+		$items = array_column( $m['agenda'], null, 'id' );
+		?>
+		<h2><?php esc_html_e( 'Speech evaluations in progress', 'tm-meeting-tools' ); ?></h2>
+		<p class="description"><?php esc_html_e( 'Each speech can only be evaluated on one phone. Reset an evaluation to delete it and let someone else evaluate that speech.', 'tm-meeting-tools' ); ?></p>
+		<ul>
+			<?php foreach ( $claims as $c ) : ?>
+				<?php $it = isset( $items[ $c['agenda_item_id'] ] ) ? $items[ $c['agenda_item_id'] ] : null; ?>
+				<li>
+					<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="tmmt-inline-form">
+						<input type="hidden" name="action" value="tmmt_reset_speech_evaluation">
+						<input type="hidden" name="meeting_id" value="<?php echo esc_attr( $m['id'] ); ?>">
+						<input type="hidden" name="item_id" value="<?php echo esc_attr( $c['agenda_item_id'] ); ?>">
+						<?php wp_nonce_field( 'tmmt_reset_speech_evaluation_' . $m['id'] ); ?>
+						<strong><?php echo esc_html( $it ? $it['label'] . ' - ' . $it['person_name'] : __( 'Removed agenda item', 'tm-meeting-tools' ) ); ?></strong>
+						<button type="submit" class="button" onclick="return confirm(this.dataset.confirm)" data-confirm="<?php esc_attr_e( 'Reset this speech evaluation? What was entered so far is deleted.', 'tm-meeting-tools' ); ?>"><?php esc_html_e( 'Reset evaluation', 'tm-meeting-tools' ); ?></button>
+					</form>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+		<?php
+	}
+
+	/**
+	 * Resets (frees and deletes) one speech evaluation.
+	 */
+	public static function handle_reset_speech_evaluation() {
+		$meeting_id = isset( $_POST['meeting_id'] ) ? absint( $_POST['meeting_id'] ) : 0;
+		TMMT_Admin::guard( 'tmmt_reset_speech_evaluation_' . $meeting_id );
+		$item_id = isset( $_POST['item_id'] ) ? absint( $_POST['item_id'] ) : 0;
+		TMMT_Results::reset_speech_evaluation( $meeting_id, $item_id );
+		TMMT_Admin::back( admin_url( 'admin.php?page=tmmt-meetings&meeting=' . $meeting_id ), __( 'Speech evaluation reset.', 'tm-meeting-tools' ) );
 	}
 
 	/**

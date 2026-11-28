@@ -30,10 +30,10 @@ class TMMT_Frontend {
 		$v = fn( $file ) => TMMT_VERSION . '.' . (int) filemtime( TMMT_DIR . $file );
 		wp_register_style( 'tmmt-front', TMMT_URL . 'assets/css/front.css', array(), $v( 'assets/css/front.css' ) );
 		wp_register_script( 'tmmt-core', TMMT_URL . 'assets/js/core.js', array( 'wp-i18n' ), $v( 'assets/js/core.js' ), true );
-		foreach ( array( 'timer', 'ah-counter', 'feedback', 'general-evaluator' ) as $tool ) {
+		foreach ( array( 'timer', 'ah-counter', 'feedback', 'speech-evaluator', 'general-evaluator' ) as $tool ) {
 			wp_register_script( 'tmmt-' . $tool, TMMT_URL . 'assets/js/' . $tool . '.js', array( 'tmmt-core' ), $v( 'assets/js/' . $tool . '.js' ), true );
 		}
-		wp_register_script( 'tmmt-app', TMMT_URL . 'assets/js/app.js', array( 'tmmt-timer', 'tmmt-ah-counter', 'tmmt-feedback', 'tmmt-general-evaluator' ), $v( 'assets/js/app.js' ), true );
+		wp_register_script( 'tmmt-app', TMMT_URL . 'assets/js/app.js', array( 'tmmt-timer', 'tmmt-ah-counter', 'tmmt-feedback', 'tmmt-speech-evaluator', 'tmmt-general-evaluator' ), $v( 'assets/js/app.js' ), true );
 		wp_set_script_translations( 'tmmt-core', 'tm-meeting-tools', TMMT_DIR . 'languages' );
 
 		wp_register_script(
@@ -250,10 +250,11 @@ class TMMT_Frontend {
 	 */
 	public static function tabs() {
 		return array(
-			'agenda'     => __( 'Agenda', 'tm-meeting-tools' ),
-			'timer'      => __( 'Timer', 'tm-meeting-tools' ),
-			'ah-counter' => __( 'Grammarian', 'tm-meeting-tools' ),
-			'feedback'   => __( 'General Evaluator', 'tm-meeting-tools' ),
+			'agenda'           => __( 'Agenda', 'tm-meeting-tools' ),
+			'timer'            => __( 'Timer', 'tm-meeting-tools' ),
+			'ah-counter'       => __( 'Grammarian', 'tm-meeting-tools' ),
+			'speech-evaluator' => __( 'Speech Evaluator', 'tm-meeting-tools' ),
+			'feedback'         => __( 'General Evaluator', 'tm-meeting-tools' ),
 		);
 	}
 }

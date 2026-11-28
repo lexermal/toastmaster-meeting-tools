@@ -107,7 +107,7 @@ $tmmt_uid  = 'tmmt-' . (int) $meeting['id'];
 		<?php endif; ?>
 	</section>
 
-	<?php foreach ( array( 'timer', 'ah-counter', 'feedback' ) as $tmmt_key ) : ?>
+	<?php foreach ( array( 'timer', 'ah-counter', 'speech-evaluator', 'feedback' ) as $tmmt_key ) : ?>
 		<section class="tmmt-panel" role="tabpanel" data-panel="<?php echo esc_attr( $tmmt_key ); ?>" id="<?php echo esc_attr( $tmmt_uid . '-' . $tmmt_key ); ?>" aria-labelledby="<?php echo esc_attr( $tmmt_uid . '-tab-' . $tmmt_key ); ?>" hidden>
 			<noscript><p><?php esc_html_e( 'This tool needs JavaScript.', 'tm-meeting-tools' ); ?></p></noscript>
 		</section>

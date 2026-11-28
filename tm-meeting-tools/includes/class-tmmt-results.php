@@ -364,6 +364,177 @@ class TMMT_Results {
 	}
 
 	/**
+	 * Saves the Speech Evaluator's written evaluation of one speech, replacing the earlier one for that
+	 * speech. Stored as evaluation feedback, so the speaker finds it with the rest of their feedback
+	 * (and it is purged like other evaluation feedback). All fields empty removes it.
+	 *
+	 * @param array $data meeting_id, agenda_item_id (the speech), giver_name, went_well, potential, body.
+	 * @return array|null|WP_Error The saved record, or null when removed.
+	 */
+	public static function save_speech_evaluation( $data ) {
+		global $wpdb;
+		$meeting_id = (int) $data['meeting_id'];
+		if ( ! TMMT_Meetings::get( $meeting_id, false ) ) {
+			return new WP_Error( 'tmmt_not_found', __( 'Meeting not found.', 'tm-meeting-tools' ), array( 'status' => 404 ) );
+		}
+		$item = self::item_in_meeting( isset( $data['agenda_item_id'] ) ? (int) $data['agenda_item_id'] : 0, $meeting_id );
+		$name = $item ? TMMT_Meetings::get_item( $item )['person_name'] : '';
+		if ( ! $item || '' === $name ) {
+			return new WP_Error( 'tmmt_invalid', __( 'Please choose a speaker from the agenda.', 'tm-meeting-tools' ), array( 'status' => 400 ) );
+		}
+		// Only the device that claimed this speech may write its evaluation.
+		$token = isset( $data['token'] ) ? (string) $data['token'] : '';
+		if ( self::speech_claim( $meeting_id, $item ) !== self::token_hash( $token ) ) {
+			return self::claim_lost();
+		}
+		// The "about" value tells these records apart from evaluation feedback sent through the feedback form.
+		$about = __( 'Speech evaluation', 'tm-meeting-tools' );
+		$table = tmmt_table( 'feedback' );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name only.
+		$id  = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $table WHERE meeting_id = %d AND kind = 'evaluation' AND about = %s AND agenda_item_id = %d", $meeting_id, $about, $item ) );
+		$row = array(
+			'meeting_id'     => $meeting_id,
+			'agenda_item_id' => $item,
+			'person_name'    => $name,
+			'kind'           => 'evaluation',
+			'giver_name'     => tmmt_clean_line( isset( $data['giver_name'] ) ? $data['giver_name'] : '' ),
+			'about'          => $about,
+			'went_well'      => tmmt_clean_text( isset( $data['went_well'] ) ? $data['went_well'] : '' ),
+			'potential'      => tmmt_clean_text( isset( $data['potential'] ) ? $data['potential'] : '' ),
+			'body'           => tmmt_clean_text( isset( $data['body'] ) ? $data['body'] : '', 10000 ),
+		);
+		// Empty means the evaluator aborted: drop the evaluation and free the speech for someone else.
+		if ( '' === trim( $row['went_well'] . $row['potential'] . $row['body'] ) ) {
+			self::reset_speech_evaluation( $meeting_id, $item );
+			return null;
+		}
+		if ( $id ) {
+			$wpdb->update( $table, $row, array( 'id' => $id ) );
+		} else {
+			$wpdb->insert( $table, $row + array( 'created_at' => current_time( 'mysql' ) ) );
+			$id = (int) $wpdb->insert_id;
+		}
+		$rows = self::query( 'feedback', array( 'id' => $id ) );
+		return $rows[0];
+	}
+
+	/**
+	 * Which device is writing which speech evaluation: option of meeting ID => agenda item ID => hashed
+	 * device token. One speech can only be evaluated by one person at a time.
+	 *
+	 * @return array<int,array<int,string>>
+	 */
+	private static function speech_claims() {
+		$claims = get_option( 'tmmt_speech_claims', array() );
+		return is_array( $claims ) ? $claims : array();
+	}
+
+	/**
+	 * Hashed token of the device evaluating a speech, or '' when nobody is.
+	 *
+	 * @param int $meeting_id Meeting.
+	 * @param int $item_id    The speech's agenda item.
+	 * @return string
+	 */
+	private static function speech_claim( $meeting_id, $item_id ) {
+		$claims = self::speech_claims();
+		return isset( $claims[ $meeting_id ][ $item_id ] ) ? $claims[ $meeting_id ][ $item_id ] : '';
+	}
+
+	/**
+	 * The token never leaves the device in plain text on the server side; an empty token never matches.
+	 *
+	 * @param string $token Device token.
+	 * @return string
+	 */
+	private static function token_hash( $token ) {
+		return '' === $token ? 'none' : hash( 'sha256', $token );
+	}
+
+	/**
+	 * @return WP_Error
+	 */
+	private static function claim_lost() {
+		return new WP_Error( 'tmmt_claim_lost', __( 'Someone else is evaluating this speech, or an admin has reset this evaluation.', 'tm-meeting-tools' ), array( 'status' => 409 ) );
+	}
+
+	/**
+	 * Claims a speech for this device's evaluation. Fails when another device already has it.
+	 *
+	 * @param array $data meeting_id, agenda_item_id, token.
+	 * @return true|WP_Error
+	 */
+	public static function claim_speech_evaluation( $data ) {
+		$meeting_id = (int) $data['meeting_id'];
+		$meeting    = TMMT_Meetings::get( $meeting_id, false );
+		if ( ! $meeting ) {
+			return new WP_Error( 'tmmt_not_found', __( 'Meeting not found.', 'tm-meeting-tools' ), array( 'status' => 404 ) );
+		}
+		$item = self::item_in_meeting( (int) $data['agenda_item_id'], $meeting_id );
+		if ( ! $item ) {
+			return new WP_Error( 'tmmt_invalid', __( 'Please choose a speaker from the agenda.', 'tm-meeting-tools' ), array( 'status' => 400 ) );
+		}
+		$mine    = self::token_hash( (string) $data['token'] );
+		$current = self::speech_claim( $meeting_id, $item );
+		if ( '' !== $current && $mine !== $current ) {
+			return self::claim_lost();
+		}
+		$claims                         = self::speech_claims();
+		$claims[ $meeting_id ][ $item ] = $mine;
+		// Closed or deleted meetings no longer need their claims.
+		foreach ( array_keys( $claims ) as $mid ) {
+			$m = TMMT_Meetings::get( (int) $mid, false );
+			if ( ! $m || 'completed' === $m['status'] ) {
+				unset( $claims[ $mid ] );
+			}
+		}
+		update_option( 'tmmt_speech_claims', $claims, false );
+		return true;
+	}
+
+	/**
+	 * The speeches of a meeting someone is evaluating, and whether it is this device.
+	 *
+	 * @param int    $meeting_id Meeting.
+	 * @param string $token      Device token.
+	 * @return array[] agenda_item_id, mine.
+	 */
+	public static function speech_evaluation_claims( $meeting_id, $token ) {
+		$claims = self::speech_claims();
+		$mine   = self::token_hash( $token );
+		$out    = array();
+		foreach ( isset( $claims[ $meeting_id ] ) ? $claims[ $meeting_id ] : array() as $item => $hash ) {
+			$out[] = array(
+				'agenda_item_id' => (int) $item,
+				'mine'           => $hash === $mine,
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * Frees a speech and deletes its evaluation (the evaluator aborted, or an admin reset it).
+	 *
+	 * @param int $meeting_id Meeting.
+	 * @param int $item_id    The speech's agenda item.
+	 */
+	public static function reset_speech_evaluation( $meeting_id, $item_id ) {
+		global $wpdb;
+		$claims = self::speech_claims();
+		unset( $claims[ $meeting_id ][ $item_id ] );
+		update_option( 'tmmt_speech_claims', $claims, false );
+		$wpdb->delete(
+			tmmt_table( 'feedback' ),
+			array(
+				'meeting_id'     => $meeting_id,
+				'agenda_item_id' => $item_id,
+				'kind'           => 'evaluation',
+				'about'          => __( 'Speech evaluation', 'tm-meeting-tools' ),
+			)
+		);
+	}
+
+	/**
 	 * Feedback, filtered.
 	 *
 	 * @param array $filter meeting_id, person_name, kind.

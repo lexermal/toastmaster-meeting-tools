@@ -43,13 +43,59 @@ class TMMT_Report_View {
 		$meeting = isset( $filter['meeting_id'] ) && ! isset( $filter['person_name'] ) ? TMMT_Meetings::get( (int) $filter['meeting_id'] ) : null;
 		if ( $meeting ) {
 			TMMT_Meeting_Report::render( $meeting, $data, self::table_class( $context ) );
-			self::feedback( array_values( array_filter( $data['feedback'], static fn( $r ) => 'general' !== $r['kind'] ) ), $context );
+			list( $speech, $other ) = self::split_speech_evaluations( $data['feedback'] );
+			self::speech_evaluations( $speech );
+			self::feedback( array_values( array_filter( $other, static fn( $r ) => 'general' !== $r['kind'] ) ), $context );
 			return ob_get_clean();
 		}
 		self::timings( $data['timings'], $context );
 		self::fillers( $data['filler_counts'], $context );
-		self::feedback( $data['feedback'], $context );
+		list( $speech, $other ) = self::split_speech_evaluations( $data['feedback'] );
+		self::speech_evaluations( $speech );
+		self::feedback( $other, $context );
 		return ob_get_clean();
+	}
+
+	/**
+	 * Splits the Speech Evaluator's evaluations (see TMMT_Results::save_speech_evaluation) from the other feedback.
+	 *
+	 * @param array $rows Feedback.
+	 * @return array{0: array, 1: array} Speech evaluations, other feedback.
+	 */
+	private static function split_speech_evaluations( $rows ) {
+		$about = __( 'Speech evaluation', 'tm-meeting-tools' );
+		$is    = static fn( $r ) => 'evaluation' === $r['kind'] && $about === $r['about'];
+		return array( array_values( array_filter( $rows, $is ) ), array_values( array_filter( $rows, static fn( $r ) => ! $is( $r ) ) ) );
+	}
+
+	/**
+	 * The Speech Evaluator's evaluations, one card each with every rating and comment.
+	 *
+	 * @param array $rows Speech evaluations.
+	 */
+	private static function speech_evaluations( $rows ) {
+		if ( ! $rows ) {
+			return;
+		}
+		echo '<h2 class="tmmt-h">' . esc_html__( 'Speech evaluations', 'tm-meeting-tools' ) . '</h2>';
+		echo '<div class="tmmt-feedback-list">';
+		foreach ( $rows as $r ) {
+			// Same rule as TMMT_Results::purge_old_feedback(). created_at is site time, so no timezone shift.
+			$purge = strtotime( $r['created_at'] ) + tmmt_feedback_keep_days() * DAY_IN_SECONDS;
+			echo '<article class="tmmt-fb">';
+			// The speech title is the first line of the body (the evaluator can correct the agenda's).
+			echo '<header><strong>' . esc_html( $r['person_name'] ) . '</strong> <span class="tmmt-muted">' . esc_html( $r['meeting_date'] ) . '</span>';
+			if ( '' !== $r['giver_name'] ) {
+				/* translators: %s: evaluator name. */
+				echo '<br><span class="tmmt-muted">' . esc_html( sprintf( __( 'Evaluated by %s', 'tm-meeting-tools' ), $r['giver_name'] ) ) . '</span>';
+			}
+			/* translators: %s: date, e.g. 2 December 2026. */
+			echo '<br><span class="tmmt-muted">' . esc_html( sprintf( __( 'Will automatically be deleted on %s', 'tm-meeting-tools' ), date_i18n( get_option( 'date_format' ), $purge ) ) ) . '</span>';
+			echo '</header>';
+			echo '<p>' . nl2br( esc_html( $r['body'] ) ) . '</p>';
+			echo '</article>';
+		}
+		echo '</div>';
 	}
 
 	/**

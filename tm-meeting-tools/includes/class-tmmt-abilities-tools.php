@@ -295,6 +295,72 @@ class TMMT_Abilities_Tools {
 			'read'
 		);
 
+		TMMT_Abilities::add(
+			'save-speech-evaluation',
+			__( 'Save a speech evaluation', 'tm-meeting-tools' ),
+			__( 'Saves the Speech Evaluator\'s written evaluation of one speech (ratings and comments), replacing the earlier one for that speech. All fields empty removes it.', 'tm-meeting-tools' ),
+			$s::input(
+				array(
+					'meeting_id'     => $s::int( 'Meeting ID.', 1 ),
+					'agenda_item_id' => $s::int( 'The speech\'s agenda item.', 1 ),
+					'giver_name'     => $s::str( 'The evaluator\'s name.' ),
+					'went_well'      => $s::str( 'You excelled at.', 5000 ),
+					'potential'      => $s::str( 'You may want to work on.', 5000 ),
+					'body'           => $s::str( 'Ratings with comments, and the challenge.', 10000 ),
+					'token'          => $s::str( 'The device token that claimed this speech (claim-speech-evaluation).', 100 ),
+				),
+				array( 'meeting_id', 'agenda_item_id', 'token' )
+			),
+			$s::obj( array( 'feedback' => array( 'oneOf' => array( $s::feedback(), array( 'type' => 'null' ) ) ) ) ),
+			static function ( $input ) {
+				$saved = TMMT_Results::save_speech_evaluation( $input );
+				return is_wp_error( $saved ) ? $saved : array( 'feedback' => $saved );
+			},
+			$tools
+		);
+
+		$claim_input = array(
+			'meeting_id' => $s::int( 'Meeting ID.', 1 ),
+			'token'      => $s::str( 'A random token that identifies the evaluator\'s device.', 100 ),
+		);
+
+		TMMT_Abilities::add(
+			'claim-speech-evaluation',
+			__( 'Claim a speech to evaluate', 'tm-meeting-tools' ),
+			__( 'Marks a speech as being evaluated from this device, so nobody else can evaluate it at the same time. Fails when another device has it.', 'tm-meeting-tools' ),
+			$s::input( $claim_input + array( 'agenda_item_id' => $s::int( 'The speech\'s agenda item.', 1 ) ), array( 'meeting_id', 'agenda_item_id', 'token' ) ),
+			$s::obj( array( 'claimed' => array( 'type' => 'boolean' ) ) ),
+			static function ( $input ) {
+				$res = TMMT_Results::claim_speech_evaluation( $input );
+				return is_wp_error( $res ) ? $res : array( 'claimed' => true );
+			},
+			$tools
+		);
+
+		TMMT_Abilities::add(
+			'list-speech-evaluation-claims',
+			__( 'List speeches being evaluated', 'tm-meeting-tools' ),
+			__( 'Lists the speeches of a meeting someone is evaluating, and whether that is this device.', 'tm-meeting-tools' ),
+			$s::input( $claim_input, array( 'meeting_id', 'token' ) ),
+			$s::obj(
+				array(
+					'claims' => $s::arr(
+						$s::obj(
+							array(
+								'agenda_item_id' => array( 'type' => 'integer' ),
+								'mine'           => array( 'type' => 'boolean' ),
+							)
+						)
+					),
+				)
+			),
+			static function ( $input ) {
+				return array( 'claims' => TMMT_Results::speech_evaluation_claims( (int) $input['meeting_id'], (string) $input['token'] ) );
+			},
+			$tools,
+			'read'
+		);
+
 		$filter = array(
 			'meeting_id'  => $s::int( 'Only this meeting.' ),
 			'person_name' => $s::str( 'Only this person (exact name).' ),

@@ -4,7 +4,7 @@
  */
 ( function ( T ) {
 	const { h, run, __ } = T;
-	const GATED = [ 'timer', 'ah-counter', 'feedback' ];
+	const GATED = [ 'timer', 'ah-counter', 'speech-evaluator', 'feedback' ];
 
 	async function bootMeeting( root ) {
 		const meetingId = Number( root.dataset.tmmtMeeting );

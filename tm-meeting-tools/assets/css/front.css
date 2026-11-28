@@ -1094,3 +1094,161 @@ html.tmmt-noscroll body {
 	vertical-align: middle;
 }
 
+
+/* Speech Evaluator */
+.tmmt-se-about {
+	margin: 0 0 1rem;
+	font-size: 0.95rem;
+}
+
+.tmmt-se-about summary {
+	cursor: pointer;
+	font-weight: 600;
+}
+
+.tmmt-se-about ul {
+	margin: 0.5rem 0 0;
+	padding-left: 1.2rem;
+	color: var(--tmmt-muted);
+}
+
+.tmmt-se-criterion p {
+	margin: 0;
+}
+
+.tmmt-se-criterion-title {
+	font-size: var(--wp--preset--font-size--x-large, 1.75rem);
+	font-weight: 700;
+	line-height: 1.15;
+}
+
+/* Single-choice rating: one full-width button per level definition. */
+.tmmt-se-choices {
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+}
+
+.tmmt-se-choice {
+	display: block;
+	width: 100%;
+	min-height: 44px;
+	padding: 0.65rem 0.9rem;
+	line-height: 1.35;
+	border: 1px solid var(--tmmt-line);
+	border-radius: 10px;
+	background: var(--tmmt-bg);
+	color: var(--tmmt-fg);
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+.tmmt-se-choice[aria-checked="true"] {
+	background: var(--tmmt-btn-bg);
+	border-color: var(--tmmt-btn-bg);
+	color: var(--tmmt-btn-fg);
+}
+
+.tmmt-se-choice:focus-visible {
+	outline: 2px solid var(--tmmt-fg);
+	outline-offset: 2px;
+}
+
+.tmmt-se-items {
+	list-style: none;
+	margin: 1rem 0 0;
+	padding: 0;
+	border-top: 1px solid var(--tmmt-line);
+}
+
+.tmmt-se-item {
+	display: flex;
+	gap: 0.75rem;
+	align-items: flex-start;
+	padding: 0.8rem 0;
+	border-bottom: 1px solid var(--tmmt-line);
+}
+
+.tmmt-se-item-body {
+	min-width: 0;
+}
+
+.tmmt-se-item-body p {
+	margin: 0;
+}
+
+/* The criterion is the background heading; the comment is what the speaker reads. */
+.tmmt-se-item-head {
+	font-size: 0.8rem;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--tmmt-muted);
+}
+
+.tmmt-se-item-def {
+	font-size: 0.85rem;
+	font-style: italic;
+	color: var(--tmmt-muted);
+}
+
+.tmmt-se-item-note {
+	margin-top: 0.3rem !important;
+	font-size: 1.05rem;
+	white-space: pre-line;
+}
+
+/* Strength or to improve must be clear at a glance: a tinted circle in a fixed signal colour (like the timer). */
+.tmmt-se-icon {
+	--tmmt-se-c: var(--tmmt-fg);
+	flex: 0 0 auto;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 2.1rem;
+	height: 2.1rem;
+	border-radius: 50%;
+	color: var(--tmmt-se-c);
+	background: color-mix(in srgb, var(--tmmt-se-c) 16%, transparent);
+	border: 1.5px solid color-mix(in srgb, var(--tmmt-se-c) 55%, transparent);
+}
+
+.tmmt-se-icon--good { --tmmt-se-c: var(--tmmt-green); }
+.tmmt-se-icon--improve { --tmmt-se-c: #d08a00; }
+
+/* Speech Evaluator nav labels are short ("Previous" / "Next"), so they can use the full button size. */
+.tmmt-se .tmmt-nav-row .tmmt-btn {
+	font-size: 1.05rem;
+	padding: 0.7rem 0.8rem;
+}
+
+.tmmt-se-speaker strong {
+	display: block;
+}
+
+.tmmt-se-speaker .tmmt-muted {
+	display: block;
+	margin: 0.1rem 0 0;
+	font-size: 0.85rem;
+}
+
+.tmmt .tmmt-se-abort {
+	min-height: 36px;
+	padding: 0.3rem 0.9rem;
+	font-size: 0.85rem;
+	font-weight: 500;
+	color: var(--tmmt-red);
+	border-color: color-mix(in srgb, var(--tmmt-red) 45%, transparent);
+}
+
+.tmmt .tmmt-se-whose {
+	margin-top: 0.2rem;
+	font-size: 0.85rem;
+	color: var(--tmmt-muted);
+}
+
+.tmmt-se-speaker:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
