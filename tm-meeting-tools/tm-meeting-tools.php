@@ -31,6 +31,8 @@ require_once TMMT_DIR . 'includes/class-tmmt-results.php';
 require_once TMMT_DIR . 'includes/class-tmmt-schemas.php';
 require_once TMMT_DIR . 'includes/class-tmmt-abilities.php';
 require_once TMMT_DIR . 'includes/class-tmmt-frontend.php';
+// OPDS feed of the role holders' reports for e-ink readers; self-contained in includes/opds/.
+require_once TMMT_DIR . 'includes/opds/class-tmmt-opds.php';
 
 if ( is_admin() ) {
 	require_once TMMT_DIR . 'includes/class-tmmt-admin.php';
@@ -48,6 +50,7 @@ add_action( 'init', array( 'TMMT_Results', 'purge_old_feedback' ) );
 add_action( 'init', array( 'TMMT_Members', 'prune_inactive' ) );
 TMMT_Abilities::init();
 TMMT_Frontend::init();
+TMMT_OPDS::init();
 if ( is_admin() ) {
 	TMMT_Admin::init();
 	TMMT_Admin_Meetings::init();

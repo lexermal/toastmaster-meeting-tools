@@ -94,6 +94,94 @@ To update, upload the new zip the same way ("Replace current with uploaded"). Da
 
 Without an ID, the blocks show the next meeting, or the latest one if none is coming up. `?tm_meeting=ID` picks another meeting. You can link straight to a tab: `/meeting/#timer`, `#ah-counter`, `#feedback` (General Evaluator) or `#audience`.
 
+## Reports on e-ink readers (OPDS, test mode)
+
+The Timekeeper, Grammarian, Speech Evaluators and General Evaluator can give their report from an e-ink reader instead of a phone. Each report is an EPUB with the same data as the live report on the meeting page, one short page per screen. Readers fetch the reports from an OPDS catalog, which KOReader, Librera and most other e-book apps can open.
+
+### Using it at a meeting
+
+1. During the meeting, role holders fill in the tools on the meeting page as usual (timer, Ah-Counter, speech evaluation, General Evaluator notes).
+2. Shortly before their report, they open the catalog on the reader. It lists one book per report role, for example "Timing report" by the Timekeeper, or "Speech evaluation for Anna" by her evaluator.
+3. They tap their report. It downloads and opens, and they read it page by page.
+4. Any later change (a new timing, an edited note) gives the report a new version, so tapping it again always gets the newest one.
+
+The catalog shows today's meeting, or the latest past one when there is no meeting today.
+
+| Book | Author | Contents |
+|---|---|---|
+| Timing report | Timekeeper | Every timed agenda point by section: time, verdict, allowed range. Summary at the end. |
+| Ah-Counter report | Grammarian | Word of the Day and how often it was used, then one page per person: top two filler words, Word of the Day count, expressions, things to improve. |
+| Speech evaluation for <speaker> | That speaker's evaluator | The saved evaluation: one page per criterion, then "Try this next time". |
+| General Evaluator report | General Evaluator | One page per topic in agenda order. Topics without notes are listed together on the last page. |
+
+### Reading cards on a Kobo Clara BW
+
+Reading from a phone at the lectern looks like checking messages. An e-ink reader such as the Kobo Clara BW is about the size of a stack of moderator cards, has a paper-like screen that is easy to read under stage lights, and has no notifications. Dressed up as a card, it looks like you are reading normal moderator cards:
+
+- **A card-style sleeve.** Put the reader in a slim cover or a cardstock or wooden frame shaped like a moderator card, with the club logo on the back. Leave the screen and a tap area free. The audience sees a card, the speaker sees the report.
+- **One glance per page.** Each page holds a few lines in a large font, like a cue card. A tap on the right side turns to the next page.
+- **One reader per report role.** The club can keep two or three readers that are handed to the Timekeeper, Grammarian and General Evaluator at the start of the meeting.
+
+Setup, once per reader:
+
+1. Install KOReader on the Kobo. Follow the Kobo instructions on the KOReader wiki. KOReader runs next to the normal Kobo software.
+2. Connect the reader to the venue's Wi-Fi.
+3. In KOReader, open Search (magnifier icon) > OPDS catalog > +, and add:
+   - URL: `https://<club site>/wp-json/tm/v1/opds`
+   - Username: anything
+   - Password: the tools password (Settings > Change password for meeting tools)
+4. Copy the two files from `koreader-patches/` in this repo to `.adds/koreader/patches/` on the Kobo (connect it to a computer by USB), then restart KOReader:
+   - `2-opds-tap-to-open.lua`: tapping a book downloads it and opens it straight away, always the newest version. Long-press shows KOReader's normal download dialog.
+   - `2-opds-autostart.lua`: when KOReader starts, it opens the catalog named in `CATALOG_TITLE` (change it to the name you gave the catalog in step 3).
+5. Recommended KOReader settings for the meeting: a large font, and a longer auto-suspend time so the reader does not sleep during a report.
+
+The reader must reach the site over HTTPS. The tools password goes over the network with every request, and the reports contain personal feedback.
+
+### Endpoints
+
+| Route | What |
+|---|---|
+| `GET /wp-json/tm/v1/opds` | OPDS 1.2 feed for today's meeting, otherwise the latest past one |
+| `GET /wp-json/tm/v1/opds/meeting/<id>` | Feed for one meeting |
+| `GET /wp-json/tm/v1/epub/<meeting>/<agenda item>/<date>_<role>_v<version>.epub` | The report, built on request |
+
+- **Login**: HTTP Basic Auth with the tools password; any username. Wrong passwords are rate limited; empty passwords (some apps try those first) are not counted.
+- **Links** in the feed are relative to the site root, so they work under whatever address the reader used.
+- **Versions**: the file name and EPUB identifier carry the time the report last changed, so readers download a new file after every change. Old links redirect to the current version.
+- **Apache with CGI/FastCGI** drops the `Authorization` header. If the reader keeps asking for the password, add `SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1` to `.htaccess`.
+- Speech evaluations are deleted after the days set in Settings, so that book is empty afterwards.
+- Local testing: `tests/opds-demo.php` creates a complete demo meeting dated today (see Tests). On a phone in the same network, use the computer's IP instead of `localhost`: `http://<computer IP>:8087/wp-json/tm/v1/opds`, password `club2026`.
+
+### Files of this feature (to remove it)
+
+The feature changes no existing tables or behaviour. It only reads the plugin's data through the existing classes (`TMMT_Meetings`, `TMMT_Results`, `TMMT_Roles`, `TMMT_Auth`, `TMMT_Report_View`).
+
+New files:
+
+| File | What |
+|---|---|
+| `tm-meeting-tools/includes/opds/class-tmmt-opds.php` | REST routes, Basic Auth, versions, raw XML/EPUB output |
+| `tm-meeting-tools/includes/opds/class-tmmt-opds-reports.php` | The four report books (PHP ports of the JS live reports) |
+| `tm-meeting-tools/includes/opds/class-tmmt-opds-agenda.php` | Agenda matching shared by the reports (sections, evaluators, GE topics) |
+| `tm-meeting-tools/includes/opds/class-tmmt-opds-epub.php` | EPUB writer (ZipArchive) |
+| `tm-meeting-tools/includes/opds/class-tmmt-opds-feed.php` | OPDS Atom feed |
+| `tests/opds-smoke.php` | Smoke test |
+| `tests/opds-demo.php` | Demo meeting for trying it on a device |
+| `koreader-patches/2-opds-tap-to-open.lua` | KOReader patch: tap to download and open |
+| `koreader-patches/2-opds-autostart.lua` | KOReader patch: open the catalog on start |
+
+Changed files:
+
+| File | Change |
+|---|---|
+| `tm-meeting-tools/tm-meeting-tools.php` | One comment, `require_once ... includes/opds/class-tmmt-opds.php` and `TMMT_OPDS::init();` |
+| `tm-meeting-tools/uninstall.php` | `tmmt_opds_versions` added to the deleted options |
+| `README.md` | This section and the two test commands under Tests |
+
+Data in the database: the option `tmmt_opds_versions` (report versions) and the rate limit transients `tmmt_rl_opds_*`. No tables.
+
+To remove the feature: delete the new files, undo the changes above, then delete the option with `wp option delete tmmt_opds_versions`. On readers, delete the two patches from `koreader/patches/`.
+
 ## How it works
 
 - **Role holders are not WordPress users.** One shared password sets a cookie for 14 days. Changing the password signs out every phone. Wrong attempts are rate limited.
@@ -146,7 +234,7 @@ curl -u admin:APP_PASSWORD -H 'Content-Type: application/json' \
 
 ## Development
 
-The repo holds the plugin (`tm-meeting-tools/`), a Docker setup and the tests.
+The repo holds the plugin (`tm-meeting-tools/`), a Docker setup, the tests and the KOReader patches for the e-ink reports (`koreader-patches/`).
 
 ```bash
 docker compose up -d     # WordPress 7.0 + MariaDB on http://localhost:8087 (WP_DEBUG on)
@@ -167,6 +255,12 @@ docker compose run --rm -v $PWD/tests:/tests:ro cli wp eval-file /tests/seed.php
 
 # Abilities, run inside WordPress
 docker compose run --rm -v $PWD/tests:/tests:ro cli wp eval-file /tests/abilities-smoke.php
+
+# OPDS feed and EPUBs (creates a meeting dated today and deletes it again; TMMT_KEEP=1 keeps it)
+docker compose run --rm -v $PWD/tests:/tests:ro cli wp eval-file /tests/opds-smoke.php
+
+# OPDS demo: a complete meeting dated today with every role, timings and reports, to try on a reader
+docker compose run --rm -v $PWD/tests:/tests:ro cli wp eval-file /tests/opds-demo.php
 
 # Browser end to end at phone width (needs Playwright: PLAYWRIGHT=/path/to/playwright/index.mjs)
 node tests/e2e.mjs http://localhost:8087 ./screenshots
