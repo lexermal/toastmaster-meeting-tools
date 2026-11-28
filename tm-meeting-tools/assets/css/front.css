@@ -1015,6 +1015,24 @@ html.tmmt-noscroll body {
 	flex-wrap: nowrap;
 }
 
+.tmmt-ah-intro {
+	font-size: 0.95rem;
+}
+
+.tmmt-ah-intro summary {
+	cursor: pointer;
+	font-weight: 600;
+}
+
+.tmmt-ah-intro p,
+.tmmt-ah-intro ul {
+	margin: 0.5rem 0 0;
+}
+
+.tmmt-ah-intro ul {
+	padding-left: 1.2rem;
+}
+
 .tmmt-ah-count {
 	font-weight: 300;
 	font-size: 0.8em;

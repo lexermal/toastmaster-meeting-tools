@@ -173,7 +173,8 @@ class TMMT_Abilities_Tools {
 						'additionalProperties' => array( 'type' => 'integer' ),
 						'description'          => 'Filler word (or the word of the day) => count.',
 					),
-					'notes'          => $s::str( 'The Ah-Counter\'s notes on this speaker (optional; left unchanged when missing).', 5000 ),
+					'to_improve'     => $s::str( 'Language this speaker could have said better, noted by the Grammarian (optional; left unchanged when missing).', 5000 ),
+					'expressions'    => $s::str( 'Outstanding expressions this speaker used, noted by the Grammarian (optional; left unchanged when missing).', 5000 ),
 				),
 				array( 'meeting_id', 'person_name', 'counts' )
 			),

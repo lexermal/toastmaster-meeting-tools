@@ -27,6 +27,10 @@ class TMMT_Install {
 	public static function maybe_upgrade() {
 		$from = get_option( 'tmmt_db_version' );
 		if ( $from !== TMMT_DB_VERSION ) {
+			// Before dbDelta: it cannot rename, it would add an empty to_improve next to the old notes column.
+			if ( $from && (int) $from < 8 ) {
+				self::rename_filler_notes();
+			}
 			self::activate();
 			if ( '1' === $from ) {
 				self::untime_default_roles();
@@ -89,6 +93,17 @@ class TMMT_Install {
 	/**
 	 * Creates or updates all tables.
 	 */
+	/**
+	 * The Grammarian's free-text "notes" became "to_improve" (what could be said better).
+	 */
+	private static function rename_filler_notes() {
+		global $wpdb;
+		$table = tmmt_table( 'filler_counts' );
+		if ( $wpdb->get_var( $wpdb->prepare( "SHOW COLUMNS FROM $table LIKE %s", 'notes' ) ) ) { // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$wpdb->query( "ALTER TABLE $table CHANGE notes to_improve text NULL" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		}
+	}
+
 	public static function create_tables() {
 		global $wpdb;
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
@@ -171,7 +186,8 @@ class TMMT_Install {
 			person_name varchar(190) NOT NULL DEFAULT '',
 			counts text NOT NULL,
 			total int(11) NOT NULL DEFAULT 0,
-			notes text NULL,
+			to_improve text NULL,
+			expressions text NULL,
 			created_at datetime NOT NULL,
 			PRIMARY KEY  (id),
 			KEY meeting_id (meeting_id)

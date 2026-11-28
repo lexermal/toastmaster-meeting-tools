@@ -252,7 +252,7 @@ class TMMT_Frontend {
 		return array(
 			'agenda'     => __( 'Agenda', 'tm-meeting-tools' ),
 			'timer'      => __( 'Timer', 'tm-meeting-tools' ),
-			'ah-counter' => __( 'Ah-Counter', 'tm-meeting-tools' ),
+			'ah-counter' => __( 'Grammarian', 'tm-meeting-tools' ),
 			'feedback'   => __( 'General Evaluator', 'tm-meeting-tools' ),
 		);
 	}

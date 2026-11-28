@@ -135,9 +135,10 @@ class TMMT_Meeting_Report {
 					$parts[] = $n . 'x ' . $word;
 				}
 			}
-			// The Ah-Counter's notes go on the next line under the filler words.
-			$notes = $f && '' !== trim( $f['notes'] ) ? '<br><span class="tmmt-muted">' . nl2br( esc_html( trim( $f['notes'] ) ) ) . '</span>' : '';
-			echo '<td class="tmmt-col-ah">' . esc_html( $parts ? implode( ', ', $parts ) : '-' ) . $notes . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
+			// The Grammarian's two notes go on their own lines under the filler words, labelled so they are told apart.
+			$expr  = $f && '' !== trim( $f['expressions'] ) ? '<br><span class="tmmt-muted">' . esc_html__( 'Expressions:', 'tm-meeting-tools' ) . ' ' . nl2br( esc_html( trim( $f['expressions'] ) ) ) . '</span>' : '';
+			$impr  = $f && '' !== trim( $f['to_improve'] ) ? '<br><span class="tmmt-muted">' . esc_html__( 'To improve:', 'tm-meeting-tools' ) . ' ' . nl2br( esc_html( trim( $f['to_improve'] ) ) ) . '</span>' : '';
+			echo '<td class="tmmt-col-ah">' . esc_html( $parts ? implode( ', ', $parts ) : '-' ) . $expr . $impr . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
 			if ( '' !== $wotd ) {
 				echo '<td class="tmmt-col-wotd">' . esc_html( ! empty( $counts[ $wotd ] ) ? (string) $counts[ $wotd ] : '-' ) . '</td>';
 			}

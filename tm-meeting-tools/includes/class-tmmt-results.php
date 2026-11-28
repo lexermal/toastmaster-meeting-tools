@@ -181,7 +181,7 @@ class TMMT_Results {
 	/**
 	 * Saves filler word counts for one speaker, replacing that speaker's earlier counts.
 	 *
-	 * @param array $data meeting_id, person_name, agenda_item_id (optional), counts (word => int), notes (optional).
+	 * @param array $data meeting_id, person_name, agenda_item_id (optional), counts (word => int), to_improve (optional), expressions (optional).
 	 * @return array|WP_Error
 	 */
 	public static function save_filler_counts( $data ) {
@@ -221,9 +221,12 @@ class TMMT_Results {
 			'counts'         => wp_json_encode( $counts ),
 			'total'          => $total,
 		);
-		// Notes are optional: a save without them keeps the notes already stored.
-		if ( isset( $data['notes'] ) ) {
-			$row['notes'] = mb_substr( sanitize_textarea_field( $data['notes'] ), 0, 5000 );
+		// Both texts are optional: a save without one keeps what is already stored.
+		if ( isset( $data['to_improve'] ) ) {
+			$row['to_improve'] = mb_substr( sanitize_textarea_field( $data['to_improve'] ), 0, 5000 );
+		}
+		if ( isset( $data['expressions'] ) ) {
+			$row['expressions'] = mb_substr( sanitize_textarea_field( $data['expressions'] ), 0, 5000 );
 		}
 		if ( $existing ) {
 			$wpdb->update( $table, $row, array( 'id' => (int) $existing ) );
@@ -514,8 +517,9 @@ class TMMT_Results {
 			return $base + array(
 				'counts'     => is_array( $counts ) ? array_map( 'intval', $counts ) : array(),
 				'total'      => (int) $r['total'],
-				'notes'      => (string) $r['notes'],
-				'created_at' => (string) $r['created_at'],
+				'to_improve'  => (string) $r['to_improve'],
+				'expressions' => (string) $r['expressions'],
+				'created_at'  => (string) $r['created_at'],
 			);
 		}
 		return $base + array(

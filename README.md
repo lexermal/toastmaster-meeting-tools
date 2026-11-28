@@ -19,10 +19,10 @@ It was built for [Malmö Toastmasters](https://malmo-tm.infinityfreeapp.com) but
   - Each time is saved when you stop. The clock survives a locked phone or a reload.
   - During Table Topics, typing a new speaker's name adds them to the agenda straight away. Guests can be ticked as "Guest", so they are timed but not rated.
   - A live timing report below the timer, grouped by agenda section.
-- **Ah-Counter**:
+- **Grammarian** (Ah-Counter and Grammarian in one):
   - One large button per filler word (ah, um, er, so, like, and, you know, well, repeat) plus a button for the Word of the Day. Every tap saves on its own, and -1 fixes a mistake.
-  - A notes box per speaker.
-  - If the Word of the Day is not set yet, the Ah-Counter can set it.
+  - Two boxes per speaker: "Outstanding expressions" and "Could be said better".
+  - If the Word of the Day is not set yet, the Grammarian can set it. Once set, a collapsed example introduction of the role is shown.
   - A live report per person, showing the top two filler words and the Word of the Day count.
   - New table topic speakers from the timer appear within 5 seconds.
 - **General Evaluator**:
@@ -52,7 +52,7 @@ The tools are mobile first and follow the site theme, including dark style varia
   - the planned start of each point;
   - the real time, as a badge coloured by result (green within, red more than 30 s under or over);
   - the timing window;
-  - the Ah-Counter's filler words and notes;
+  - the Grammarian's filler words, outstanding expressions and what could be said better;
   - the Word of the Day count;
   - the General Evaluator's notes.
 
@@ -116,7 +116,7 @@ Permission: *public* means anyone; *tools* means the tools cookie or an admin; *
 | `create-role-type`, `update-role-type`, `delete-role-type` | admin | Manage agenda points. |
 | `get-tools-status`, `unlock-tools`, `lock-tools` | public | Tools password and cookie. |
 | `record-timing`, `clear-timing`, `get-timing-report`, `complete-meeting` | tools | Timer results. Recording again replaces the earlier time. |
-| `save-filler-counts`, `list-filler-counts`, `delete-filler-counts` | tools | Ah-Counter counts and notes, one record per agenda item. |
+| `save-filler-counts`, `list-filler-counts`, `delete-filler-counts` | tools | Grammarian counts, outstanding expressions and language to improve, one record per agenda item. |
 | `save-general-evaluation`, `list-general-evaluation` | tools | The General Evaluator's notes per meeting part. |
 | `submit-feedback` | public with the form nonce (audience); tools (evaluation) | Typed feedback. |
 | `list-feedback`, `delete-feedback`, `get-results` | admin | All feedback and results for a meeting and/or person. |

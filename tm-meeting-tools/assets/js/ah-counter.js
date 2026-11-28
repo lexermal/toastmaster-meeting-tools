@@ -17,10 +17,11 @@
 		const st = {
 			// Selected agenda item id.
 			sel: Number( saved.sel ) || 0,
-			// Unsaved changes per agenda item id: { counts, notes }.
+			// Unsaved changes per agenda item id: { counts, to_improve, expressions }.
 			pending: saved.pend || {},
 		};
 		let history = [];
+		let introOpen = false;
 		let queue = Promise.resolve();
 		let timer = null;
 		const persist = () => store.set( key, { sel: st.sel, pend: st.pending } );
@@ -51,7 +52,9 @@
 			const p = st.pending[ id ];
 			return {
 				counts: Object.assign( empty(), p ? p.counts : r ? r.counts : {} ),
-				notes: p ? p.notes : r ? r.notes || '' : '',
+				// Pending entries kept in localStorage from an older version miss these fields: fall back to the saved record.
+				to_improve: p && p.to_improve !== undefined ? p.to_improve : r ? r.to_improve || '' : '',
+				expressions: p && p.expressions !== undefined ? p.expressions : r ? r.expressions || '' : '',
 			};
 		}
 		const countsFor = ( id ) => entryFor( id ).counts;
@@ -85,7 +88,7 @@
 			if ( ! entry || ! item ) {
 				return;
 			}
-			const { data, error } = await run( 'save-filler-counts', { meeting_id: ctx.meeting.id, agenda_item_id: id, person_name: item.person_name, counts: entry.counts, notes: entry.notes } );
+			const { data, error } = await run( 'save-filler-counts', { meeting_id: ctx.meeting.id, agenda_item_id: id, person_name: item.person_name, counts: entry.counts, to_improve: entry.to_improve, expressions: entry.expressions } );
 			if ( error ) {
 				ctx.error( error.message );
 				return;
@@ -143,7 +146,7 @@
 				}
 			} );
 			const row = ( i, who ) => {
-				const { counts, notes } = entryFor( i.id );
+				const { counts, to_improve: improve, expressions } = entryFor( i.id );
 				const top = summary( counts );
 				return h(
 					'li',
@@ -151,7 +154,8 @@
 					who,
 					top ? h( 'span', { class: 'tmmt-ah-summary' }, top ) : h( 'span', { class: 'tmmt-report-num' }, '-' ),
 					wotd() ? h( 'span', { class: 'tmmt-report-num tmmt-ah-wotd' }, counts[ wotd() ] ? String( counts[ wotd() ] ) : '-' ) : null,
-					notes.trim() ? h( 'p', { class: 'tmmt-ah-note' }, notes.trim() ) : null
+					expressions.trim() ? h( 'p', { class: 'tmmt-ah-note' }, h( 'strong', null, __( 'Expressions:', 'tm-meeting-tools' ) ), ' ' + expressions.trim() ) : null,
+					improve.trim() ? h( 'p', { class: 'tmmt-ah-note' }, h( 'strong', null, __( 'To improve:', 'tm-meeting-tools' ) ), ' ' + improve.trim() ) : null
 				);
 			};
 			return h(
@@ -211,6 +215,29 @@
 			);
 		}
 
+		/** Once the Word of the Day is set: a collapsed sample of what to say when the Toastmaster introduces the role. */
+		function introCard() {
+			const blank = '________';
+			const p = ( text ) => h( 'p', null, text );
+			return h(
+				'details',
+				// Every tap redraws the panel; remember open/closed so the text stays open while counting.
+				{ class: 'tmmt-card tmmt-wotd-card tmmt-ah-intro', open: introOpen, ontoggle: ( e ) => ( introOpen = e.target.open ) },
+				h( 'summary', null, __( 'Example introduction of your role', 'tm-meeting-tools' ) ),
+				p( __( '"Dear members and guests. As Grammarian, it is my responsibility to pay close attention to all speakers and listen carefully to their language usage. I\'ll note down repetitive filler words like um, ah, so and like. I\'ll also take note of any improper language, as well as any outstanding words, quotes, sayings, or thoughts. As Grammarian, it is also my duty to introduce the Word of the Day.', 'tm-meeting-tools' ) ),
+				h(
+					'ul',
+					null,
+					// Split around the word's placeholder so the word itself can be bold.
+					h( 'li', null, sprintf( __( 'Today\'s word is %1$s, which means %2$s.', 'tm-meeting-tools' ), '\u0000', blank ).split( '\u0000' ).flatMap( ( part, n ) => ( n ? [ h( 'strong', null, ctx.meeting.word_of_day ), part ] : [ part ] ) ) ),
+					h( 'li', null, sprintf( __( 'An example of using the word is: %s.', 'tm-meeting-tools' ), blank ) ),
+					h( 'li', null, __( 'Each speaker is encouraged to use the Word of the Day.', 'tm-meeting-tools' ) ),
+					h( 'li', null, __( 'Later I will give everyone feedback on how fantastic their expressions were.', 'tm-meeting-tools' ) )
+				),
+				p( __( 'Thank you."', 'tm-meeting-tools' ) )
+			);
+		}
+
 		let shown = '';
 		const signature = () => JSON.stringify( [ speakers().map( ( i ) => [ i.id, i.person_name, i.label ] ), wotd() ] );
 
@@ -222,8 +249,9 @@
 		}
 
 		function render() {
-			// Saves re-render the panel; keep someone typing in the notes box where they are.
-			const typing = document.activeElement && document.activeElement.id === 'tmmt-ah-notes' ? [ document.activeElement.selectionStart, document.activeElement.selectionEnd ] : null;
+			// Saves re-render the panel; keep someone typing in a text box where they are.
+			const active = document.activeElement;
+			const typing = active && ( active.id === 'tmmt-ah-notes' || active.id === 'tmmt-ah-expr' ) ? [ active.id, active.selectionStart, active.selectionEnd ] : null;
 			const word = panel.querySelector( '#tmmt-ah-wotd' );
 			const wordTyped = word ? [ word.value, document.activeElement === word ] : null;
 			draw();
@@ -234,10 +262,10 @@
 					wordBox.focus();
 				}
 			}
-			const box = typing && panel.querySelector( '#tmmt-ah-notes' );
+			const box = typing && panel.querySelector( '#' + typing[ 0 ] );
 			if ( box ) {
 				box.focus();
-				box.setSelectionRange( typing[ 0 ], typing[ 1 ] );
+				box.setSelectionRange( typing[ 1 ], typing[ 2 ] );
 			}
 		}
 
@@ -245,7 +273,7 @@
 			shown = signature();
 			const list = speakers();
 			if ( ! list.length ) {
-				panel.replaceChildren( h( 'div', { class: 'tmmt-ah' }, h( 'h3', { class: 'tmmt-h' }, __( 'Ah-Counter', 'tm-meeting-tools' ) ), h( 'p', { class: 'tmmt-muted' }, __( 'Nobody on the agenda yet.', 'tm-meeting-tools' ) ) ) );
+				panel.replaceChildren( h( 'div', { class: 'tmmt-ah' }, h( 'h3', { class: 'tmmt-h' }, __( 'Grammarian', 'tm-meeting-tools' ) ), h( 'p', { class: 'tmmt-muted' }, __( 'Nobody on the agenda yet.', 'tm-meeting-tools' ) ) ) );
 				return;
 			}
 			// By default the first speaker on the agenda is selected.
@@ -262,8 +290,8 @@
 				h(
 					'div',
 					{ class: 'tmmt-ah' },
-					h( 'h3', { class: 'tmmt-h' }, __( 'Ah-Counter', 'tm-meeting-tools' ) ),
-					ctx.meeting.word_of_day ? null : wotdCard(),
+					h( 'h3', { class: 'tmmt-h' }, __( 'Grammarian', 'tm-meeting-tools' ) ),
+					ctx.meeting.word_of_day ? introCard() : wotdCard(),
 					h(
 						'div',
 						{ class: 'tmmt-timer-box' },
@@ -293,15 +321,25 @@
 								)
 							)
 						),
-						h( 'label', { class: 'tmmt-label', for: 'tmmt-ah-notes' }, __( 'Notes', 'tm-meeting-tools' ) ),
+						h( 'label', { class: 'tmmt-label', for: 'tmmt-ah-expr' }, __( 'Outstanding expressions', 'tm-meeting-tools' ) ),
+						h( 'textarea', {
+							class: 'tmmt-input tmmt-ah-notes',
+							id: 'tmmt-ah-expr',
+							rows: 3,
+							maxlength: 5000,
+							placeholder: __( 'e.g. "a picture-perfect sunset", a quote, a striking metaphor', 'tm-meeting-tools' ),
+							value: entryFor( item.id ).expressions,
+							oninput: ( e ) => change( item.id, { expressions: e.target.value } ),
+						} ),
+						h( 'label', { class: 'tmmt-label', for: 'tmmt-ah-notes' }, __( 'Could be said better', 'tm-meeting-tools' ) ),
 						h( 'textarea', {
 							class: 'tmmt-input tmmt-ah-notes',
 							id: 'tmmt-ah-notes',
 							rows: 3,
 							maxlength: 5000,
-							placeholder: sprintf( __( 'Notes on %s', 'tm-meeting-tools' ), item.person_name ),
-							value: entryFor( item.id ).notes,
-							oninput: ( e ) => change( item.id, { notes: e.target.value } ),
+							placeholder: __( 'e.g. "less people" → "fewer people", "very unique"', 'tm-meeting-tools' ),
+							value: entryFor( item.id ).to_improve,
+							oninput: ( e ) => change( item.id, { to_improve: e.target.value } ),
 						} ),
 						h(
 							'div',

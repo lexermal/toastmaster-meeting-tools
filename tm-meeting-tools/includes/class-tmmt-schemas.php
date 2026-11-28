@@ -298,8 +298,9 @@ class TMMT_Schemas {
 					'additionalProperties' => array( 'type' => 'integer' ),
 				),
 				'total'      => array( 'type' => 'integer' ),
-				'notes'      => array( 'type' => 'string' ),
-				'created_at' => array( 'type' => 'string' ),
+				'to_improve'  => array( 'type' => 'string' ),
+				'expressions' => array( 'type' => 'string' ),
+				'created_at'  => array( 'type' => 'string' ),
 			)
 		);
 	}
