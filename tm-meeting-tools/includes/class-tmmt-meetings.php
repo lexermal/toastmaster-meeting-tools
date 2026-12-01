@@ -14,6 +14,9 @@ class TMMT_Meetings {
 
 	const STATUSES = array( 'planned', 'in_progress', 'completed' );
 
+	/** Seconds before the start when a meeting's test data is reset. */
+	const AUTO_RESET_LEAD = 5 * MINUTE_IN_SECONDS;
+
 	/**
 	 * Lists meetings.
 	 *
@@ -259,6 +262,83 @@ class TMMT_Meetings {
 		}
 		$wpdb->delete( tmmt_table( 'meetings' ), array( 'id' => $id ), array( '%d' ) );
 		return true;
+	}
+
+	/**
+	 * Deletes what was recorded at a meeting: timings, filler counts, all feedback (audience, General
+	 * Evaluator notes, speech evaluations), speech evaluation claims and the ad-hoc agenda items added in
+	 * the timer (table topic speakers). The planned agenda, the meeting's fields and the Word of the Day stay.
+	 *
+	 * @param int         $id     Meeting.
+	 * @param string|null $before Only delete results recorded before this local 'Y-m-d H:i:s' (null = all).
+	 * @return true|WP_Error
+	 */
+	public static function reset_data( $id, $before = null ) {
+		global $wpdb;
+		if ( ! self::get( $id, false ) ) {
+			return self::not_found();
+		}
+		foreach ( array( 'timings' => 'recorded_at', 'filler_counts' => 'created_at', 'feedback' => 'created_at' ) as $t => $col ) {
+			$table = tmmt_table( $t );
+			// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table and column names only.
+			if ( null === $before ) {
+				$wpdb->query( $wpdb->prepare( "DELETE FROM $table WHERE meeting_id = %d", $id ) );
+			} else {
+				$wpdb->query( $wpdb->prepare( "DELETE FROM $table WHERE meeting_id = %d AND $col < %s", $id, $before ) );
+			}
+			// phpcs:enable
+		}
+		$wpdb->delete(
+			tmmt_table( 'agenda_items' ),
+			array(
+				'meeting_id' => $id,
+				'is_adhoc'   => 1,
+			),
+			array( '%d', '%d' )
+		);
+		TMMT_Results::clear_speech_claims( $id );
+		return true;
+	}
+
+	/**
+	 * Resets today's meetings 5 minutes before their start, so test entries made before the meeting
+	 * (trying out the timer, a test evaluation) don't end up in the reports. Only results recorded before
+	 * that moment are deleted, so a late run never touches real data. Claims and ad-hoc table topic speakers
+	 * have no timestamp; they are dropped too, which is safe because the run happens on the first page load
+	 * or tool poll after that moment, long before the speeches and Table Topics.
+	 * Runs on page loads, at most once a minute, so no cron job is needed.
+	 */
+	public static function reset_started() {
+		global $wpdb;
+		if ( get_transient( 'tmmt_auto_reset' ) ) {
+			return;
+		}
+		set_transient( 'tmmt_auto_reset', 1, MINUTE_IN_SECONDS );
+		$today = current_time( 'Y-m-d' );
+		$table = tmmt_table( 'meetings' );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name only.
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT id, start_time FROM $table WHERE status <> 'completed' AND meeting_date = %s", $today ), ARRAY_A );
+		// Meeting ID => the start it was reset for. Keyed by start so a meeting moved to a later time is reset again then.
+		$done = get_option( 'tmmt_auto_reset_done', array() );
+		$done = is_array( $done ) ? $done : array();
+		$keep = array();
+		foreach ( $rows as $r ) {
+			$start = $today . ' ' . $r['start_time'];
+			$id    = (int) $r['id'];
+			$at    = ( new DateTimeImmutable( $start ) )->modify( '-' . self::AUTO_RESET_LEAD . ' seconds' )->format( 'Y-m-d H:i:s' );
+			if ( isset( $done[ $id ] ) && $done[ $id ] === $start ) {
+				$keep[ $id ] = $start;
+				continue;
+			}
+			if ( current_time( 'Y-m-d H:i:s' ) >= $at ) {
+				self::reset_data( $id, $at );
+				$keep[ $id ] = $start;
+			}
+		}
+		// Only today's meetings are kept, so the option never grows.
+		if ( $keep !== $done ) {
+			update_option( 'tmmt_auto_reset_done', $keep, false );
+		}
 	}
 
 	/**

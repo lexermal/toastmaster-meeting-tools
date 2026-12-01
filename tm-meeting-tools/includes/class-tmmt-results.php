@@ -513,6 +513,19 @@ class TMMT_Results {
 	}
 
 	/**
+	 * Frees every speech of a meeting (the meeting was reset).
+	 *
+	 * @param int $meeting_id Meeting.
+	 */
+	public static function clear_speech_claims( $meeting_id ) {
+		$claims = self::speech_claims();
+		if ( isset( $claims[ $meeting_id ] ) ) {
+			unset( $claims[ $meeting_id ] );
+			update_option( 'tmmt_speech_claims', $claims, false );
+		}
+	}
+
+	/**
 	 * Frees a speech and deletes its evaluation (the evaluator aborted, or an admin reset it).
 	 *
 	 * @param int $meeting_id Meeting.

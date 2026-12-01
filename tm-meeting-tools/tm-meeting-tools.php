@@ -45,6 +45,7 @@ register_activation_hook( __FILE__, array( 'TMMT_Install', 'activate' ) );
 
 add_action( 'plugins_loaded', array( 'TMMT_Install', 'maybe_upgrade' ) );
 add_action( 'init', 'tmmt_load_textdomain' );
+add_action( 'init', array( 'TMMT_Meetings', 'reset_started' ) );
 add_action( 'init', array( 'TMMT_Meetings', 'complete_finished' ) );
 add_action( 'init', array( 'TMMT_Results', 'purge_old_feedback' ) );
 add_action( 'init', array( 'TMMT_Members', 'prune_inactive' ) );
