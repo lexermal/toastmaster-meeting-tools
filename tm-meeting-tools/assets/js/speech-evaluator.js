@@ -1,7 +1,7 @@
 /**
  * Speech Evaluator: the Toastmasters speech evaluation form, one criterion per step. Each criterion
  * gets a single-choice rating (Developing ... Exemplary) and a comment, then "Try this next time".
- * Submitting shows the report as a feedback sandwich: one strength, two things to improve, one more strength.
+ * Submitting shows the report as a feedback sandwich: two strengths, two things to improve, one more strength.
  *
  * The form and report live only in this phone's localStorage, so only the evaluator who filled it in
  * can see them (a reload or a locked phone loses nothing); they are wiped once the meeting is closed.
@@ -146,9 +146,8 @@
 	}
 
 	/**
-	 * The rated criteria split like a feedback sandwich: the strongest, the two weakest, and the
-	 * second strongest to close on. Ties keep the form's order.
-	 * Only one strength opens the report, so the speaker hears a single clear highlight before the suggestions.
+	 * The rated criteria split like a feedback sandwich: the two strongest, the two weakest, and the
+	 * third strongest to close on. Ties keep the form's order.
 	 */
 	function sandwich( ev ) {
 		const level = ( c ) => LEVELS.findIndex( ( l ) => l.key === ev.ratings[ c.key ] );
@@ -156,8 +155,8 @@
 			.map( ( c, i ) => ( { c, i } ) )
 			.sort( ( a, b ) => level( b.c ) - level( a.c ) || a.i - b.i )
 			.map( ( x ) => x.c );
-		const rest = sorted.slice( 1 );
-		return { strong: sorted.slice( 0, 1 ), weak: rest.slice( -2 ).reverse(), closing: rest.length > 2 ? rest[ 0 ] : null };
+		const rest = sorted.slice( 2 );
+		return { strong: sorted.slice( 0, 2 ), weak: rest.slice( -2 ).reverse(), closing: rest.length > 2 ? rest[ 0 ] : null };
 	}
 
 	function mount( panel, ctx ) {
@@ -419,7 +418,7 @@
 			];
 		}
 
-		/** The submitted evaluation as a feedback sandwich: one strength, two things to improve, one more strength, then the tip. */
+		/** The submitted evaluation as a feedback sandwich: two strengths, two things to improve, one more strength, then the tip. */
 		function report( speech ) {
 			const ev = evalOf( speech.id );
 			const parts = sandwich( ev );
