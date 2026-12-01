@@ -233,20 +233,11 @@ class TMMT_Frontend {
 			$atts,
 			'tm_next_meeting'
 		);
-		$upcoming = TMMT_Meetings::list_meetings(
-			array(
-				'when'  => 'upcoming',
-				'limit' => 5,
-			)
-		);
-		// "Upcoming" includes today's meeting; once it is over (marked completed) the next one is meant.
-		$upcoming = array_values( array_filter( $upcoming, fn( $m ) => 'completed' !== $m['status'] ) );
-		if ( ! $upcoming ) {
+		$meeting = TMMT_Meetings::next();
+		if ( ! $meeting ) {
 			return esc_html( $atts['empty'] );
 		}
-		$meeting = $upcoming[0];
-		$moment  = date_create_immutable( $meeting['date'] . ' ' . ( $meeting['time'] ? $meeting['time'] : '00:00' ), wp_timezone() );
-		return esc_html( wp_date( $atts['format'], $moment->getTimestamp() ) );
+		return esc_html( wp_date( $atts['format'], tmmt_meeting_start( $meeting ) ) );
 	}
 
 	/**

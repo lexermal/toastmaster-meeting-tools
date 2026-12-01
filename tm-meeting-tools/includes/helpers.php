@@ -208,3 +208,14 @@ function tmmt_member_inactive_days() {
 function tmmt_feedback_keep_days() {
 	return max( 1, (int) get_option( 'tmmt_feedback_keep_days', 7 ) );
 }
+
+/**
+ * Start of a meeting (its date plus start time, site time zone) as a timestamp.
+ *
+ * @param array $meeting Meeting from TMMT_Meetings.
+ * @return int
+ */
+function tmmt_meeting_start( $meeting ) {
+	$moment = date_create_immutable( $meeting['date'] . ' ' . ( $meeting['time'] ? $meeting['time'] : '00:00' ), wp_timezone() );
+	return $moment->getTimestamp();
+}

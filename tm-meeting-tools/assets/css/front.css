@@ -1252,3 +1252,76 @@ html.tmmt-noscroll body {
 	opacity: 0.5;
 	cursor: not-allowed;
 }
+
+/* Next-meeting card (home page). Light by default; .tmmt-next-on-dark is for a dark hero image. */
+.tmmt-next {
+	display: inline-block;
+	max-width: 100%;
+	box-sizing: border-box;
+	min-width: min(100%, 18rem);
+	padding: 1.1rem 1.25rem;
+	border: 1px solid var(--tmmt-line);
+	border-radius: var(--tmmt-radius);
+	background: var(--tmmt-bg);
+}
+
+.tmmt-next p {
+	margin: 0;
+}
+
+.tmmt-next .tmmt-next-label {
+	font-size: 0.75rem;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: var(--tmmt-muted);
+}
+
+.tmmt-next .tmmt-next-date {
+	margin-top: 0.2rem;
+	font-size: 1.5rem;
+	font-weight: 600;
+	line-height: 1.2;
+}
+
+.tmmt-next .tmmt-next-where,
+.tmmt-next .tmmt-next-note {
+	margin-top: 0.35rem;
+	font-size: 0.9rem;
+}
+
+.tmmt-next a {
+	color: inherit;
+}
+
+.tmmt-next .tmmt-next-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 1rem;
+	margin-top: 0.9rem;
+}
+
+.tmmt-next .tmmt-next-btn {
+	display: inline-block;
+	padding: 0.65rem 1.3rem;
+	border-radius: 999px;
+	background: var(--tmmt-btn-bg);
+	color: var(--tmmt-btn-fg);
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.tmmt-next .tmmt-next-ics {
+	font-size: 0.9rem;
+}
+
+.tmmt-next-on-dark {
+	--tmmt-fg: #fff;
+	--tmmt-muted: rgba(255, 255, 255, 0.78);
+	--tmmt-btn-bg: #fff;
+	--tmmt-btn-fg: #2b1d24;
+	border-color: rgba(255, 255, 255, 0.35);
+	background: rgba(20, 10, 20, 0.45);
+	color: #fff;
+	backdrop-filter: blur(4px);
+}

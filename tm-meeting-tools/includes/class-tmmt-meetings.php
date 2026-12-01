@@ -71,6 +71,23 @@ class TMMT_Meetings {
 	}
 
 	/**
+	 * The next meeting that is not over yet.
+	 *
+	 * @return array|null
+	 */
+	public static function next() {
+		$upcoming = self::list_meetings(
+			array(
+				'when'  => 'upcoming',
+				'limit' => 5,
+			)
+		);
+		// "Upcoming" includes today's meeting; once it is over (marked completed) the next one is meant.
+		$upcoming = array_values( array_filter( $upcoming, fn( $m ) => 'completed' !== $m['status'] ) );
+		return $upcoming ? $upcoming[0] : null;
+	}
+
+	/**
 	 * Marks meetings as completed 30 minutes after their planned end (start time plus the red time
 	 * of every agenda item, the same sum the agenda uses for its start times).
 	 * Runs on page loads, at most every 5 minutes, so no cron job is needed.
