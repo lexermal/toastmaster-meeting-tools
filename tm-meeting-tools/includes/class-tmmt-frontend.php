@@ -65,7 +65,13 @@ class TMMT_Frontend {
 		if ( $done ) {
 			return;
 		}
-		$done   = true;
+		$done = true;
+		// The page carries a REST nonce that expires within a day. A page cache (W3 Total Cache on the live
+		// site) would serve an old copy whose nonce WordPress rejects ("Cookie check failed"), which breaks
+		// every tool, even unlocking. Page caches honour this constant.
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true );
+		}
 		$config = array(
 			'abilitiesUrl'  => esc_url_raw( rest_url( 'wp-abilities/v1/abilities/' ) ),
 			'restNonce'     => wp_create_nonce( 'wp_rest' ),
