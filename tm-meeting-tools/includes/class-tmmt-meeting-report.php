@@ -80,10 +80,14 @@ class TMMT_Meeting_Report {
 		$toggle = static function ( $class, $label, $on = true ) {
 			return '<label class="tmmt-toggle"><input type="checkbox"' . ( $on ? ' checked' : '' ) . ' onchange="this.closest(\'p\').nextElementSibling.classList.toggle(\'' . $class . '\', ! this.checked)"> ' . esc_html( $label ) . '</label>';
 		};
-		echo '<p class="tmmt-toggles">' . $toggle( 'tmmt-hide-real', __( 'Real times', 'tm-meeting-tools' ) ) . ' ' . $toggle( 'tmmt-hide-ah', __( 'Ah-Counter feedback', 'tm-meeting-tools' ) ) . ( '' !== $wotd ? ' ' . $toggle( 'tmmt-hide-wotd', __( 'Word of the Day', 'tm-meeting-tools' ), false ) : '' ) . ' ' . $toggle( 'tmmt-hide-ge', __( 'General Evaluator feedback', 'tm-meeting-tools' ) ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in $toggle.
+		// window.URL, not URL: in an inline handler a bare URL resolves to document.URL (a string).
+		// The export reads the table as it is on screen, so the CSV has exactly the visible columns and rows.
+		// Semicolon separated with a BOM: Excel with a Swedish/German locale only splits columns on ";" and needs the BOM for å/ä/ö.
+		$export = '<button type="button" class="button tmmt-export" style="margin-left:auto" onclick="' . esc_attr( "var t=this.closest('p').nextElementSibling.querySelector('table'),v=function(e){return e.offsetParent!==null},q=function(x){return '\"'+x.replace(/\"/g,'\"\"')+'\"'},r=[];t.querySelectorAll('tr').forEach(function(tr){if(!v(tr))return;var c=[];tr.querySelectorAll('th,td').forEach(function(e){if(v(e))c.push(q(e.innerText.replace(/\\s*\\n\\s*/g,' | ').trim()))});r.push(c.join(';'))});var a=document.createElement('a');a.href=window.URL.createObjectURL(new Blob(['\\ufeff'+r.join('\\r\\n')],{type:'text/csv;charset=utf-8'}));a.download='meeting-report.csv';a.click()" ) . '">' . esc_html__( 'Export to Excel', 'tm-meeting-tools' ) . '</button>';
+		echo '<p class="tmmt-toggles" style="display:flex;flex-wrap:wrap;align-items:center;gap:.5em 1em">' . $toggle( 'tmmt-hide-real', __( 'Real times', 'tm-meeting-tools' ) ) . ' ' . $toggle( 'tmmt-hide-ah', __( 'Ah-Counter feedback', 'tm-meeting-tools' ) ) . ( '' !== $wotd ? ' ' . $toggle( 'tmmt-hide-wotd', __( 'Word of the Day', 'tm-meeting-tools' ), false ) : '' ) . ' ' . $toggle( 'tmmt-hide-ge', __( 'General Evaluator feedback', 'tm-meeting-tools' ) ) . $export . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in $toggle.
 		// The Word of the Day column starts hidden (its toggle starts off).
 		echo '<div class="tmmt-table-wrap tmmt-hide-wotd"><table class="' . esc_attr( $table_class . ' tmmt-agenda-result' ) . '"><thead><tr>';
-		foreach ( array( __( 'Planned start', 'tm-meeting-tools' ), __( 'Agenda point', 'tm-meeting-tools' ), __( 'Person', 'tm-meeting-tools' ) ) as $h ) {
+		foreach ( array( __( 'Start time', 'tm-meeting-tools' ), __( 'Agenda point', 'tm-meeting-tools' ), __( 'Person', 'tm-meeting-tools' ) ) as $h ) {
 			echo '<th scope="col">' . esc_html( $h ) . '</th>';
 		}
 		echo '<th scope="col" class="tmmt-col-real">' . esc_html__( 'Time', 'tm-meeting-tools' ) . '</th><th scope="col">' . esc_html__( 'Green / Yellow / Red', 'tm-meeting-tools' ) . '</th>';
@@ -117,9 +121,20 @@ class TMMT_Meeting_Report {
 				$label   = TMMT_Report_View::verdict_label( $verdict );
 				$time    = '<span class="tmmt-verdict tmmt-verdict--' . esc_attr( $verdict ) . '" title="' . esc_attr( $label ) . '">' . esc_html( tmmt_format_time( $t['duration_sec'] ) ) . '<span class="screen-reader-text"> (' . esc_html( $label ) . ')</span></span>';
 			}
+			// Real start in brackets next to the planned one. Only the stop is saved (recorded_at), so
+			// the start is the stop time minus the duration; a +/-10 s correction after stopping skews it.
+			$real = '';
+			if ( $t ) {
+				$real_at = ( strtotime( $t['recorded_at'] . ' UTC' ) - (int) $t['duration_sec'] ) % DAY_IN_SECONDS;
+				// Shortest distance on the 24 h clock, so a meeting running past midnight is not a 23 h delay.
+				$diff = abs( $real_at - $at );
+				$diff = min( $diff, DAY_IN_SECONDS - $diff );
+				$real = ' <span class="tmmt-col-real tmmt-realstart tmmt-realstart--' . ( $diff > 5 * MINUTE_IN_SECONDS ? 'red' : 'yellow' ) . '">(' . esc_html( sprintf( '%02d:%02d', intdiv( $real_at, 3600 ), intdiv( $real_at % 3600, 60 ) ) ) . ')</span>';
+			}
 			printf(
-				'<tr><td>%s</td><td>%s</td><td>%s</td><td class="tmmt-col-real">%s</td><td>%s</td>',
+				'<tr><td>%s%s</td><td>%s</td><td>%s</td><td class="tmmt-col-real">%s</td><td>%s</td>',
 				esc_html( sprintf( '%02d:%02d', intdiv( $at, 3600 ) % 24, intdiv( $at % 3600, 60 ) ) ),
+				$real, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
 				// The speech title goes on its own line under the role.
 				esc_html( $it['label'] ) . ( '' !== $it['speech_title'] ? '<br><span class="tmmt-muted">' . esc_html( sprintf( /* translators: %s: speech title. */ __( 'Speech: %s', 'tm-meeting-tools' ), $it['speech_title'] ) ) . '</span>' : '' ) . $ge_lines( isset( $ge[ $it['id'] ] ) ? $ge[ $it['id'] ] : array() ),
 				esc_html( $it['person_name'] ),

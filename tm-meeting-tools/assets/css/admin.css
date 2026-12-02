@@ -185,6 +185,10 @@
 	display: none;
 }
 
+/* Real start next to the planned one: yellow within 5 minutes, red beyond. */
+.tmmt-realstart--yellow { color: #a16a00; font-weight: 600; }
+.tmmt-realstart--red { color: #c42b23; font-weight: 600; }
+
 .tmmt-admin .tmmt-toggles label + label {
 	margin-left: 1.5em;
 }
