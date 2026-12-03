@@ -337,6 +337,12 @@ class TMMT_Progress_Page {
 				}
 				$back = remove_query_arg( 'tab', $back );
 				break;
+			case 'wishes':
+				TMMT_Survey::save( $target['tm_id'], '', $post );
+				if ( isset( TMMT_Pathways::paths()[ $path ] ) ) {
+					TMMT_Survey::save( $target['tm_id'], $path, $post );
+				}
+				break;
 			case 'settings':
 				global $wpdb;
 				$row = array(

@@ -3,7 +3,7 @@
  * The survey on the progress page (plan section 3), opened with &survey=<path id> (or 1 without a path),
  * from the progress page. Pre-filled with the last answers. Two cards: the goal for the path
  * first, then the rest (roles per month, speech pace, roles to try or avoid). Save or Cancel at the end.
- * Also the read-only summary of the answers for the progress page.
+ * The "Roles and speeches" questions are in the page's settings as well.
  *
  * @package TM_Meeting_Tools
  */
@@ -53,11 +53,6 @@ class TMMT_Progress_Survey {
 		if ( $no_path && ! isset( $current[ $path_id ] ) ) {
 			$path_id = (string) array_key_first( $current );
 		}
-		$member  = TMMT_Survey::get( $viewer['tm_id'] );
-		$answers = TMMT_Survey::get( $viewer['tm_id'], $path_id );
-		$opts    = self::options();
-		$roles   = array( '' => __( '(none)', 'tm-meeting-tools' ) ) + TMMT_Role_Ladder::labels();
-		unset( $roles['speaker'], $roles['table_topic'] );
 
 		$out  = TMMT_Progress_Forms::open( 'survey', $viewer, $no_path ? array() : array( 'path' => $path_id ), 'tmmt-form tmmt-survey' );
 		$out .= '<fieldset class="tmmt-card"><legend>' . esc_html( $no_path ? __( 'Your goal', 'tm-meeting-tools' ) : sprintf( /* translators: %s: path name. */ __( 'Your goal for %s', 'tm-meeting-tools' ), $paths[ $path_id ] ) ) . '</legend>';
@@ -68,10 +63,7 @@ class TMMT_Progress_Survey {
 		$out .= '</fieldset>';
 
 		$out .= '<fieldset class="tmmt-card"><legend>' . esc_html__( 'Roles and speeches', 'tm-meeting-tools' ) . '</legend>';
-		$out .= TMMT_Progress_Forms::field( 'tmmt-rpm', __( 'How many roles per month is fine for you?', 'tm-meeting-tools' ), TMMT_Progress_Forms::select( 'tmmt-rpm', 'roles_per_month', $opts['roles_per_month'], isset( $member['roles_per_month'] ) ? $member['roles_per_month'] : 'every' ) );
-		$out .= TMMT_Progress_Forms::field( 'tmmt-freq', __( 'How often do you want to give a speech?', 'tm-meeting-tools' ), TMMT_Progress_Forms::select( 'tmmt-freq', 'speech_frequency', $opts['speech_frequency'], isset( $answers['speech_frequency'] ) ? $answers['speech_frequency'] : '6weeks' ) );
-		$out .= TMMT_Progress_Forms::field( 'tmmt-try', __( 'A role you\'d like to try next? (optional)', 'tm-meeting-tools' ), TMMT_Progress_Forms::select( 'tmmt-try', 'role_try', $roles, isset( $answers['role_try'] ) ? $answers['role_try'] : '' ) );
-		$out .= TMMT_Progress_Forms::field( 'tmmt-avoid', __( 'One you\'d rather avoid for now? (optional)', 'tm-meeting-tools' ), TMMT_Progress_Forms::select( 'tmmt-avoid', 'role_avoid', $roles, isset( $answers['role_avoid'] ) ? $answers['role_avoid'] : '' ) );
+		$out .= self::wishes( $viewer['tm_id'], $path_id, 'tmmt' );
 		$out .= '</fieldset>';
 
 		$cancel = TMMT_Progress_Page::link( array( 'path' => $no_path ? '' : $path_id ) );
@@ -80,32 +72,26 @@ class TMMT_Progress_Survey {
 	}
 
 	/**
-	 * The last answers, read-only, for the progress page.
+	 * The "Roles and speeches" questions with the last answers; used by the survey and the settings.
 	 *
 	 * @param string $tm_id   Member.
-	 * @param string $path_id Path ('' = none).
+	 * @param string $path_id Path ('' = none: only the question that is not about a path).
+	 * @param string $prefix  Field ID prefix.
 	 * @return string
 	 */
-	public static function answers( $tm_id, $path_id ) {
+	public static function wishes( $tm_id, $path_id, $prefix ) {
 		$member  = TMMT_Survey::get( $tm_id );
 		$answers = '' !== $path_id ? TMMT_Survey::get( $tm_id, $path_id ) : array();
-		if ( ! $member && ! $answers ) {
-			return '<p class="tmmt-muted">' . esc_html__( 'You haven\'t answered the survey yet. It takes 2 minutes and helps us suggest the right roles and speeches.', 'tm-meeting-tools' ) . '</p>';
+		$opts    = self::options();
+		$roles   = array( '' => __( '(none)', 'tm-meeting-tools' ) ) + TMMT_Role_Ladder::labels();
+		unset( $roles['speaker'], $roles['table_topic'] );
+		$field = static fn( $key, $name, $label, $options, $value ) => TMMT_Progress_Forms::field( $prefix . '-' . $key, $label, TMMT_Progress_Forms::select( $prefix . '-' . $key, $name, $options, $value ) );
+		$out   = $field( 'rpm', 'roles_per_month', __( 'How many roles per month is fine for you?', 'tm-meeting-tools' ), $opts['roles_per_month'], isset( $member['roles_per_month'] ) ? $member['roles_per_month'] : 'every' );
+		if ( '' === $path_id ) {
+			return $out;
 		}
-		$opts  = self::options();
-		$role  = static fn( $k ) => '' !== (string) $k ? TMMT_Role_Ladder::label( $k ) : __( '(none)', 'tm-meeting-tools' );
-		$rows  = array(
-			__( 'Roles per month', 'tm-meeting-tools' ) => isset( $member['roles_per_month'], $opts['roles_per_month'][ $member['roles_per_month'] ] ) ? $opts['roles_per_month'][ $member['roles_per_month'] ] : '',
-		);
-		if ( $answers ) {
-			$rows[ __( 'Speeches', 'tm-meeting-tools' ) ]       = isset( $opts['speech_frequency'][ $answers['speech_frequency'] ] ) ? $opts['speech_frequency'][ $answers['speech_frequency'] ] : '';
-			$rows[ __( 'Role to try', 'tm-meeting-tools' ) ]    = $role( $answers['role_try'] );
-			$rows[ __( 'Role to avoid', 'tm-meeting-tools' ) ]  = $role( $answers['role_avoid'] );
-		}
-		$out = '<dl class="tmmt-answers">';
-		foreach ( array_filter( $rows ) as $k => $v ) {
-			$out .= '<div class="tmmt-row"><dt>' . esc_html( $k ) . '</dt><dd>' . esc_html( $v ) . '</dd></div>';
-		}
-		return $out . '</dl>';
+		$out .= $field( 'freq', 'speech_frequency', __( 'How often do you want to give a speech?', 'tm-meeting-tools' ), $opts['speech_frequency'], isset( $answers['speech_frequency'] ) ? $answers['speech_frequency'] : '6weeks' );
+		$out .= $field( 'try', 'role_try', __( 'A role you\'d like to try next? (optional)', 'tm-meeting-tools' ), $roles, isset( $answers['role_try'] ) ? $answers['role_try'] : '' );
+		return $out . $field( 'avoid', 'role_avoid', __( 'One you\'d rather avoid for now? (optional)', 'tm-meeting-tools' ), $roles, isset( $answers['role_avoid'] ) ? $answers['role_avoid'] : '' );
 	}
 }

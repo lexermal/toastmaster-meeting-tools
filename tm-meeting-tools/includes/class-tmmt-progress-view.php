@@ -23,7 +23,10 @@ class TMMT_Progress_View {
 	 */
 	public static function page( $viewer, $q ) {
 		$mentees = TMMT_Progress_Page::mentees( $viewer );
-		$out     = self::title_row() . self::dialog( 'tmmt-settings', __( 'Settings', 'tm-meeting-tools' ), TMMT_Progress_Forms::settings( $viewer, (bool) $mentees ) );
+		// The speech wishes are per path: the one shown, or the member's own while a mentee is open.
+		$path     = self::selected_path( self::summary( $viewer['tm_id'] ), 'mentees' === $q['tab'] ? '' : $q['path'] );
+		$settings = TMMT_Progress_Forms::settings( $viewer, (bool) $mentees, $path );
+		$out      = self::title_row() . self::dialog( 'tmmt-settings', __( 'Settings', 'tm-meeting-tools' ), $settings );
 		$out    .= '<div class="tmmt-progress-body" id="tmmt-tab">';
 		if ( 'mentees' === $q['tab'] && $mentees && '' !== $q['mentee'] ) {
 			$out .= TMMT_Progress_Mentees::render( $viewer, $mentees, $q );
@@ -57,34 +60,6 @@ class TMMT_Progress_View {
 	 */
 	public static function dialog( $id, $title, $body ) {
 		return '<dialog class="tmmt-dialog-box" id="' . esc_attr( $id ) . '" aria-labelledby="' . esc_attr( $id ) . '-h"><h3 class="tmmt-h3" id="' . esc_attr( $id ) . '-h">' . esc_html( $title ) . '</h3>' . $body . '</dialog>';
-	}
-
-	/**
-	 * Tabs as links (they work without JavaScript and can be bookmarked).
-	 *
-	 * @param string $tab       Current tab.
-	 * @param bool   $is_mentor Has mentees.
-	 * @return string
-	 */
-	private static function nav( $tab, $is_mentor ) {
-		$tabs = array(
-			'overview' => __( 'Overview', 'tm-meeting-tools' ),
-			'meetings' => __( 'Meetings', 'tm-meeting-tools' ),
-			'goals'    => __( 'Goals & wishes', 'tm-meeting-tools' ),
-		);
-		if ( $is_mentor ) {
-			$tabs['mentees'] = __( 'My mentees', 'tm-meeting-tools' );
-		}
-		$out = '<nav class="tmmt-tabs" aria-label="' . esc_attr__( 'Progress page sections', 'tm-meeting-tools' ) . '"><ul>';
-		foreach ( $tabs as $key => $label ) {
-			$args = array( 'tab' => 'overview' === $key ? '' : $key );
-			if ( 'mentees' === $key ) {
-				$args['path'] = '';
-			}
-			$out .= '<li><a href="' . esc_url( TMMT_Progress_Page::link( $args ) ) . '"' . ( $key === $tab ? ' aria-current="page"' : '' ) . '>' . esc_html( $label ) . '</a></li>';
-		}
-		$out .= '<li><button type="button" data-tmmt-dialog="tmmt-settings" aria-haspopup="dialog">' . esc_html__( 'Settings', 'tm-meeting-tools' ) . '</button></li>';
-		return $out . '</ul></nav>';
 	}
 
 	/**
@@ -230,7 +205,7 @@ class TMMT_Progress_View {
 		$key       = sanitize_key( $member['tm_id'] );
 		$row       = '' !== $path ? self::path_row( $member['tm_id'], $path ) : null;
 		if ( ! $row ) {
-			$out .= self::section( 'tmmt-goal-' . $key, __( 'Goal', 'tm-meeting-tools' ), '<p class="tmmt-muted">' . esc_html( $as_mentor ? __( 'No Pathways path yet.', 'tm-meeting-tools' ) : __( 'We don\'t know your Pathways path yet. Tell us in the survey to see your progress and set a goal.', 'tm-meeting-tools' ) ) . '</p>' );
+			$out .= self::section( 'tmmt-goal-' . $key, __( 'Goal', 'tm-meeting-tools' ), '<p class="tmmt-muted">' . esc_html( $as_mentor ? __( 'No Pathways path yet.', 'tm-meeting-tools' ) : __( 'We don\'t know your Pathways path yet. Tell us in the survey to see your progress and set a goal.', 'tm-meeting-tools' ) ) . '</p>' . ( $as_mentor ? '' : '<p class="tmmt-actions"><a class="tmmt-btn tmmt-btn--primary" href="' . esc_url( TMMT_Progress_Page::link( array( 'survey' => '1' ) ) ) . '">' . esc_html__( 'Open the survey', 'tm-meeting-tools' ) . '</a></p>' ) );
 		} else {
 			$goal   = $row['goal'];
 			/* translators: %s: the goal, e.g. "Complete Level 2". */
@@ -239,16 +214,13 @@ class TMMT_Progress_View {
 			if ( ! $as_mentor && $goal && 'contest' === $goal['goal_type'] && 'done' !== $goal['status'] ) {
 				$body .= '<div class="tmmt-actions">' . TMMT_Progress_Forms::open( 'goal_done', $viewer, array( 'path' => $path ), 'tmmt-inline' ) . '<button type="submit" class="tmmt-btn">' . esc_html__( 'Mark as done', 'tm-meeting-tools' ) . '</button></form></div>';
 			}
-			// The change button sits in the card's top right corner, next to the heading.
-			$button = TMMT_Progress_Forms::goal( $viewer, $path, $goal, $as_mentor ? $member['tm_id'] : '' );
-			$out   .= self::section( 'tmmt-goal-' . $key, $title, $body, '', $button );
+			$body .= TMMT_Progress_Sections::level( $row['progress'] );
+			// Top right corner: the change button, the current level's bar below it.
+			$aside = TMMT_Progress_Forms::goal( $viewer, $path, $goal, $as_mentor ? $member['tm_id'] : '' ) . TMMT_Progress_Charts::levels( $row['progress'] );
+			$out  .= self::section( 'tmmt-goal-' . $key, $title, $body, '', '<div class="tmmt-card-aside">' . $aside . '</div>' );
 		}
 		$out .= self::recommendation( $s, $as_mentor, $shared );
-		if ( ! $as_mentor ) {
-			$out .= self::section( 'tmmt-wishes', __( 'Your wishes', 'tm-meeting-tools' ), TMMT_Progress_Survey::answers( $viewer['tm_id'], $path ) . '<p class="tmmt-actions"><a class="tmmt-btn tmmt-btn--primary" href="' . esc_url( TMMT_Progress_Page::link( array( 'survey' => '' !== $path ? $path : '1' ) ) ) . '">' . esc_html__( 'Redo the survey', 'tm-meeting-tools' ) . '</a></p>' );
-		}
 		if ( $row ) {
-			$out .= self::section( 'tmmt-levels-' . $key, __( 'Path progress', 'tm-meeting-tools' ), TMMT_Progress_Charts::levels( $row['progress'] ) . TMMT_Progress_Sections::level( $row['progress'] ) );
 			$out .= self::section( 'tmmt-speeches-' . $key, __( 'Speeches in this path', 'tm-meeting-tools' ), TMMT_Progress_Sections::speeches( $row['speeches'], $args ) );
 		}
 		$out .= TMMT_Progress_Meetings::render( $viewer, $member, $meeting, $args );

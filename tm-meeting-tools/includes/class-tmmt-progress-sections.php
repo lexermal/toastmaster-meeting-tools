@@ -26,13 +26,13 @@ class TMMT_Progress_Sections {
 	}
 
 	/**
-	 * The next project; every level folded below. The bar of the current level is drawn by the charts.
+	 * The goal card's fold: next project and every level. The current level's bar is drawn by the charts.
 	 *
 	 * @param array $p Path progress.
 	 * @return string
 	 */
 	public static function level( $p ) {
-		$out = '';
+		$out = '<details class="tmmt-fold tmmt-progress-details"><summary>' . esc_html__( 'Show progress details', 'tm-meeting-tools' ) . '</summary>';
 		if ( null === $p['current_level'] ) {
 			$out .= '<p><strong>' . esc_html__( 'All five levels: speeches given.', 'tm-meeting-tools' ) . '</strong></p>';
 		} else {
@@ -56,7 +56,6 @@ class TMMT_Progress_Sections {
 		if ( $complete ) {
 			$out .= '<p class="tmmt-hint">' . esc_html( TMMT_Recommend_Text::base_camp( $complete ) ) . '</p>';
 		}
-		$out .= '<details class="tmmt-fold"><summary>' . esc_html__( 'All levels', 'tm-meeting-tools' ) . '</summary>';
 		foreach ( $p['levels'] as $level => $l ) {
 			/* translators: %d: level. */
 			$out .= '<h4 class="tmmt-h4">' . esc_html( sprintf( __( 'Level %d', 'tm-meeting-tools' ), $level ) ) . '</h4><ul class="tmmt-projects">';

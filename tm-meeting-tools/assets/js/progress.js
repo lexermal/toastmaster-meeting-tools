@@ -23,7 +23,21 @@
 		} );
 	} );
 
-	// Settings save as soon as a box is ticked; sent in the background so the dialog stays open.
+	// The two tabs of the settings dialog.
+	document.querySelectorAll( '.tmmt-dialog-tabs' ).forEach( function ( list ) {
+		list.addEventListener( 'click', function ( e ) {
+			if ( ! e.target.matches( '[role="tab"]' ) ) {
+				return;
+			}
+			list.querySelectorAll( '[role="tab"]' ).forEach( function ( tab ) {
+				var on = tab === e.target;
+				tab.setAttribute( 'aria-selected', on ? 'true' : 'false' );
+				document.getElementById( tab.getAttribute( 'aria-controls' ) ).hidden = ! on;
+			} );
+		} );
+	} );
+
+	// Settings save as soon as a box is ticked or a choice changes; sent in the background so the dialog stays open.
 	document.querySelectorAll( '.tmmt-autosave' ).forEach( function ( form ) {
 		var state = form.querySelector( '.tmmt-autosave-state' );
 		form.addEventListener( 'change', function ( e ) {
@@ -37,7 +51,9 @@
 					state.textContent = t.saved || '';
 				} )
 				.catch( function () {
-					e.target.checked = ! e.target.checked;
+					if ( 'checkbox' === e.target.type ) {
+						e.target.checked = ! e.target.checked;
+					}
 					state.textContent = t.notSaved || '';
 				} );
 		} );

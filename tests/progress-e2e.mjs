@@ -109,10 +109,15 @@ try {
 	await page.getByRole( 'button', { name: 'Save goal' } ).click();
 	await page.getByText( 'Saved.' ).waitFor();
 	ok( await page.getByRole( 'heading', { name: 'Goal: Complete Level 2' } ).isVisible() && page.url().includes( 'path=dynamic-leadership' ), 'goal saved for the selected path' );
-	ok( await page.getByRole( 'link', { name: 'Redo the survey' } ).count() === 1, '"Redo the survey" in one place only' );
+	ok( ! ( await page.getByText( 'Your wishes' ).count() ) && ! ( await page.getByRole( 'link', { name: 'Redo the survey' } ).count() ), 'no "Your wishes" section' );
+	const goalCard = page.locator( '[id^="tmmt-goal-pg"]' ).first();
+	ok( await goalCard.locator( '.tmmt-card-aside .tmmt-levels' ).isVisible(), 'level bar in the goal card' );
+	await goalCard.getByText( 'Show progress details' ).click();
+	ok( await goalCard.getByRole( 'heading', { name: 'Level 5' } ).isVisible(), '"Show progress details" lists all levels' );
 
-	// Survey: pre-filled, earliest date follows the goal, server refuses a too early date.
-	await page.getByRole( 'link', { name: 'Redo the survey' } ).click();
+	// Survey (opened from e-mail links): pre-filled, earliest date follows the goal, server refuses a too early date.
+	const surveyUrl = `${ memberUrl }?survey=dynamic-leadership&path=dynamic-leadership`;
+	await page.goto( surveyUrl );
 	ok( await page.getByRole( 'heading', { name: 'My goals and wishes' } ).isVisible(), 'survey heading "My goals and wishes"' );
 	ok( ( await page.locator( '#tmmt-survey-goal-level' ).inputValue() ) === '2' && ( await page.locator( '#tmmt-survey-goal-notes' ).inputValue() ) === 'Present at work without notes', 'survey pre-filled with the goal' );
 	ok( ! ( await page.getByLabel( 'Which path are you on?' ).count() ), '"Which path are you on?" not asked once there are speeches' );
@@ -137,9 +142,19 @@ try {
 	await page.screenshot( { path: `${ SHOTS }/progress-survey.png`, fullPage: true } );
 	await page.getByRole( 'button', { name: 'Save', exact: true } ).click();
 	await page.getByText( 'Saved.' ).waitFor();
-	ok( await page.getByText( 'Every month' ).isVisible(), 'back on the overview with the answers' );
-	await page.getByRole( 'link', { name: 'Redo the survey' } ).click();
+	ok( await page.getByRole( 'heading', { name: 'Progress overview' } ).isVisible(), 'back on the overview' );
+	await page.goto( surveyUrl );
 	ok( ( await page.locator( '#tmmt-freq' ).inputValue() ) === 'month' && ( await page.locator( '#tmmt-try' ).inputValue() ) === 'evaluator' && ( await page.locator( '#tmmt-rpm' ).inputValue() ) === '2', 'survey pre-filled with the last answers on the second visit' );
+	await page.getByRole( 'link', { name: 'Cancel' } ).click();
+
+	// The same questions in the settings' second tab, saved on change.
+	await page.getByRole( 'button', { name: 'Settings' } ).click();
+	await page.getByRole( 'tab', { name: 'Roles and speeches' } ).click();
+	ok( ( await page.locator( '#tmmt-set-freq' ).inputValue() ) === 'month' && ! ( await page.getByLabel( 'Send me meeting recaps' ).isVisible() ), 'settings tab "Roles and speeches" shows the answers' );
+	await page.locator( '#tmmt-set-freq' ).selectOption( '2months' );
+	await page.getByRole( 'dialog' ).getByText( 'Saved.' ).waitFor();
+	await page.goto( surveyUrl );
+	ok( ( await page.locator( '#tmmt-freq' ).inputValue() ) === '2months', 'a change in the settings is saved' );
 	await page.getByRole( 'link', { name: 'Cancel' } ).click();
 
 	// Meetings: own feedback per meeting.

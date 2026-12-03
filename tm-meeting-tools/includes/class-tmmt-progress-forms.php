@@ -153,14 +153,16 @@ class TMMT_Progress_Forms {
 	}
 
 	/**
-	 * Settings: feedback consent, recaps on/off; for mentors "e-mails about my mentees". A change saves
-	 * itself (progress.js); the Save button is only there without JavaScript.
+	 * Settings in two tabs: general (feedback consent, recaps on/off; for mentors "e-mails about my
+	 * mentees") and the survey's "Roles and speeches" questions. A change saves itself (progress.js);
+	 * the Save buttons are only there without JavaScript.
 	 *
 	 * @param array $viewer    Member.
-	 * @param bool  $is_mentor Has mentees.
+	 * @param bool   $is_mentor Has mentees.
+	 * @param string $path_id   Path the speech wishes are for ('' = none).
 	 * @return string
 	 */
-	public static function settings( $viewer, $is_mentor ) {
+	public static function settings( $viewer, $is_mentor, $path_id ) {
 		$box = static fn( $name, $on, $label ) => '<p class="tmmt-check"><label><input type="checkbox" name="' . esc_attr( $name ) . '" value="1"' . checked( $on, true, false ) . '> ' . esc_html( $label ) . '</label></p>';
 		$out = self::open( 'settings', $viewer, array(), 'tmmt-form tmmt-autosave' );
 		$out .= $box( 'consent_feedback', $viewer['consent_feedback'], __( 'My mentor may see the feedback I get for my speeches', 'tm-meeting-tools' ) );
@@ -168,7 +170,26 @@ class TMMT_Progress_Forms {
 		if ( $is_mentor ) {
 			$out .= $box( 'mentor_mails_on', $viewer['mentor_mails_on'], __( 'E-mails about my mentees', 'tm-meeting-tools' ) );
 		}
-		$out .= '<p class="tmmt-muted tmmt-autosave-state" role="status" aria-live="polite"></p><noscript><button type="submit" class="tmmt-btn tmmt-btn--primary">' . esc_html__( 'Save settings', 'tm-meeting-tools' ) . '</button></noscript></form>';
-		return $out . '<form method="dialog" class="tmmt-actions"><button type="submit" class="tmmt-btn">' . esc_html__( 'Close', 'tm-meeting-tools' ) . '</button></form>';
+		$state = '<p class="tmmt-muted tmmt-autosave-state" role="status" aria-live="polite"></p><noscript><button type="submit" class="tmmt-btn tmmt-btn--primary">' . esc_html__( 'Save settings', 'tm-meeting-tools' ) . '</button></noscript></form>';
+		$out  .= $state;
+
+		$wishes = self::open( 'wishes', $viewer, array( 'path' => $path_id ), 'tmmt-form tmmt-autosave' );
+		if ( '' !== $path_id ) {
+			/* translators: %s: path name. */
+			$wishes .= '<p class="tmmt-muted">' . esc_html( sprintf( __( 'Speech and role wishes for %s.', 'tm-meeting-tools' ), TMMT_Pathways::paths()[ $path_id ] ) ) . '</p>';
+		}
+		$wishes .= TMMT_Progress_Survey::wishes( $viewer['tm_id'], $path_id, 'tmmt-set' ) . $state;
+
+		$tabs = '';
+		$body = '';
+		foreach ( array(
+			'general' => array( __( 'General', 'tm-meeting-tools' ), $out ),
+			'wishes'  => array( __( 'Roles and speeches', 'tm-meeting-tools' ), $wishes ),
+		) as $id => $tab ) {
+			$first = 'general' === $id;
+			$tabs .= '<button type="button" role="tab" id="tmmt-set-tab-' . $id . '" aria-controls="tmmt-set-' . $id . '" aria-selected="' . ( $first ? 'true' : 'false' ) . '">' . esc_html( $tab[0] ) . '</button>';
+			$body .= '<div role="tabpanel" id="tmmt-set-' . $id . '" aria-labelledby="tmmt-set-tab-' . $id . '"' . ( $first ? '' : ' hidden' ) . '>' . $tab[1] . '</div>';
+		}
+		return '<div class="tmmt-dialog-tabs" role="tablist">' . $tabs . '</div>' . $body . '<form method="dialog" class="tmmt-actions"><button type="submit" class="tmmt-btn">' . esc_html__( 'Close', 'tm-meeting-tools' ) . '</button></form>';
 	}
 }
