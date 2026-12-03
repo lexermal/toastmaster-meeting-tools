@@ -13,6 +13,7 @@ Where the code lives (all in `tm-meeting-tools/includes/`):
 | `class-tmmt-role-ladder.php` | Role names, the ladder and the readiness gates |
 | `class-tmmt-recommend-tips.php` | The resource tips and the praise |
 | `class-tmmt-recommend-text.php` | The sentences shown to the member |
+| `class-tmmt-recap-next.php` | The recap's tips and "Your next step" (its own wording, see below) |
 | `class-tmmt-goals.php` | Goal status (green / amber / red) and the "off track" events |
 | `class-tmmt-pathways.php`, `class-tmmt-path-progress.php` | The Pathways structure and a member's progress in a path |
 | `class-tmmt-resources.php` | The topics and the club's resources behind them |
@@ -158,9 +159,35 @@ The first candidate with an open, allowed slot wins.
 
 A speech slot links the resource of the project's level (topic "Level 2"); a role links the role's resource (topic "Toastmaster"). Education and outside projects get none.
 
-### "Yes, take this role"
+### "Your next step" in the recap
 
-When the next step is a speech slot, a role or the Evaluator role for "Evaluation and Feedback", the recap shows a button to book exactly that slot (only for members with the `take_role` flag). See the README.
+The recap turns the next step into a short list:
+
+1. A lead-in from the status of the main path's goal, without goal details:
+   - green: "You're on track with your goal. Based on it, we recommend:"
+   - amber: "You're a little behind with your goal. Based on it, we recommend:"
+   - red: "Your goal has become hard to reach. Based on it, we recommend:"
+   - done: "You reached your goal, well done! We recommend:" and below the list a link to set a new one
+   - no goal (or the "Goal progress" recap section switched off): "We recommend:"
+
+   For amber and red, a gentle hint follows the list: "If your goal feels too tight, your mentor Alex can help you adjust it:" with a link to the survey of that path.
+2. **One** recommended action, as a question, with the role or project linked to its resource:
+   - role: "How about being [Timekeeper](…) on 13 Jan?"
+   - first time in a role: "How about being Toastmaster once more on 13 Jan? That's when the General Evaluator's tips pay off."
+   - Evaluator for "Evaluation and Feedback": "How about being Evaluator on 13 Jan? It finishes Level 1: Evaluation and Feedback (part 2)."
+   - speech: "How about giving your next speech on 13 Jan? Next project: [Level 2: Active Listening](…)." (Ice Breaker: "How about giving your [Ice Breaker](…) on 13 Jan?")
+   - education slot, outside the meeting, nothing fits: the sentences of the steps above, nothing to book.
+
+   Below a bookable action: a **"Yes, I'll take it"** link (see the next section). For a speech slot also: "You can fill in the title and description later in easy-Speak."
+3. Only when the member gave a speech at this meeting: "Mark Level 1: Evaluation and Feedback (part 1) complete in [Base Camp](https://basecamp.toastmasters.org/)." (plus the level line, see Base Camp below).
+
+There is no separate goal section any more; the lead-in replaces it.
+
+### "Yes, I'll take it"
+
+When the next step is a speech slot, a role or the Evaluator role for "Evaluation and Feedback", the recap shows a "Yes, I'll take it" link that books exactly that slot (only for members with the `take_role` flag). The link opens a confirm page; the booking goes to the club manager as a `take_role` request with `es_meeting_id`, `es_role_item_id`, `slot` and `role` (`speaker` for a speech slot). A speech slot books the Speaker line like any role; the confirm page and the "Done!" page say the member fills in the title and description later in easy-Speak. See the README.
+
+Not verified yet: in easy-Speak's officer view an empty Speaker line has no "assign member" control (speeches are booked through "Request a speech" / assigning a requested speech), so the club manager's `assignRoleChecked` may answer `failed` for Speaker slots. The member then sees "That didn't work. Please sign up on easy-Speak" with the link.
 
 ## Tips after a talk
 
@@ -170,9 +197,10 @@ Tips are about the member's **latest talk** (a speech or a Table Topics answer).
 
 The evaluator and the audience are never combined into one score:
 
-- **Evaluator**: the criterion with the fewest stars → "Your evaluator rated vocal variety lowest" + a resource.
-- **Audience**: the criterion with the lowest median (only criteria with at least 3 ratings) → "The audience rated eye contact lowest" + a resource.
-- If both point to the **same topic**, it is shown once: "Your evaluator and the audience agree: vocal variety."
+- **Evaluator**: the criterion with the fewest stars → recap: "Your evaluator recommends practicing vocal variety:" + a resource (progress page: "Your evaluator rated vocal variety lowest").
+- **Audience**: the criterion with the lowest median (only criteria with at least 3 ratings) → recap: "The audience recommends practicing eye contact:" + a resource (progress page: "The audience rated eye contact lowest").
+- If both point to the **same topic**, it is shown once: "Your evaluator and the audience recommend practicing vocal variety:" (progress page: "Your evaluator and the audience agree: vocal variety.").
+- The skill names in the recap: clarity and structure, vocal variety, eye contact, gestures and body language, audience awareness, speaking with confidence (Comfort Level), making your speech interesting (Interest), supporting your points (Well Supported).
 - A **tie** inside one source goes to the criterion whose topic was not in the last 2 recaps, otherwise the first one in the evaluation form's order (Clarity, Vocal Variety, Eye Contact, Gestures, Audience Awareness, Comfort Level, Interest, Well Supported).
 - If the chosen topic has **no resources** or was in the **last 2 recaps**, that source gives no tip (it doesn't move on to its second-lowest criterion).
 
@@ -200,7 +228,7 @@ For a **speech**:
 
 For a **Table Topics answer**: filler words high first, then the timing rules, then Impromptu speaking, then the level.
 
-**Filler words high** means: fillers per minute above the **club median** for that kind of talk (speeches and Table Topics separately), taken over all talks of the last 12 months. The text names the rate, the median and the top word ("Filler words: 3.1 per minute (club median 1.8). Mostly "so". Try a short pause instead."). The topic follows the most used filler word:
+**Filler words high** means: fillers per minute above the **club median** for that kind of talk (speeches and Table Topics separately), taken over all talks of the last 12 months. The progress page names the rate, the median and the top word ("Filler words: 3.1 per minute (club median 1.8). Mostly "so". Try a short pause instead."). The recap already shows the rate in its language section, so its tip doesn't say "filler words" again: 'Try a short pause instead of "so" (you're above the club median of 1.8 per minute):' + a resource. The topic follows the most used filler word:
 
 | Most used | Topic |
 | --- | --- |
@@ -210,8 +238,12 @@ For a **Table Topics answer**: filler words high first, then the timing rules, t
 
 ### Praise instead of a tip
 
-- **Fewer filler words**: the rate of this talk, rounded to one decimal, is below the average of their last 3 talks before it → "Fewer filler words: down from 3.1 to 1.2 per minute." No filler tip is given then (other tips still are).
-- **Word of the Day** used → "You used the Word of the Day ("momentum")."
+- **Fewer filler words**: the rate of this talk, rounded to one decimal, is below the average of their last 3 talks before it → "Fewer filler words: down from 3.1 to 1.2 per minute." No filler tip is given then (other tips still are). In the recap this goes on the filler line of the language section: "Filler words: 1.2 per minute (so ×2). Down from 3.1, well done!"
+- **Word of the Day** used → "You used the Word of the Day ("momentum")." The recap instead says how often, in its language section: 'Word of the Day ("momentum"): used 2 times' (or "not used this time" when the Grammarian counted the member but the count is 0).
+
+### The recap's language section
+
+So that "filler words" appears only once, the recap has one section "Your language" per talk: "Filler words: 0.6 per minute (so ×3, um ×1)", the Word of the Day count, "Outstanding expressions: …" and "Things to improve: …" (the Grammarian's notes). The timing section reads "Speaker 1: on time, 6:48 (green 5:00, red 7:00)".
 
 ### Resource rotation and "not twice in a row"
 
@@ -221,7 +253,7 @@ For a **Table Topics answer**: filler words high first, then the timing rules, t
 
 ### Base Camp
 
-Pathways completion is TI's own system, which the plugin can't read or write. After a speech the recap always says "Mark this project complete in Base Camp", and when that speech filled the last open project of a level, "Level 2: all speeches given. Complete it in Base Camp". The progress page says "speeches given", never "completed".
+Pathways completion is TI's own system, which the plugin can't read or write. After a speech the recap's next step always ends with "Mark Level 1: Ice Breaker complete in Base Camp" (the project from the agenda, linked to Base Camp; "this project" when the agenda has none), and when that speech filled the last open project of a level, "Level 2: all speeches given. Complete it in Base Camp". The progress page says "speeches given", never "completed".
 
 ## Goal status
 

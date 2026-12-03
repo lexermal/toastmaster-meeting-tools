@@ -86,8 +86,11 @@ class TMMT_Take_Role_Page {
 		$es                  = '<p><a class="btn" href="' . esc_url( TMMT_Take_Role::easy_speak_url( $c['es_meeting_id'] ) ) . '">' . esc_html__( 'Open the meeting on easy-Speak', 'tm-meeting-tools' ) . '</a></p>';
 		switch ( $s['state'] ) {
 			case 'open':
+				$ask = 'speaker' === $c['role']
+					? __( 'The speech slot is still free. Shall we book it for you? You can fill in the title and description later in easy-Speak.', 'tm-meeting-tools' )
+					: __( 'The role is still free. Shall we book it for you?', 'tm-meeting-tools' );
 				/* translators: 1: role, 2: date. */
-				return '<h1>' . esc_html( sprintf( __( '%1$s on %2$s', 'tm-meeting-tools' ), $role, $date ) ) . '</h1><p>' . esc_html__( 'The role is still free. Shall we book it for you?', 'tm-meeting-tools' ) . '</p>'
+				return '<h1>' . esc_html( sprintf( __( '%1$s on %2$s', 'tm-meeting-tools' ), $role, $date ) ) . '</h1><p>' . esc_html( $ask ) . '</p>'
 					. '<form method="post"><input type="hidden" name="tmmt_take_confirm" value="1"><button type="submit" class="btn">' . esc_html__( 'Yes, book it', 'tm-meeting-tools' ) . '</button></form>';
 			case 'pending':
 				return '<h1>' . esc_html__( 'Booking your role…', 'tm-meeting-tools' ) . '</h1><p class="spin" aria-hidden="true"></p><p>'
@@ -100,6 +103,9 @@ class TMMT_Take_Role_Page {
 				/* translators: 1: role, 2: date. */
 				$out  = '<h1>' . esc_html__( 'Done!', 'tm-meeting-tools' ) . '</h1><p>' . esc_html( sprintf( __( 'You\'re %1$s on %2$s.', 'tm-meeting-tools' ), $role, $date ) ) . '</p>';
 				$out .= $res ? '<p><a href="' . esc_url( $res['link'] ) . '">' . esc_html( $res['title'] ) . '</a></p>' : '';
+				if ( 'speaker' === $c['role'] ) {
+					$out .= '<p>' . esc_html__( 'Fill in your speech title and description in easy-Speak whenever you\'re ready.', 'tm-meeting-tools' ) . '</p>' . $es;
+				}
 				return $out;
 			case 'taken':
 				return '<h1>' . esc_html__( 'Sorry, this role was just taken', 'tm-meeting-tools' ) . '</h1><p>' . esc_html__( 'Pick another one:', 'tm-meeting-tools' ) . '</p>' . $es;

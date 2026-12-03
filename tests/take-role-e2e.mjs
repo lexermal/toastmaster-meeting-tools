@@ -34,19 +34,24 @@ foreach ( array( 'members', 'requests', 'member_summary' ) as $t ) { $wpdb->quer
 update_option( 'tmmt_take_codes', array_filter( (array) get_option( 'tmmt_take_codes', array() ), static fn( $c ) => 0 !== strpos( $c['tm_id'], 'tr-e' ) ), false );
 $p = get_page_by_path( 'tr-e-anchors' ); if ( $p ) { wp_delete_post( $p->ID, true ); }`;
 
-// One member with the take_role flag, one meeting in 2 days with open Timekeeper and Grammarian slots,
-// one code per scenario.
+// One member with the take_role flag, one upcoming meeting with open Timekeeper, Grammarian and Speaker
+// slots, one code per scenario. The meeting goes on a day without any meeting: a new synced meeting takes
+// over a hand-made one on the same day, and the cleanup would then delete it.
 const setup = `${ cleanup }
 $wpdb->insert( tmmt_table( 'members' ), array( 'name' => 'Tara Role', 'tm_id' => 'tr-e1', 'feature_flags' => wp_json_encode( array( 'take_role' ) ) ) );
-$res = TMMT_Sync::meetings( array( array( 'es_meeting_id' => 'tr-e-m', 'date' => wp_date( 'Y-m-d', time() + 2 * DAY_IN_SECONDS ), 'time' => '17:45', 'items' => array(
+$days = 2;
+do { $date = wp_date( 'Y-m-d', time() + $days++ * DAY_IN_SECONDS ); } while ( $wpdb->get_var( $wpdb->prepare( "SELECT id FROM " . tmmt_table( 'meetings' ) . " WHERE meeting_date = %s", $date ) ) );
+$res = TMMT_Sync::meetings( array( array( 'es_meeting_id' => 'tr-e-m', 'date' => $date, 'time' => '17:45', 'items' => array(
 	array( 'role' => 'Timekeeper Introduction', 'es_role_item_id' => 'tr1', 'slot' => 1 ),
 	array( 'role' => 'Grammarian and Ah-Counter Introduction', 'es_role_item_id' => 'tr2', 'slot' => 1 ),
+	array( 'role' => 'Speaker', 'es_role_item_id' => 'tr3', 'slot' => 1 ),
 ) ) ) );
 $m = $res[0]['meeting_id'];
-$slot = function ( $role, $item ) use ( $m ) { return array( 'meeting_id' => $m, 'es_meeting_id' => 'tr-e-m', 'date' => wp_date( 'Y-m-d', time() + 2 * DAY_IN_SECONDS ), 'role' => $role, 'es_role_item_id' => $item, 'slot' => 1 ); };
+$slot = function ( $role, $item ) use ( $m, $date ) { return array( 'meeting_id' => $m, 'es_meeting_id' => 'tr-e-m', 'date' => $date, 'role' => $role, 'es_role_item_id' => $item, 'slot' => 1 ); };
 $codes = array();
 foreach ( array( 'assigned', 'taken', 'failed' ) as $k ) { $codes[ $k ] = TMMT_Take_Role::create( 'tr-e1', $slot( 'timekeeper', 'tr1' ) ); }
 $codes['local'] = TMMT_Take_Role::create( 'tr-e1', $slot( 'grammarian', 'tr2' ) );
+$codes['speech'] = TMMT_Take_Role::create( 'tr-e1', $slot( 'speaker', 'tr3' ) );
 $codes['meeting'] = $m;
 wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_name' => 'tr-e-anchors', 'post_title' => 'Anchor test', 'post_content' => '<!-- wp:heading -->
 <h2 class="wp-block-heading">Vocal variety</h2>
@@ -122,6 +127,17 @@ try {
 	await page.getByRole( 'heading', { name: "That didn't work" } ).waitFor( { timeout: 15000 } );
 	ok( ( await card( page ).textContent() ).includes( 'Please sign up on easy-Speak' ), 'failed: "That didn\'t work. Please sign up on easy-Speak" + link' );
 	await page.screenshot( { path: `${ SHOTS }/take-role-failed.png` } );
+
+	// A speech slot: same flow, and the member learns the title and description come later.
+	await page.goto( take( codes.speech ) );
+	ok( await page.getByRole( 'heading', { name: /Speaker on / } ).isVisible() && ( await card( page ).textContent() ).includes( 'title and description later in easy-Speak' ), 'speech slot: "Speaker on …", title and description later' );
+	await page.screenshot( { path: `${ SHOTS }/take-role-speech-open.png` } );
+	await page.getByRole( 'button', { name: 'Yes, book it' } ).click();
+	await page.waitForLoadState();
+	report( codes.speech, 'done', { status: 'assigned' } );
+	await page.getByRole( 'heading', { name: 'Done!' } ).waitFor( { timeout: 15000 } );
+	ok( ( await card( page ).textContent() ).includes( 'speech title and description in easy-Speak' ) && await page.getByRole( 'link', { name: 'Open the meeting on easy-Speak' } ).isVisible(), 'speech booked: fill in the details in easy-Speak + link' );
+	await page.screenshot( { path: `${ SHOTS }/take-role-speech-done.png` } );
 
 	// Taken locally: the synced meeting already has someone in the slot, nothing goes to the bridge.
 	wp( `global $wpdb; $wpdb->query( "UPDATE " . tmmt_table( 'agenda_items' ) . " SET tm_id = 'x', person_name = 'Other P.' WHERE meeting_id = ${ codes.meeting } AND es_role_item_id = 'tr2'" );` );

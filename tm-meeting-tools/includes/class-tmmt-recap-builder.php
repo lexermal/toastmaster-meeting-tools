@@ -1,9 +1,9 @@
 <?php
 /**
  * Builds one member's meeting recap e-mail (plan section 8): timing, evaluator and audience stars side by
- * side, the evaluator's notes and tip, audience notes, the General Evaluator's notes, filler words and
- * Grammarian notes, tips (one per rating source) with a resource, the next step with the "Yes, take this
- * role" button, and goal progress. Every section has an admin switch (TMMT_Email_Settings::recap_sections());
+ * side, the evaluator's notes and tip, audience notes, the General Evaluator's notes, filler words, the Word
+ * of the Day and Grammarian notes, tips (one per rating source) with a resource, and the next step (led in
+ * by the goal status) with the "Yes, I'll take it" link. Every section has an admin switch (TMMT_Email_Settings::recap_sections());
  * a recap is only built when at least one switched-on section has something for this member.
  *
  * Feedback is read live (retention rules apply); the next step comes from the member summary, which the
@@ -111,20 +111,16 @@ class TMMT_Recap_Builder {
 		if ( $on['recap_ge_notes'] ) {
 			$sections['recap_ge_notes'] = self::ge_notes( $mine['feedback'] );
 		}
-		if ( $on['recap_fillers'] ) {
-			$sections['recap_fillers'] = self::fillers( $mine['fillers'], $mine['timings'], (string) $meeting['word_of_day'] );
-		}
-		// recap_votes: the meeting tools record no votes yet, so there is nothing to show.
 		$summary = TMMT_Summary::get( $tm_id );
 		$rec     = $summary ? $summary['recommendation'] : null;
+		if ( $on['recap_fillers'] ) {
+			// The "fewer filler words" praise goes on the filler line, so the words appear only once.
+			$drop                      = $rec && $talked ? wp_list_filter( $rec['praise'], array( 'type' => 'fillers_dropped' ) ) : array();
+			$sections['recap_fillers'] = self::fillers( $mine['fillers'], $mine['timings'], (string) $meeting['word_of_day'], $drop ? reset( $drop ) : null );
+		}
+		// recap_votes: the meeting tools record no votes yet, so there is nothing to show.
 		if ( $rec && $on['recap_tips'] ) {
-			$sections['recap_tips'] = TMMT_Recap_Next::tips( $rec, $talked, $speeches, $meeting, $sent );
-		}
-		if ( $rec && $on['recap_take_role'] && ! empty( $sections['recap_tips'] ) ) {
-			$sections['recap_take_role'] = TMMT_Recap_Next::take_button( $tm_id, $rec['next'] );
-		}
-		if ( $on['recap_goal_progress'] && $summary ) {
-			$sections['recap_goal_progress'] = TMMT_Recap_Next::goal_progress( $tm_id, $summary );
+			$sections['recap_tips'] = TMMT_Recap_Next::tips( $rec, $talked, $sent ) . TMMT_Recap_Next::next_step( $member, $summary, $speeches, $meeting, $on, $sent );
 		}
 		$sections = array_filter( $sections, static fn( $h ) => '' !== $h );
 		if ( ! $sections ) {
@@ -133,7 +129,7 @@ class TMMT_Recap_Builder {
 
 		$date = TMMT_Recommend_Text::date( $meeting['date'] );
 		$html = TMMT_Mail_Html::hello( $member['name'] ) . self::intro( $mine, $speeches, $date );
-		foreach ( array( 'recap_timing', 'recap_eval', 'recap_audience_notes', 'recap_ge_notes', 'recap_fillers', 'recap_tips', 'recap_take_role', 'recap_goal_progress' ) as $key ) {
+		foreach ( array( 'recap_timing', 'recap_eval', 'recap_audience_notes', 'recap_ge_notes', 'recap_fillers', 'recap_tips' ) as $key ) {
 			$html .= isset( $sections[ $key ] ) ? $sections[ $key ] : '';
 		}
 		$url = TMMT_Mail_Html::progress_url( $tm_id );
@@ -151,7 +147,8 @@ class TMMT_Recap_Builder {
 	}
 
 	/**
-	 * "Thank you for your speech "X" (path, level: project) on 9 Dec." or the roles held.
+	 * "Thank you for your speech "X" at the meeting on 9 Dec!" or the roles held. The project is named in the
+	 * Base Camp line of the next step, so it isn't repeated here.
 	 *
 	 * @param array  $mine     From mine().
 	 * @param array  $speeches Speech items.
@@ -160,12 +157,7 @@ class TMMT_Recap_Builder {
 	 */
 	private static function intro( $mine, $speeches, $date ) {
 		if ( $speeches ) {
-			$s    = $speeches[0];
-			$what = '' !== $s['speech_title'] ? '"' . $s['speech_title'] . '"' : '';
-			$proj = array_filter( array( $s['path_name'], $s['level'] ? sprintf( 'Level %d', $s['level'] ) . ( '' !== $s['project'] ? ': ' . $s['project'] : '' ) : $s['project'] ) );
-			if ( $proj ) {
-				$what .= ' (' . implode( ', ', $proj ) . ')';
-			}
+			$what = '' !== $speeches[0]['speech_title'] ? '"' . $speeches[0]['speech_title'] . '"' : '';
 			/* translators: 1: speech title and project, 2: date. */
 			return TMMT_Mail_Html::p( trim( preg_replace( '/\s+/', ' ', sprintf( __( 'Thank you for your speech %1$s at the meeting on %2$s!', 'tm-meeting-tools' ), $what, $date ) ) ) );
 		}
@@ -182,7 +174,7 @@ class TMMT_Recap_Builder {
 	}
 
 	/**
-	 * Timing of every talk.
+	 * Timing of every talk: "Speaker 1: on time, 6:48 (green 5:00, red 7:00)".
 	 *
 	 * @param array[] $timings Timing rows.
 	 * @return string
@@ -198,12 +190,12 @@ class TMMT_Recap_Builder {
 			if ( ! $t['duration_sec'] ) {
 				continue;
 			}
-			$line = '<strong>' . esc_html( $t['role_label'] ) . ':</strong> ' . esc_html( tmmt_format_time( $t['duration_sec'] ) );
+			$time = tmmt_format_time( $t['duration_sec'] );
 			if ( $t['red_sec'] ) {
-				/* translators: 1: green time, 2: red time. */
-				$line .= ' ' . esc_html( sprintf( __( '(green %1$s, red %2$s)', 'tm-meeting-tools' ), tmmt_format_time( $t['green_sec'] ), tmmt_format_time( $t['red_sec'] ) ) ) . ': ' . esc_html( $texts[ $t['verdict'] ] );
+				/* translators: 1: verdict, e.g. "on time", 2: time, 3: green time, 4: red time. */
+				$time = sprintf( __( '%1$s, %2$s (green %3$s, red %4$s)', 'tm-meeting-tools' ), $texts[ $t['verdict'] ], $time, tmmt_format_time( $t['green_sec'] ), tmmt_format_time( $t['red_sec'] ) );
 			}
-			$lines[] = $line;
+			$lines[] = '<strong>' . esc_html( $t['role_label'] ) . ':</strong> ' . esc_html( $time );
 		}
 		return $lines ? TMMT_Mail_Html::h( __( 'Timing', 'tm-meeting-tools' ) ) . TMMT_Mail_Html::ul( $lines ) : '';
 	}
@@ -322,14 +314,17 @@ class TMMT_Recap_Builder {
 	}
 
 	/**
-	 * Filler words per talk ("0.6 per minute (so ×3, um ×1)"), the Word of the Day, and the Grammarian's notes.
+	 * The Ah-Counter's and Grammarian's part, one list per talk: filler words ("0.6 per minute (so ×3, um ×1)",
+	 * with the drop against earlier talks), how often the Word of the Day was used, and the Grammarian's notes.
+	 * "Filler words" is written only here: tips about fillers are worded without it.
 	 *
-	 * @param array[] $fillers Filler rows.
-	 * @param array[] $timings Timing rows (for the rate).
-	 * @param string  $wod     Word of the Day.
+	 * @param array[]    $fillers Filler rows.
+	 * @param array[]    $timings Timing rows (for the rate).
+	 * @param string     $wod     Word of the Day.
+	 * @param array|null $drop    "fillers_dropped" praise (from, to) or null.
 	 * @return string
 	 */
-	private static function fillers( $fillers, $timings, $wod ) {
+	private static function fillers( $fillers, $timings, $wod, $drop ) {
 		$dur = array();
 		foreach ( $timings as $t ) {
 			if ( $t['agenda_item_id'] ) {
@@ -338,6 +333,7 @@ class TMMT_Recap_Builder {
 		}
 		$words = tmmt_filler_words();
 		$out   = '';
+		$label = static fn( $l, $text ) => '<strong>' . esc_html( $l ) . '</strong> ' . nl2br( esc_html( trim( (string) $text ) ) );
 		foreach ( $fillers as $f ) {
 			$counts = array_filter( array_intersect_key( $f['counts'], array_flip( $words ) ) );
 			arsort( $counts );
@@ -349,21 +345,30 @@ class TMMT_Recap_Builder {
 				$line = sprintf( __( '%s per minute', 'tm-meeting-tools' ), number_format_i18n( $total / ( $secs / 60 ), 1 ) );
 			} else {
 				/* translators: %d: number of filler words. */
-				$line = sprintf( _n( '%d filler word', '%d filler words', $total, 'tm-meeting-tools' ), $total );
+				$line = sprintf( __( '%d in total', 'tm-meeting-tools' ), $total );
 			}
-			$html = '<strong>' . esc_html__( 'Filler words:', 'tm-meeting-tools' ) . '</strong> ' . esc_html( $line . ( $parts ? ' (' . implode( ', ', $parts ) . ')' : '' ) );
-			if ( '' !== $wod && ! empty( $f['counts'][ $wod ] ) ) {
+			$line .= $parts ? ' (' . implode( ', ', $parts ) . ')' : '';
+			if ( $drop ) {
+				/* translators: %s: earlier filler words per minute. */
+				$line .= '. ' . sprintf( __( 'Down from %s, well done!', 'tm-meeting-tools' ), number_format_i18n( $drop['from'], 1 ) );
+				$drop  = null;
+			}
+			$items = array( $label( __( 'Filler words:', 'tm-meeting-tools' ), $line ) );
+			if ( '' !== $wod && array_key_exists( $wod, $f['counts'] ) ) {
+				$n = (int) $f['counts'][ $wod ];
+				/* translators: %d: how often the Word of the Day was used. */
+				$used    = $n ? sprintf( _n( 'used %d time', 'used %d times', $n, 'tm-meeting-tools' ), $n ) : __( 'not used this time', 'tm-meeting-tools' );
 				/* translators: %s: word of the day. */
-				$html .= '<br>' . esc_html( sprintf( __( 'You used the Word of the Day ("%s").', 'tm-meeting-tools' ), $wod ) );
+				$items[] = $label( sprintf( __( 'Word of the Day ("%s"):', 'tm-meeting-tools' ), $wod ), $used );
 			}
-			$out .= TMMT_Mail_Html::p_html( $html );
 			if ( '' !== trim( $f['expressions'] ) ) {
-				$out .= TMMT_Mail_Html::labelled( __( 'Grammarian: outstanding expressions', 'tm-meeting-tools' ), $f['expressions'] );
+				$items[] = $label( __( 'Outstanding expressions:', 'tm-meeting-tools' ), $f['expressions'] );
 			}
 			if ( '' !== trim( $f['to_improve'] ) ) {
-				$out .= TMMT_Mail_Html::labelled( __( 'Grammarian: to improve', 'tm-meeting-tools' ), $f['to_improve'] );
+				$items[] = $label( __( 'Things to improve:', 'tm-meeting-tools' ), $f['to_improve'] );
 			}
+			$out .= TMMT_Mail_Html::ul( $items );
 		}
-		return '' !== $out ? TMMT_Mail_Html::h( __( 'Filler words and language', 'tm-meeting-tools' ) ) . $out : '';
+		return '' !== $out ? TMMT_Mail_Html::h( __( 'Your language', 'tm-meeting-tools' ) ) . $out : '';
 	}
 }

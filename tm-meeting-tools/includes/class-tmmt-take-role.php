@@ -184,6 +184,8 @@ class TMMT_Take_Role {
 				'es_meeting_id'   => $c['es_meeting_id'],
 				'es_role_item_id' => $c['es_role_item_id'],
 				'slot'            => (int) $c['slot'],
+				// Lets the bridge tell a Speaker slot from a role (easy-Speak books speeches differently).
+				'role'            => $c['role'],
 			)
 		);
 		if ( is_wp_error( $req ) ) {
