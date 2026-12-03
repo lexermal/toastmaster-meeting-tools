@@ -65,10 +65,12 @@ class TMMT_Member_Mails {
 	 * The meeting tools page (first published page with the meeting block), with the tab for a role.
 	 *
 	 * @param string $role Role key.
-	 * @return string '' when the role has no tool or there is no such page.
+	 * @return array{0:string,1:string}|null URL and the tab's name ("Timer"), or null when the role has no tool
+	 *                                       or there is no such page.
 	 */
-	public static function tool_url( $role ) {
+	public static function tool( $role ) {
 		global $wpdb;
+		// The Ah-Counter and the Grammarian share one tab; the General Evaluator's tab is called "feedback".
 		$tabs = array(
 			'timekeeper'        => 'timer',
 			'ah_counter'        => 'ah-counter',
@@ -77,10 +79,11 @@ class TMMT_Member_Mails {
 			'general_evaluator' => 'feedback',
 		);
 		if ( ! isset( $tabs[ $role ] ) ) {
-			return '';
+			return null;
 		}
-		$id = (int) $wpdb->get_var( "SELECT ID FROM {$wpdb->posts} WHERE post_status = 'publish' AND post_type = 'page' AND post_content LIKE '%<!-- wp:tm-meeting-tools/meeting%' ORDER BY ID LIMIT 1" );
-		return $id ? get_permalink( $id ) . '#' . $tabs[ $role ] : '';
+		$id    = (int) $wpdb->get_var( "SELECT ID FROM {$wpdb->posts} WHERE post_status = 'publish' AND post_type = 'page' AND post_content LIKE '%<!-- wp:tm-meeting-tools/meeting%' ORDER BY ID LIMIT 1" );
+		$names = TMMT_Frontend::tabs();
+		return $id ? array( get_permalink( $id ) . '#' . $tabs[ $role ], $names[ $tabs[ $role ] ] ) : null;
 	}
 
 	// ---- First-time role ----------------------------------------------------------------------------
@@ -120,7 +123,7 @@ class TMMT_Member_Mails {
 			$out[] = array(
 				'tm_id'  => $row['tm_id'],
 				'role'   => $role,
-				'result' => self::queue_first_role( $row['tm_id'], $role, $row['meeting_date'], $key ),
+				'result' => self::queue_first_role( $row['tm_id'], $role, $row['meeting_id'], $key ),
 			);
 		}
 		return $out;
@@ -146,33 +149,82 @@ class TMMT_Member_Mails {
 	/**
 	 * Builds and queues one first-time role e-mail.
 	 *
-	 * @param string $tm_id Member.
-	 * @param string $role  Role key.
-	 * @param string $date  Meeting date.
-	 * @param string $key   Dedupe key.
+	 * @param string $tm_id      Member.
+	 * @param string $role       Role key.
+	 * @param int    $meeting_id Meeting.
+	 * @param string $key        Dedupe key.
 	 * @return int|string Queue ID or the reason.
 	 */
-	private static function queue_first_role( $tm_id, $role, $date, $key ) {
+	private static function queue_first_role( $tm_id, $role, $meeting_id, $key ) {
+		$mail = self::first_role_mail( $tm_id, $role, TMMT_Meetings::get( (int) $meeting_id, false ) );
+		if ( ! $mail ) {
+			return 'no member';
+		}
+		$id = TMMT_Email_Queue::enqueue( $tm_id, 'first_role', $mail['subject'], $mail['html'], $key );
+		return is_wp_error( $id ) ? $id->get_error_message() : $id;
+	}
+
+	/**
+	 * The meeting's theme, or '' while it is a placeholder such as "TBA".
+	 *
+	 * @param array $meeting Meeting.
+	 * @return string
+	 */
+	private static function theme( $meeting ) {
+		$theme = trim( (string) $meeting['theme'] );
+		return preg_match( '/^(tba|tbd|n\/?a|-+|\?+)?$/i', $theme ) ? '' : $theme;
+	}
+
+	/**
+	 * The first-time role e-mail: a warm welcome, what the role does, for the Grammarian the Word of the Day
+	 * and the meeting's theme, the role's resources, the tool to open on the evening and the mentor.
+	 *
+	 * @param string     $tm_id   Member.
+	 * @param string     $role    Role key.
+	 * @param array|null $meeting Meeting (TMMT_Meetings::get()).
+	 * @return array|null subject, html; null when the member or meeting is unknown.
+	 */
+	public static function first_role_mail( $tm_id, $role, $meeting ) {
 		$member = wp_list_filter( TMMT_Members::all(), array( 'tm_id' => $tm_id ) );
 		$member = reset( $member );
-		$label  = TMMT_Role_Ladder::label( $role );
-		$on     = TMMT_Recommend_Text::date( $date );
-		/* translators: 1: date, 2: role. */
-		$html  = TMMT_Mail_Html::hello( $member['name'] ) . TMMT_Mail_Html::p( trim( sprintf( __( 'On %1$s you\'re our %2$s for the first time.', 'tm-meeting-tools' ), $on, $label ) . ' ' . self::role_sentence( $role ) ) );
-		$res   = TMMT_Resources::by_topic();
-		$items = array_map( array( 'TMMT_Mail_Html', 'resource' ), isset( $res[ 'role_' . $role ] ) ? $res[ 'role_' . $role ] : array() );
-		$tool  = self::tool_url( $role );
-		if ( '' !== $tool ) {
-			$items[] = esc_html__( 'On the evening, open the meeting tools on your phone:', 'tm-meeting-tools' ) . ' ' . TMMT_Mail_Html::link( $tool, __( 'meeting tools', 'tm-meeting-tools' ) );
+		if ( ! $member || ! $meeting ) {
+			return null;
 		}
-		$html .= TMMT_Mail_Html::ul( $items );
+		$label = TMMT_Role_Ladder::label( $role );
+		$on    = TMMT_Recommend_Text::date( $meeting['date'] );
+		$html  = TMMT_Mail_Html::hello( $member['name'] );
+		/* translators: 1: date, 2: role. */
+		$html .= TMMT_Mail_Html::p( sprintf( __( 'Great news: on %1$s you\'ll be our %2$s for the first time! A new role is the best way to see the meeting from a new side, and we\'re all happy to help.', 'tm-meeting-tools' ), $on, $label ) );
+		$html .= TMMT_Mail_Html::p( self::role_sentence( $role ) );
+		if ( 'grammarian' === $role ) {
+			$theme = self::theme( $meeting );
+			$html .= TMMT_Mail_Html::p(
+				'' !== $theme
+					/* translators: %s: meeting theme. */
+					? sprintf( __( 'About the Word of the Day: it should fit the meeting\'s theme, "%s". Pick a word the speakers can easily use, present it at the start and count who uses it.', 'tm-meeting-tools' ), $theme )
+					: __( 'About the Word of the Day: it should fit the meeting\'s theme (ask the Toastmaster of the evening if it isn\'t set yet). Pick a word the speakers can easily use, present it at the start and count who uses it.', 'tm-meeting-tools' )
+			);
+		}
+		$res = TMMT_Resources::by_topic();
+		$res = isset( $res[ 'role_' . $role ] ) ? $res[ 'role_' . $role ] : array();
+		if ( $res ) {
+			$html .= TMMT_Mail_Html::p( __( 'Here are some resources explaining the role:', 'tm-meeting-tools' ) ) . TMMT_Mail_Html::ul( array_map( array( 'TMMT_Mail_Html', 'resource' ), $res ) );
+		}
+		$tool = self::tool( $role );
+		if ( $tool ) {
+			/* translators: %s: linked tool name, e.g. Timer. */
+			$html .= TMMT_Mail_Html::p_html( sprintf( esc_html__( 'On the evening, open the %s tool on your phone.', 'tm-meeting-tools' ), TMMT_Mail_Html::link( $tool[0], $tool[1] ) ) );
+		}
 		if ( '' !== $member['mentor_name'] ) {
 			/* translators: %s: mentor's name. */
 			$html .= TMMT_Mail_Html::p( sprintf( __( 'Questions? Your mentor %s is happy to help.', 'tm-meeting-tools' ), $member['mentor_name'] ) );
 		}
-		/* translators: 1: role, 2: date. */
-		$id = TMMT_Email_Queue::enqueue( $tm_id, 'first_role', sprintf( __( 'Your first time as %1$s on %2$s', 'tm-meeting-tools' ), $label, $on ), TMMT_Mail_Html::doc( $html ), $key );
-		return is_wp_error( $id ) ? $id->get_error_message() : $id;
+		$html .= TMMT_Mail_Html::p( __( 'Have fun, we\'re looking forward to it!', 'tm-meeting-tools' ) );
+		return array(
+			/* translators: 1: role, 2: date. */
+			'subject' => sprintf( __( 'Your first time as %1$s on %2$s', 'tm-meeting-tools' ), $label, $on ),
+			'html'    => TMMT_Mail_Html::doc( $html ),
+		);
 	}
 
 	// ---- Goal e-mail ------------------------------------------------------------------------------

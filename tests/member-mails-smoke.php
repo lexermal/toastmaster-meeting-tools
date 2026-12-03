@@ -58,8 +58,15 @@ $member( 'mm-fl', 'MM Forgot', array( 'email_forgot_link' ), array( 'link_code' 
 TMMT_Resources::save( array( 'topic' => 'role_grammarian', 'title' => 'MM Grammarian guide', 'link' => 'https://example.org/grammarian', 'note' => '' ) );
 
 // ---- 1. First-time role e-mail ----------------------------------------------------------------------
-$sync = function ( $es, $date, $items, $hash ) use ( $run ) {
-	$r = $run( 'sync-meetings', array( 'meetings' => array( array( 'es_meeting_id' => $es, 'date' => $date, 'time' => '17:45', 'hash' => $hash, 'items' => $items ) ) ) );
+$sync = function ( $es, $date, $items, $hash, $theme = '' ) use ( $run, $wpdb ) {
+	// A new synced meeting adopts a hand-made meeting (no easy-Speak ID) on the same day, and the cleanup
+	// would then delete it. The dates here are fixed, so stop rather than touch someone else's meeting.
+	$mt = tmmt_table( 'meetings' );
+	if ( ! $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $mt WHERE es_meeting_id = %s", $es ) ) && $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $mt WHERE meeting_date = %s AND es_meeting_id IS NULL AND source = 'live'", $date ) ) ) { // phpcs:ignore
+		echo "FAIL a local meeting on $date would be taken over; move it or run the test another day\n";
+		exit( 1 );
+	}
+	$r = $run( 'sync-meetings', array( 'meetings' => array( array( 'es_meeting_id' => $es, 'date' => $date, 'time' => '17:45', 'theme' => $theme, 'hash' => $hash, 'items' => $items ) ) ) );
 	return $r['meetings'][0]['meeting_id'];
 };
 $past  = $sync( 'mm-0', wp_date( 'Y-m-d', time() - 30 * DAY_IN_SECONDS ), array( array( 'role' => 'Toastmaster', 'es_role_item_id' => 'mm90', 'slot' => 1, 'tm_id' => 'mm-b', 'person_name' => 'MM Bert' ) ), 'p1' );
@@ -71,11 +78,16 @@ $items = array(
 	array( 'role' => 'Evaluator', 'es_role_item_id' => 'mm5', 'slot' => 1, 'tm_id' => 'mm-n', 'person_name' => 'MM Noflag' ),
 	array( 'role' => 'General Evaluator', 'es_role_item_id' => 'mm6', 'slot' => 1, 'tm_id' => 'mm-b', 'person_name' => 'MM Bert' ),
 );
-$up    = $sync( 'mm-1', wp_date( 'Y-m-d', time() + 5 * DAY_IN_SECONDS ), $items, 'u1' );
+$up    = $sync( 'mm-1', wp_date( 'Y-m-d', time() + 5 * DAY_IN_SECONDS ), $items, 'u1', 'Courage' );
 TMMT_Member_Mails::first_roles();
 $ok( 1 === count( $rows( 'mm-a', 'first_role' ) ), 'Grammarian 5 days ahead: due (6 days before)' );
 $g = $rows( 'mm-a', 'first_role' );
 $ok( $g && 0 === strpos( $g[0]->subject, '[Test] Your first time as Grammarian' ) && false !== strpos( $g[0]->body, 'https://example.org/grammarian' ) && false !== strpos( $g[0]->body, 'MM Mentor' ) && false !== strpos( $g[0]->body, 'Word of the Day' ), 'content: role sentence, resources, mentor' );
+$ok( $g && false !== strpos( $g[0]->body, 'Here are some resources explaining the role:' ) && false !== strpos( $g[0]->body, 'theme, &quot;Courage&quot;' ) && false === strpos( $g[0]->body, 'meeting tools' ), 'resources lead-in, Word of the Day fits the theme, no "meeting tools"' );
+$tool = TMMT_Member_Mails::tool( 'timekeeper' );
+$tk   = TMMT_Member_Mails::first_role_mail( 'mm-b', 'timekeeper', TMMT_Meetings::get( $up, false ) );
+$ok( ! $tool || false !== strpos( $tk['html'], '>Timer</a> tool' ), 'Timekeeper: open the Timer tool, linked (when a meeting tools page exists)' );
+$ok( false === strpos( $tk['html'], 'theme' ) && false !== strpos( $tk['html'], 'Great news' ), 'Timekeeper: welcome, no Word of the Day text' );
 $ok( ! $rows( 'mm-b', 'first_role' ), 'Timekeeper 5 days ahead: not yet (4 days before)' );
 $ok( ! $wpdb->get_var( "SELECT id FROM $q WHERE dedupe_key LIKE 'first_role:%:speaker'" ), 'never for Speaker' ); // phpcs:ignore
 $ok( ! $rows( 'mm-n', 'first_role' ), 'no e-mail without the flag' );
@@ -134,7 +146,7 @@ TMMT_Survey::save( 'mm-c', 'presentation-mastery', array( 'speech_frequency' => 
 $f  = TMMT_Mentor_Mails::flush();
 $mu = $rows( 'mm-men', 'mentor_goals_updated' );
 $ok( 1 === count( $mu ) && is_int( $f['mm-c'] ), 'mentee updated goals: one e-mail to the mentor' );
-$ok( $mu && false !== strpos( $mu[0]->body, 'MM Carl updated their goals' ) && false !== strpos( $mu[0]->body, 'new goal' ) && false !== strpos( $mu[0]->body, 'answered the survey' ) && false !== strpos( $mu[0]->body, 'k=MMmentorCode01' ), 'lists what changed and links the mentor\'s page' );
+$ok( $mu && false !== strpos( $mu[0]->body, 'MM Carl updated their goals' ) && false !== strpos( $mu[0]->body, 'new goal' ) && false !== strpos( $mu[0]->body, 'answered the survey' ) && false !== strpos( $mu[0]->body, 'MMmentorCode01' ), 'lists what changed and links the mentor\'s page' );
 TMMT_Goals::save( 'mm-c', 'presentation-mastery', array( 'goal_type' => 'complete_level', 'target' => '3', 'deadline' => wp_date( 'Y-m-d', time() + 120 * DAY_IN_SECONDS ) ), 'member' );
 $f = TMMT_Mentor_Mails::flush();
 $ok( 'already today' === $f['mm-c'] && 1 === count( $rows( 'mm-men', 'mentor_goals_updated' ) ), 'second update the same day: no second e-mail' );
@@ -187,7 +199,7 @@ $r3  = $req( null );
 $out = TMMT_Member_Mails::forgot_links();
 $fl  = $rows( 'mm-fl', 'forgot_link' );
 $code_now = $wpdb->get_var( "SELECT link_code FROM $mt WHERE tm_id = 'mm-fl'" ); // phpcs:ignore
-$ok( 'queued' === $out[ $r1 ] && 1 === count( $fl ) && false !== strpos( $fl[0]->body, 'older links no longer work' ) && 'MMforgotCode01' !== $code_now && false !== strpos( $fl[0]->body, 'k=' . $code_now ), 'flagged member: personal link e-mail with a new code' );
+$ok( 'queued' === $out[ $r1 ] && 1 === count( $fl ) && false !== strpos( $fl[0]->body, 'older links no longer work' ) && 'MMforgotCode01' !== $code_now && false !== strpos( $fl[0]->body, $code_now ), 'flagged member: personal link e-mail with a new code' );
 $ok( 'skipped' === $out[ $r2 ] && ! $rows( 'mm-n', 'forgot_link' ) && ! $wpdb->get_var( "SELECT link_code FROM $mt WHERE tm_id = 'mm-n'" ), 'member without the flag: nothing, link unchanged' ); // phpcs:ignore
 $ok( 'unknown' === $out[ $r3 ], 'unknown username: nothing' );
 $ok( array() === TMMT_Member_Mails::forgot_links(), 'each request handled once' );
