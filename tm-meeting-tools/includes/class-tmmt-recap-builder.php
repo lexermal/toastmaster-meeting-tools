@@ -52,6 +52,25 @@ class TMMT_Recap_Builder {
 	}
 
 	/**
+	 * Whether the member's timings or filler counts include a Table Topics answer. Role holders are timed
+	 * and counted too (e.g. the Toastmaster), which is not a talk to give tips on.
+	 *
+	 * @param array $meeting Meeting.
+	 * @param array $mine    From mine().
+	 * @return bool
+	 */
+	private static function answered_table_topic( $meeting, $mine ) {
+		$categories = array_column( TMMT_Meetings::items( $meeting['id'] ), 'category', 'id' );
+		foreach ( array_merge( $mine['timings'], $mine['fillers'] ) as $r ) {
+			// Counted by name only (no agenda line): someone who spoke without being on the agenda.
+			if ( ! $r['agenda_item_id'] || 'table_topic' === ( $categories[ $r['agenda_item_id'] ] ?? '' ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * Builds the recap, or null when the member did nothing at this meeting or no switched-on section has
 	 * content for them.
 	 *
@@ -67,7 +86,7 @@ class TMMT_Recap_Builder {
 		}
 		$on       = TMMT_Email_Settings::toggles();
 		$speeches = array_values( array_filter( $mine['items'], static fn( $i ) => 'speech' === $i['category'] ) );
-		$talked   = $speeches || $mine['timings'] || $mine['fillers'];
+		$talked   = $speeches || self::answered_table_topic( $meeting, $mine );
 		$sent     = array(
 			'topics'    => array(),
 			'resources' => array(),

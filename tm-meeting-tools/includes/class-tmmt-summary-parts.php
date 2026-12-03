@@ -181,10 +181,21 @@ class TMMT_Summary_Parts {
 			return null;
 		}
 		$last = end( $talks );
+		// A speech beats a Table Topics answer of the same meeting (those come later on the agenda): only the
+		// speech has the evaluator's and audience's ratings.
+		foreach ( $talks as $t ) {
+			if ( 'speech' === $t['kind'] && $t['date'] === $last['date'] ) {
+				$last = $t;
+			}
+		}
 		$prev = array();
 		foreach ( $talks as $t ) {
+			// Only talks before it: the same evening's Table Topics answer may come after the speech.
+			if ( $t['item_id'] === $last['item_id'] ) {
+				break;
+			}
 			$rate = TMMT_Member_Data::filler_rate( $t );
-			if ( $t['item_id'] !== $last['item_id'] && null !== $rate ) {
+			if ( null !== $rate ) {
 				$prev[] = $rate;
 			}
 		}
