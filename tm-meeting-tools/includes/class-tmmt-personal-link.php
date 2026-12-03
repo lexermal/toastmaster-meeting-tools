@@ -63,13 +63,19 @@ class TMMT_Personal_Link {
 	}
 
 	/**
-	 * "Send new personal link": new code + the e-mail in the queue (no flag needed, an officer sends it on purpose).
+	 * "Send new personal link": new code + the e-mail in the queue (no flag needed, an officer sends it on
+	 * purpose). The forgot-link e-mail is the same text with its own type (flag email_forgot_link): it is
+	 * checked first, so a refused one doesn't break the member's current link.
 	 *
 	 * @param string $tm_id Member.
+	 * @param string $type  personal_link|forgot_link.
 	 * @return array|WP_Error url, queue_id.
 	 */
-	public static function send_new( $tm_id ) {
+	public static function send_new( $tm_id, $type = 'personal_link' ) {
 		global $wpdb;
+		if ( 'personal_link' !== $type && ! TMMT_Email_Queue::allowed( (string) $tm_id, $type ) ) {
+			return new WP_Error( 'tmmt_email_skipped', __( 'This e-mail is switched off for this member.', 'tm-meeting-tools' ) );
+		}
 		$code = self::regenerate( $tm_id );
 		if ( is_wp_error( $code ) ) {
 			return $code;
@@ -81,7 +87,7 @@ class TMMT_Personal_Link {
 		$body  = '<p>' . esc_html( sprintf( __( 'Hi %s,', 'tm-meeting-tools' ), strtok( $member['name'], ' ' ) ) ) . '</p>';
 		$body .= '<p>' . esc_html__( 'Here is your personal link to your progress page:', 'tm-meeting-tools' ) . ' <a href="' . esc_url( $url ) . '">' . esc_html( $url ) . '</a></p>';
 		$body .= '<p>' . esc_html__( 'This link replaces any link you got before; older links no longer work. Keep this e-mail, or request a new link with your easy-Speak username on the page.', 'tm-meeting-tools' ) . '</p>';
-		$queued = TMMT_Email_Queue::enqueue( (string) $tm_id, 'personal_link', __( 'Your personal progress page', 'tm-meeting-tools' ), $body );
+		$queued = TMMT_Email_Queue::enqueue( (string) $tm_id, $type, __( 'Your personal progress page', 'tm-meeting-tools' ), $body );
 		if ( is_wp_error( $queued ) ) {
 			return $queued;
 		}
