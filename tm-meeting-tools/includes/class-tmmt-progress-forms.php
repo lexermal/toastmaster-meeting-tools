@@ -202,6 +202,30 @@ class TMMT_Progress_Forms {
 	}
 
 	/**
+	 * One busy period as text.
+	 *
+	 * @param array $b from, to, note.
+	 * @return string
+	 */
+	private static function busy_text( $b ) {
+		return TMMT_Recommend_Text::date( $b['from'] ) . ' – ' . TMMT_Recommend_Text::date( $b['to'] ) . ( '' !== $b['note'] ? ': ' . $b['note'] : '' );
+	}
+
+	/**
+	 * A mentee's busy periods, read-only: a mentor may only change the goal.
+	 *
+	 * @param string $tm_id Mentee.
+	 * @return string
+	 */
+	public static function busy_list( $tm_id ) {
+		$items = '';
+		foreach ( TMMT_Survey::busy( $tm_id ) as $b ) {
+			$items .= '<li class="tmmt-row"><span>' . esc_html( self::busy_text( $b ) ) . '</span></li>';
+		}
+		return $items ? '<ul class="tmmt-list">' . $items . '</ul>' : '<p class="tmmt-muted">' . esc_html__( 'No busy periods.', 'tm-meeting-tools' ) . '</p>';
+	}
+
+	/**
 	 * Busy periods: list with Remove, and an Add form.
 	 *
 	 * @param array $viewer Member.
@@ -211,7 +235,7 @@ class TMMT_Progress_Forms {
 		$out  = '<ul class="tmmt-list">';
 		$list = TMMT_Survey::busy( $viewer['tm_id'] );
 		foreach ( $list as $b ) {
-			$text = TMMT_Recommend_Text::date( $b['from'] ) . ' – ' . TMMT_Recommend_Text::date( $b['to'] ) . ( '' !== $b['note'] ? ': ' . $b['note'] : '' );
+			$text = self::busy_text( $b );
 			$out .= '<li class="tmmt-row"><span>' . esc_html( $text ) . '</span>' . self::open( 'busy_remove', $viewer, array( 'id' => $b['id'] ), 'tmmt-inline' ) . '<button type="submit" class="tmmt-btn tmmt-btn-small" aria-label="' . esc_attr( sprintf( /* translators: %s: period. */ __( 'Remove %s', 'tm-meeting-tools' ), $text ) ) . '">' . esc_html__( 'Remove', 'tm-meeting-tools' ) . '</button></form></li>';
 		}
 		$out .= '</ul>';

@@ -131,6 +131,10 @@ class TMMT_Progress_View {
 		$out .= TMMT_Progress_Sections::table_topics( $s, $shared );
 		$out .= self::section( 'tmmt-fillers-' . sanitize_key( $member['tm_id'] ), __( 'Filler words', 'tm-meeting-tools' ), $shared ? TMMT_Filler_Chart::render( $s['fillers'] ) : self::not_shared() );
 		$out .= TMMT_Progress_Sections::attendance( $s );
+		// The own page has its busy section (with the add / remove forms) outside this shared part.
+		if ( $as_mentor ) {
+			$out .= self::section( 'tmmt-busy-' . sanitize_key( $member['tm_id'] ), __( 'Busy periods', 'tm-meeting-tools' ), TMMT_Progress_Forms::busy_list( $member['tm_id'] ) );
+		}
 		return $out;
 	}
 
