@@ -70,7 +70,11 @@ try {
 			await page.locator( 'a[data-tab="speech-evaluator"]' ).click();
 			await page.locator( '.tmmt-se-speaker' ).first().click();
 			for ( let i = 0; i < 8; i++ ) {
-				await page.locator( '.tmmt-se-choice' ).nth( i % 5 ).click();
+				// A background redraw (claims / agenda refresh) can swallow a tap right after the step opens; tap again then.
+				const choice = page.locator( '.tmmt-se-choice' ).nth( i % 5 );
+				for ( let t = 0; t < 3 && ( await choice.getAttribute( 'aria-checked' ) ) !== 'true'; t++ ) {
+					await choice.click();
+				}
 				await page.locator( '#tmmt-se-comment' ).fill( 'Comment ' + ( i + 1 ) );
 				if ( i === 0 ) {
 					await page.screenshot( { path: `${ SHOTS }/ratings-evaluator-step.png`, fullPage: true } );

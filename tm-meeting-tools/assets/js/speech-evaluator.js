@@ -273,9 +273,13 @@
 		}
 
 		let shownClaims = '';
+		// Bumped on every claim: a claims list fetched before this phone claimed a speech doesn't know the
+		// claim yet and would otherwise make the fresh evaluation look "lost".
+		let claimSeq = 0;
 		async function loadClaims() {
+			const seq = claimSeq;
 			const { data } = await run( 'list-speech-evaluation-claims', { meeting_id: ctx.meeting.id, token }, 'read' );
-			if ( ! data ) {
+			if ( ! data || seq !== claimSeq ) {
 				return;
 			}
 			claims = data.claims;
@@ -296,6 +300,7 @@
 				loadClaims();
 				return;
 			}
+			++claimSeq;
 			claims = ( claims || [] ).filter( ( c ) => c.agenda_item_id !== id ).concat( [ { agenda_item_id: id, mine: true } ] );
 			go( id, 0 );
 		}
