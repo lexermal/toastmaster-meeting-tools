@@ -1,5 +1,6 @@
 /**
- * Audience form: anonymous "great" / "potential" feedback, server-rendered and submitted here.
+ * Audience form: anonymous "great" / "potential" feedback and optional 1-5 stars per criterion,
+ * server-rendered and submitted here.
  * (The General Evaluator tool lives in general-evaluator.js.)
  */
 ( function ( T ) {
@@ -26,6 +27,26 @@
 		}
 		form.dataset.ready = '1';
 		const msg = form.querySelector( '.tmmt-msg' );
+		// Radios can't be unticked by tapping them; this makes a second tap on the chosen star clear the row.
+		// Arrow keys also fire click, but always on a new value, so they never clear.
+		const last = {};
+		form.querySelectorAll( '.tmmt-rate-input' ).forEach( ( input ) =>
+			input.addEventListener( 'click', () => {
+				if ( last[ input.name ] === input.value ) {
+					input.checked = false;
+					last[ input.name ] = '';
+				} else {
+					last[ input.name ] = input.value;
+				}
+			} )
+		);
+		const ratings = () => {
+			const criteria = {};
+			form.querySelectorAll( '.tmmt-rate-input:checked' ).forEach( ( input ) => {
+				criteria[ input.name.slice( 7, -1 ) ] = Number( input.value );
+			} );
+			return criteria;
+		};
 		form.addEventListener( 'submit', async ( e ) => {
 			e.preventDefault();
 			const fd = new FormData( form );
@@ -36,8 +57,9 @@
 				T.say( msg, __( 'Please choose a speaker.', 'tm-meeting-tools' ), 'error' );
 				return;
 			}
-			if ( ! great && ! potential ) {
-				T.say( msg, __( 'Please write something in at least one of the boxes.', 'tm-meeting-tools' ), 'error' );
+			const criteria = ratings();
+			if ( ! great && ! potential && ! Object.keys( criteria ).length ) {
+				T.say( msg, __( 'Please give some stars or write something in at least one of the boxes.', 'tm-meeting-tools' ), 'error' );
 				return;
 			}
 			const btn = form.querySelector( 'button[type=submit]' );
@@ -48,6 +70,7 @@
 				agenda_item_id: item,
 				went_well: great,
 				potential,
+				ratings: { criteria },
 				nonce: String( fd.get( 'nonce' ) || '' ),
 				website: String( fd.get( 'website' ) || '' ),
 			} );
@@ -59,6 +82,12 @@
 			form.querySelector( '[name=went_well]' ).value = '';
 			form.querySelector( '[name=potential]' ).value = '';
 			form.querySelector( '[name=agenda_item_id]' ).value = '';
+			form.querySelectorAll( '.tmmt-rate-input:checked' ).forEach( ( input ) => ( input.checked = false ) );
+			Object.keys( last ).forEach( ( k ) => delete last[ k ] );
+			const more = form.querySelector( '.tmmt-rate-more' );
+			if ( more ) {
+				more.open = false;
+			}
 			const thanks = __( 'Thank you for your feedback!', 'tm-meeting-tools' );
 			T.say( msg, thanks, 'ok' );
 			// Only clear our own message: a newer error or "sending" text must stay visible.

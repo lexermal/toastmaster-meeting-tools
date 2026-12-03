@@ -43,6 +43,40 @@ $tmmt_fid = 'tmmt-af-' . (int) $meeting['id'] . '-' . wp_rand( 100, 999 );
 	<label class="tmmt-label" for="<?php echo esc_attr( $tmmt_fid ); ?>-potential"><?php esc_html_e( 'Where do they have potential?', 'tm-meeting-tools' ); ?></label>
 	<textarea class="tmmt-input" id="<?php echo esc_attr( $tmmt_fid ); ?>-potential" name="potential" rows="4" maxlength="5000"></textarea>
 
+	<?php
+	// Optional stars on the evaluation form's criteria. Four show at once (phones), the rest under "More".
+	$tmmt_criteria = TMMT_Ratings::criteria();
+	$tmmt_star_row = static function ( $key, $label ) use ( $tmmt_fid ) {
+		$legend = $tmmt_fid . '-r-' . $key;
+		echo '<fieldset class="tmmt-rate-row" role="radiogroup" aria-labelledby="' . esc_attr( $legend ) . '"><legend id="' . esc_attr( $legend ) . '">' . esc_html( $label ) . '</legend><span class="tmmt-rate-stars">';
+		for ( $n = 1; $n <= 5; $n++ ) {
+			$id = $legend . '-' . $n;
+			/* translators: %d: number of stars, 1 to 5. */
+			$text = sprintf( __( '%d of 5 stars', 'tm-meeting-tools' ), $n );
+			echo '<input type="radio" class="tmmt-rate-input" id="' . esc_attr( $id ) . '" name="rating[' . esc_attr( $key ) . ']" value="' . esc_attr( $n ) . '">';
+			echo '<label for="' . esc_attr( $id ) . '" title="' . esc_attr( $text ) . '"><span aria-hidden="true">★</span><span class="tmmt-sr">' . esc_html( $text ) . '</span></label>';
+		}
+		echo '</span></fieldset>';
+	};
+	?>
+	<div class="tmmt-rate">
+		<p class="tmmt-label"><?php esc_html_e( 'Rate the speech (optional)', 'tm-meeting-tools' ); ?></p>
+		<p class="tmmt-muted tmmt-rate-hint"><?php esc_html_e( '1 star: needs work, 5 stars: excellent. Tap a star again to clear it.', 'tm-meeting-tools' ); ?></p>
+		<?php
+		foreach ( TMMT_Ratings::FIRST as $tmmt_key ) {
+			$tmmt_star_row( $tmmt_key, $tmmt_criteria[ $tmmt_key ] );
+		}
+		?>
+		<details class="tmmt-rate-more">
+			<summary><?php esc_html_e( 'More', 'tm-meeting-tools' ); ?></summary>
+			<?php
+			foreach ( array_diff_key( $tmmt_criteria, array_flip( TMMT_Ratings::FIRST ) ) as $tmmt_key => $tmmt_label ) {
+				$tmmt_star_row( $tmmt_key, $tmmt_label );
+			}
+			?>
+		</details>
+	</div>
+
 	<p class="tmmt-msg" role="status" aria-live="polite"></p>
 	<div class="tmmt-form-actions">
 		<?php if ( ! empty( $back ) ) : ?>

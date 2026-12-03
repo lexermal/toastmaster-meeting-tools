@@ -5,7 +5,8 @@
  *
  * The form and report live only in this phone's localStorage, so only the evaluator who filled it in
  * can see them (a reload or a locked phone loses nothing); they are wiped once the meeting is closed.
- * A readable copy is saved to the server, where it shows up with the speaker's other feedback.
+ * The server gets the evaluation as data (stars 1-5 per criterion, comments, tip; see TMMT_Ratings)
+ * plus a readable copy, where it shows up with the speaker's other feedback.
  */
 ( function ( T ) {
 	const { h, run, __, sprintf, store } = T;
@@ -115,21 +116,52 @@
 	// The criteria, then one last step for "Try this next time".
 	const STEPS = CRITERIA.length + 1;
 
-	/** Level name and its definition for a criterion, or null when not rated yet. */
+	/** Level name, its definition and stars (1-5) for a criterion, or null when not rated yet. */
 	function ratingOf( criterion, key ) {
 		const i = LEVELS.findIndex( ( l ) => l.key === key );
-		return i < 0 ? null : { label: LEVELS[ i ].label, def: criterion.levels[ i ] };
+		return i < 0 ? null : { label: LEVELS[ i ].label, def: criterion.levels[ i ], stars: i + 1 };
 	}
 
-	/** One criterion as text: title, level with its definition, comment below. */
+	/** "★★★☆☆" as text, for the readable copy. */
+	const starText = ( n ) => '★'.repeat( n ) + '☆'.repeat( 5 - n );
+
+	/** Stars as an element: the level name is the tooltip, screen readers hear "3 of 5 stars". */
+	function starsEl( n, label ) {
+		const text = sprintf( __( '%d of 5 stars', 'tm-meeting-tools' ), n );
+		return h(
+			'span',
+			{ class: 'tmmt-stars-view', role: 'img', 'aria-label': label ? text + ', ' + label : text, title: label || text },
+			h( 'span', { class: 'tmmt-star-on' }, '★'.repeat( n ) ),
+			h( 'span', { class: 'tmmt-star-off' }, '★'.repeat( 5 - n ) )
+		);
+	}
+
+	/** One criterion as text: title, stars and level with its definition, comment below. */
 	function criterionText( ev, c ) {
 		const r = ratingOf( c, ev.ratings[ c.key ] );
 		const note = ( ev.comments[ c.key ] || '' ).trim();
 		if ( ! r && ! note ) {
 			return '';
 		}
-		const head = c.title + ': ' + ( r ? r.label + ' (' + r.def + ')' : '-' );
+		const head = c.title + ': ' + ( r ? starText( r.stars ) + ' ' + r.label + ' (' + r.def + ')' : '-' );
 		return note ? head + '\n' + note : head;
+	}
+
+	/** The evaluation as data for the server: { criteria: { key: 1-5 }, comments: { key: text }, tip }. */
+	function asData( ev ) {
+		const criteria = {};
+		const comments = {};
+		CRITERIA.forEach( ( c ) => {
+			const r = ratingOf( c, ev.ratings[ c.key ] );
+			if ( r ) {
+				criteria[ c.key ] = r.stars;
+			}
+			const note = ( ev.comments[ c.key ] || '' ).trim();
+			if ( note ) {
+				comments[ c.key ] = note;
+			}
+		} );
+		return { criteria, comments, tip: ( ev.challenge || '' ).trim() };
 	}
 
 	/** The evaluation as plain text, for the results page and the speaker's feedback. */
@@ -197,20 +229,24 @@
 			timers[ id ] = setTimeout( () => ( queue = queue.then( () => send( id ) ) ), 600 );
 		}
 
-		/** Saves the evaluation as text; with `remove` an empty body, which deletes the stored one. */
+		/** Saves the evaluation as data plus readable text; with `remove` nothing, which deletes the stored one. */
 		async function send( id, remove = false ) {
 			const speech = speakers().find( ( i ) => i.id === id );
 			// The speech was taken off the agenda: nothing left to save the evaluation on.
 			if ( ! speech ) {
 				return;
 			}
-			const { error } = await run( 'save-speech-evaluation', {
+			const input = {
 				meeting_id: ctx.meeting.id,
 				agenda_item_id: id,
 				giver_name: evaluatorFor( speech ),
 				body: remove ? '' : asText( evalOf( id ), speech.speech_title ),
 				token,
-			} );
+			};
+			if ( ! remove ) {
+				input.ratings = asData( evalOf( id ) );
+			}
+			const { error } = await run( 'save-speech-evaluation', input );
 			if ( error && error.code === 'tmmt_claim_lost' ) {
 				if ( ! remove ) {
 					lost( id );
@@ -299,12 +335,12 @@
 				schedule( speech.id );
 				draw();
 			};
-			// Only the definition is shown here; the level name (Developing ... Exemplary) shows in the report.
-			const option = ( k, def ) => h( 'button', { type: 'button', class: 'tmmt-se-choice', role: 'radio', 'aria-checked': String( ev.ratings[ c.key ] === k ), onclick: () => pick( k ) }, def );
+			// Stars and the definition; the level name (Developing ... Exemplary) is the stars' tooltip.
+			const option = ( k, def, i ) => h( 'button', { type: 'button', class: 'tmmt-se-choice', role: 'radio', 'aria-checked': String( ev.ratings[ c.key ] === k ), onclick: () => pick( k ) }, starsEl( i + 1, LEVELS[ i ].label ), h( 'span', null, def ) );
 			return h(
 				'div',
 				{ class: 'tmmt-se-choices', role: 'radiogroup', 'aria-label': sprintf( __( 'Rating for %s', 'tm-meeting-tools' ), c.title ) },
-				LEVELS.map( ( l, i ) => option( l.key, c.levels[ i ] ) )
+				LEVELS.map( ( l, i ) => option( l.key, c.levels[ i ], i ) )
 			);
 		}
 
@@ -431,7 +467,7 @@
 				next: svg( '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>' ),
 			};
 			const labels = { good: __( 'Strength', 'tm-meeting-tools' ), improve: __( 'To improve', 'tm-meeting-tools' ), next: NEXT_TIME };
-			const row = ( type, title, def, note ) => {
+			const row = ( type, title, def, note, stars ) => {
 				const icon = h( 'span', { class: 'tmmt-se-icon tmmt-se-icon--' + type, role: 'img', 'aria-label': labels[ type ] } );
 				icon.innerHTML = icons[ type ];
 				return h(
@@ -441,13 +477,16 @@
 					h(
 						'div',
 						{ class: 'tmmt-se-item-body' },
-						h( 'p', { class: 'tmmt-se-item-head' }, title ),
+						h( 'p', { class: 'tmmt-se-item-head' }, title, stars ? ' ' : null, stars || null ),
 						def ? h( 'p', { class: 'tmmt-se-item-def' }, def ) : null,
 						note ? h( 'p', { class: 'tmmt-se-item-note' }, note ) : null
 					)
 				);
 			};
-			const criterion = ( type ) => ( c ) => row( type, c.title, ratingOf( c, ev.ratings[ c.key ] ).def, ( ev.comments[ c.key ] || '' ).trim() );
+			const criterion = ( type ) => ( c ) => {
+				const r = ratingOf( c, ev.ratings[ c.key ] );
+				return row( type, c.title, r.def, ( ev.comments[ c.key ] || '' ).trim(), starsEl( r.stars, r.label ) );
+			};
 			const next = ( ev.challenge || '' ).trim();
 			return h(
 				'div',

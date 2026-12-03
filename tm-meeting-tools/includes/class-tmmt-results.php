@@ -274,7 +274,8 @@ class TMMT_Results {
 	/**
 	 * Saves feedback.
 	 *
-	 * @param array $data meeting_id, kind (audience|evaluation), person_name, agenda_item_id, giver_name, about, went_well, potential, body.
+	 * @param array $data meeting_id, kind (audience|evaluation), person_name, agenda_item_id, giver_name, about, went_well, potential, body,
+	 *                    ratings ({criteria: {key: 1-5}}, optional).
 	 * @return array|WP_Error
 	 */
 	public static function submit_feedback( $data ) {
@@ -306,9 +307,12 @@ class TMMT_Results {
 			return new WP_Error( 'tmmt_invalid', __( 'Please choose who the feedback is for.', 'tm-meeting-tools' ), array( 'status' => 400 ) );
 		}
 		$row['tm_id'] = tmmt_tm_id_for( $row['person_name'], (int) $item );
-		if ( '' === trim( $row['went_well'] . $row['potential'] . $row['body'] ) ) {
+		// Stars only: the comments of a Speech Evaluator go through save_speech_evaluation().
+		$ratings = TMMT_Ratings::sanitize( isset( $data['ratings'] ) ? $data['ratings'] : null, false );
+		if ( '' === trim( $row['went_well'] . $row['potential'] . $row['body'] ) && ! $ratings ) {
 			return new WP_Error( 'tmmt_invalid', __( 'Please write some feedback first.', 'tm-meeting-tools' ), array( 'status' => 400 ) );
 		}
+		$row['ratings'] = $ratings ? wp_json_encode( $ratings ) : null;
 		$wpdb->insert( tmmt_table( 'feedback' ), $row );
 		$rows = self::query( 'feedback', array( 'id' => (int) $wpdb->insert_id ) );
 		return $rows[0];
@@ -372,7 +376,8 @@ class TMMT_Results {
 	 * speech. Stored as evaluation feedback, so the speaker finds it with the rest of their feedback
 	 * (and it is purged like other evaluation feedback). All fields empty removes it.
 	 *
-	 * @param array $data meeting_id, agenda_item_id (the speech), giver_name, went_well, potential, body.
+	 * @param array $data meeting_id, agenda_item_id (the speech), giver_name, went_well, potential, body (readable
+	 *                    text), ratings (JSON shape of TMMT_Ratings; body is generated from it when empty).
 	 * @return array|null|WP_Error The saved record, or null when removed.
 	 */
 	public static function save_speech_evaluation( $data ) {
@@ -408,6 +413,12 @@ class TMMT_Results {
 			'body'           => tmmt_clean_text( isset( $data['body'] ) ? $data['body'] : '', 10000 ),
 			'tm_id'          => tmmt_tm_id_for( $name, $item ),
 		);
+		$ratings        = TMMT_Ratings::sanitize( isset( $data['ratings'] ) ? $data['ratings'] : null, true );
+		$row['ratings'] = $ratings ? wp_json_encode( $ratings ) : null;
+		// The body stays a readable copy: the club manager's feedback e-mails and the e-ink report read it.
+		if ( $ratings && '' === trim( $row['body'] ) ) {
+			$row['body'] = TMMT_Ratings::evaluation_text( $ratings, TMMT_Meetings::get_item( $item )['speech_title'] );
+		}
 		// Empty means the evaluator aborted: drop the evaluation and free the speech for someone else.
 		if ( '' === trim( $row['went_well'] . $row['potential'] . $row['body'] ) ) {
 			self::reset_speech_evaluation( $meeting_id, $item );
@@ -564,7 +575,8 @@ class TMMT_Results {
 
 	/**
 	 * Deletes audience and evaluator feedback some days after it was given (Settings, default 7): it is for the speaker to
-	 * read after the meeting, not to keep. The General Evaluator's notes stay.
+	 * read after the meeting, not to keep. Members who agreed that their mentor may see it keep it longer
+	 * (Settings, default 365 days). The General Evaluator's notes stay.
 	 * Runs on page loads, at most once an hour.
 	 */
 	public static function purge_old_feedback() {
@@ -573,11 +585,17 @@ class TMMT_Results {
 			return;
 		}
 		set_transient( 'tmmt_purge_feedback', 1, HOUR_IN_SECONDS );
-		$table = tmmt_table( 'feedback' );
+		$table   = tmmt_table( 'feedback' );
+		$members = tmmt_table( 'members' );
 		// created_at is stored in site time (current_time( 'mysql' )), so compare in site time too.
 		$cutoff = wp_date( 'Y-m-d H:i:s', time() - tmmt_feedback_keep_days() * DAY_IN_SECONDS );
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name only.
-		$wpdb->query( $wpdb->prepare( "DELETE FROM $table WHERE kind IN ('audience', 'evaluation') AND created_at < %s", $cutoff ) );
+		// Members who agreed that their mentor may see their feedback keep it longer (see tmmt_feedback_keep_days_for()).
+		$longer  = wp_date( 'Y-m-d H:i:s', time() - max( tmmt_feedback_keep_days(), tmmt_feedback_keep_days_consent() ) * DAY_IN_SECONDS );
+		$consent = "SELECT tm_id FROM $members WHERE consent_feedback = 1 AND tm_id <> ''";
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names only.
+		$wpdb->query( $wpdb->prepare( "DELETE FROM $table WHERE kind IN ('audience', 'evaluation') AND created_at < %s AND tm_id NOT IN ($consent)", $cutoff ) );
+		$wpdb->query( $wpdb->prepare( "DELETE FROM $table WHERE kind IN ('audience', 'evaluation') AND created_at < %s", $longer ) );
+		// phpcs:enable
 	}
 
 	/**

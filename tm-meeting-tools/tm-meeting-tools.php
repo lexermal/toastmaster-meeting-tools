@@ -28,6 +28,7 @@ require_once TMMT_DIR . 'includes/class-tmmt-roles.php';
 require_once TMMT_DIR . 'includes/class-tmmt-members.php';
 require_once TMMT_DIR . 'includes/class-tmmt-meetings.php';
 require_once TMMT_DIR . 'includes/class-tmmt-results.php';
+require_once TMMT_DIR . 'includes/class-tmmt-ratings.php';
 require_once TMMT_DIR . 'includes/class-tmmt-schemas.php';
 require_once TMMT_DIR . 'includes/class-tmmt-abilities.php';
 require_once TMMT_DIR . 'includes/class-tmmt-frontend.php';

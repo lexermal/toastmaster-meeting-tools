@@ -255,6 +255,32 @@ function tmmt_tm_id_for( $person_name, $item_id = 0 ) {
 }
 
 /**
+ * Days feedback for one member is kept: longer when they agreed that their mentor may see it.
+ *
+ * @param string $tm_id Toastmasters ID, '' for unlinked feedback.
+ * @return int
+ */
+function tmmt_feedback_keep_days_for( $tm_id ) {
+	global $wpdb;
+	if ( '' === (string) $tm_id ) {
+		return tmmt_feedback_keep_days();
+	}
+	$members = tmmt_table( 'members' );
+	// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name only.
+	$consent = (int) $wpdb->get_var( $wpdb->prepare( "SELECT MAX(consent_feedback) FROM $members WHERE tm_id = %s", $tm_id ) );
+	return $consent ? max( tmmt_feedback_keep_days(), tmmt_feedback_keep_days_consent() ) : tmmt_feedback_keep_days();
+}
+
+/**
+ * Days feedback is kept for members who agreed that their mentor may see it (Settings, default 365).
+ *
+ * @return int At least 1.
+ */
+function tmmt_feedback_keep_days_consent() {
+	return max( 1, (int) get_option( 'tmmt_feedback_keep_days_consent', 365 ) );
+}
+
+/**
  * Start of a meeting (its date plus start time, site time zone) as a timestamp.
  *
  * @param array $meeting Meeting from TMMT_Meetings.

@@ -44,14 +44,14 @@ class TMMT_Report_View {
 		if ( $meeting ) {
 			TMMT_Meeting_Report::render( $meeting, $data, self::table_class( $context ) );
 			list( $speech, $other ) = self::split_speech_evaluations( $data['feedback'] );
-			self::speech_evaluations( $speech );
+			self::speech_evaluations( $speech, $other );
 			self::feedback( array_values( array_filter( $other, static fn( $r ) => 'general' !== $r['kind'] ) ), $context );
 			return ob_get_clean();
 		}
 		self::timings( $data['timings'], $context );
 		self::fillers( $data['filler_counts'], $context );
 		list( $speech, $other ) = self::split_speech_evaluations( $data['feedback'] );
-		self::speech_evaluations( $speech );
+		self::speech_evaluations( $speech, $other );
 		self::feedback( $other, $context );
 		return ob_get_clean();
 	}
@@ -69,33 +69,88 @@ class TMMT_Report_View {
 	}
 
 	/**
-	 * The Speech Evaluator's evaluations, one card each with every rating and comment.
+	 * The Speech Evaluator's evaluations, one card per speech: evaluator and audience stars side by side,
+	 * then the evaluator's comments and tip. Speeches with only audience stars get a card too. Old
+	 * evaluations saved as plain text (before ratings were stored as data) show their text.
 	 *
-	 * @param array $rows Speech evaluations.
+	 * @param array $rows  Speech evaluations.
+	 * @param array $other The other feedback (audience stars come from here).
 	 */
-	private static function speech_evaluations( $rows ) {
-		if ( ! $rows ) {
+	private static function speech_evaluations( $rows, $other ) {
+		$audience = array();
+		foreach ( $other as $r ) {
+			if ( 'audience' === $r['kind'] && $r['agenda_item_id'] && ! empty( $r['ratings']['criteria'] ) ) {
+				$audience[ $r['agenda_item_id'] ][] = $r;
+			}
+		}
+		$medians = array_filter( array_map( array( 'TMMT_Ratings', 'audience_medians' ), $audience ) );
+		$cards   = array();
+		foreach ( $rows as $r ) {
+			$cards[ $r['agenda_item_id'] ? $r['agenda_item_id'] : 'e' . $r['id'] ] = $r;
+		}
+		foreach ( $medians as $item_id => $m ) {
+			if ( ! isset( $cards[ $item_id ] ) ) {
+				$first             = $audience[ $item_id ][0];
+				$cards[ $item_id ] = array(
+					'person_name'    => $first['person_name'],
+					'meeting_date'   => $first['meeting_date'],
+					'agenda_item_id' => $item_id,
+					'audience_only'  => true,
+				);
+			}
+		}
+		if ( ! $cards ) {
 			return;
 		}
 		echo '<h2 class="tmmt-h">' . esc_html__( 'Speech evaluations', 'tm-meeting-tools' ) . '</h2>';
 		echo '<div class="tmmt-feedback-list">';
-		foreach ( $rows as $r ) {
-			// Same rule as TMMT_Results::purge_old_feedback(). created_at is site time, so no timezone shift.
-			$purge = strtotime( $r['created_at'] ) + tmmt_feedback_keep_days() * DAY_IN_SECONDS;
+		foreach ( $cards as $key => $r ) {
+			$m = isset( $medians[ $key ] ) ? $medians[ $key ] : array();
 			echo '<article class="tmmt-fb">';
-			// The speech title is the first line of the body (the evaluator can correct the agenda's).
 			echo '<header><strong>' . esc_html( $r['person_name'] ) . '</strong> <span class="tmmt-muted">' . esc_html( $r['meeting_date'] ) . '</span>';
-			if ( '' !== $r['giver_name'] ) {
+			if ( ! empty( $r['giver_name'] ) ) {
 				/* translators: %s: evaluator name. */
 				echo '<br><span class="tmmt-muted">' . esc_html( sprintf( __( 'Evaluated by %s', 'tm-meeting-tools' ), $r['giver_name'] ) ) . '</span>';
 			}
-			/* translators: %s: date, e.g. 2 December 2026. */
-			echo '<br><span class="tmmt-muted">' . esc_html( sprintf( __( 'Will automatically be deleted on %s', 'tm-meeting-tools' ), date_i18n( get_option( 'date_format' ), $purge ) ) ) . '</span>';
+			if ( empty( $r['audience_only'] ) ) {
+				// Same rule as TMMT_Results::purge_old_feedback(). created_at is site time, so no timezone shift.
+				$purge = strtotime( $r['created_at'] ) + tmmt_feedback_keep_days_for( $r['tm_id'] ) * DAY_IN_SECONDS;
+				/* translators: %s: date, e.g. 2 December 2026. */
+				echo '<br><span class="tmmt-muted">' . esc_html( sprintf( __( 'Will automatically be deleted on %s', 'tm-meeting-tools' ), date_i18n( get_option( 'date_format' ), $purge ) ) ) . '</span>';
+			}
 			echo '</header>';
-			echo '<p>' . nl2br( esc_html( $r['body'] ) ) . '</p>';
+			$ratings = ! empty( $r['ratings'] ) ? $r['ratings'] : null;
+			echo TMMT_Ratings::table_html( $ratings && isset( $ratings['criteria'] ) ? $ratings['criteria'] : array(), $m ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped inside.
+			if ( $ratings ) {
+				self::evaluation_comments( $ratings );
+			} elseif ( empty( $r['audience_only'] ) ) {
+				// Saved before evaluations were stored as data: show the text as it was written.
+				echo '<p>' . nl2br( esc_html( $r['body'] ) ) . '</p>';
+			}
 			echo '</article>';
 		}
 		echo '</div>';
+	}
+
+	/**
+	 * The evaluator's comment per criterion and "Try this next time".
+	 *
+	 * @param array $ratings Ratings data (TMMT_Ratings).
+	 */
+	private static function evaluation_comments( $ratings ) {
+		$comments = isset( $ratings['comments'] ) ? (array) $ratings['comments'] : array();
+		$items    = '';
+		foreach ( TMMT_Ratings::criteria() as $key => $label ) {
+			if ( ! empty( $comments[ $key ] ) ) {
+				$items .= '<li><em>' . esc_html( $label ) . ':</em> ' . nl2br( esc_html( $comments[ $key ] ) ) . '</li>';
+			}
+		}
+		if ( '' !== $items ) {
+			echo '<ul>' . $items . '</ul>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
+		}
+		if ( ! empty( $ratings['tip'] ) ) {
+			echo '<p><em>' . esc_html__( 'Try this next time', 'tm-meeting-tools' ) . ':</em> ' . nl2br( esc_html( $ratings['tip'] ) ) . '</p>';
+		}
 	}
 
 	/**
@@ -272,9 +327,9 @@ class TMMT_Report_View {
 				$item                     = TMMT_Meetings::get_item( (int) $r['agenda_item_id'] );
 				$groups[ $key ]['title'] = $item ? $item['speech_title'] : '';
 			}
-			// Matches TMMT_Results::purge_old_feedback(): audience and evaluator feedback go 7 days after it was given.
+			// Matches TMMT_Results::purge_old_feedback(): audience and evaluator feedback go some days after it was given.
 			if ( in_array( $r['kind'], array( 'audience', 'evaluation' ), true ) ) {
-				$at = strtotime( $r['created_at'] ) + 7 * DAY_IN_SECONDS;
+				$at = strtotime( $r['created_at'] ) + tmmt_feedback_keep_days_for( $r['tm_id'] ) * DAY_IN_SECONDS;
 				$groups[ $key ]['purge'] = null === $groups[ $key ]['purge'] ? $at : min( $groups[ $key ]['purge'], $at );
 			}
 			// Feedback from a named role holder says who gave it; audience feedback stays anonymous.

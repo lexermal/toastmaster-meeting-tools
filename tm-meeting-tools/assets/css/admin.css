@@ -214,3 +214,31 @@
 .tmmt-agenda-result th {
 	vertical-align: middle;
 }
+
+/* Stars (1 to 5) and the evaluator / audience ratings table in the speech evaluation cards. */
+.tmmt-stars-view {
+	white-space: nowrap;
+	letter-spacing: 0.05em;
+	color: #8a5a00;
+}
+
+.tmmt-star-off {
+	opacity: 0.28;
+}
+
+.tmmt-admin .tmmt-ratings {
+	border-collapse: collapse;
+	margin: 0.5em 0 0.75em;
+}
+
+.tmmt-admin .tmmt-ratings th,
+.tmmt-admin .tmmt-ratings td {
+	padding: 0.2em 1em 0.2em 0;
+	text-align: left;
+	font-weight: normal;
+	border-bottom: 1px solid #dcdcde;
+}
+
+.tmmt-admin .tmmt-ratings thead th {
+	font-weight: 600;
+}

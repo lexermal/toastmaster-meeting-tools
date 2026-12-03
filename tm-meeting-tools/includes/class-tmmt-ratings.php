@@ -1,0 +1,216 @@
+<?php
+/**
+ * Star ratings on the 8 criteria of the Toastmasters speech evaluation form, shared by the Speech
+ * Evaluator (stored as JSON in feedback.ratings instead of plain text) and the audience form.
+ *
+ * Stored shape: {"criteria": {"clarity": 4, ...}, "comments": {"clarity": "..."}, "tip": "..."}.
+ * The audience only sends criteria. 1 to 5 stars are the form's levels Developing ... Exemplary.
+ *
+ * @package TM_Meeting_Tools
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Ratings helpers.
+ */
+class TMMT_Ratings {
+
+	/** Shown first on the audience form (phones); the rest sit under "More". */
+	const FIRST = array( 'clarity', 'vocal_variety', 'eye_contact', 'comfort_level' );
+
+	/** Fewer ratings than this never show, so one person's rating can't be read off the result. */
+	const MIN_AUDIENCE = 3;
+
+	/**
+	 * The criteria in the evaluation form's order. Keys match speech-evaluator.js.
+	 *
+	 * @return array<string,string> key => title.
+	 */
+	public static function criteria() {
+		return array(
+			'clarity'            => __( 'Clarity', 'tm-meeting-tools' ),
+			'vocal_variety'      => __( 'Vocal Variety', 'tm-meeting-tools' ),
+			'eye_contact'        => __( 'Eye Contact', 'tm-meeting-tools' ),
+			'gestures'           => __( 'Gestures', 'tm-meeting-tools' ),
+			'audience_awareness' => __( 'Audience Awareness', 'tm-meeting-tools' ),
+			'comfort_level'      => __( 'Comfort Level', 'tm-meeting-tools' ),
+			'interest'           => __( 'Interest', 'tm-meeting-tools' ),
+			'well_supported'     => __( 'Well Supported', 'tm-meeting-tools' ),
+		);
+	}
+
+	/**
+	 * The evaluation form's level names, by star count.
+	 *
+	 * @return array<int,string>
+	 */
+	public static function levels() {
+		return array(
+			1 => __( 'Developing', 'tm-meeting-tools' ),
+			2 => __( 'Emerging', 'tm-meeting-tools' ),
+			3 => __( 'Accomplished', 'tm-meeting-tools' ),
+			4 => __( 'Excels', 'tm-meeting-tools' ),
+			5 => __( 'Exemplary', 'tm-meeting-tools' ),
+		);
+	}
+
+	/**
+	 * Cleans submitted ratings: known criteria with 1 to 5 stars, comments and tip as text.
+	 *
+	 * @param mixed $raw       Submitted value (array or JSON string).
+	 * @param bool  $with_text Keep comments and the tip (Speech Evaluator), or only stars (audience).
+	 * @return array|null Null when nothing is left.
+	 */
+	public static function sanitize( $raw, $with_text ) {
+		if ( is_string( $raw ) ) {
+			$raw = json_decode( $raw, true );
+		}
+		if ( ! is_array( $raw ) ) {
+			return null;
+		}
+		$out      = array( 'criteria' => array() );
+		$criteria = isset( $raw['criteria'] ) && is_array( $raw['criteria'] ) ? $raw['criteria'] : array();
+		foreach ( array_keys( self::criteria() ) as $key ) {
+			$n = isset( $criteria[ $key ] ) ? (int) $criteria[ $key ] : 0;
+			if ( $n >= 1 && $n <= 5 ) {
+				$out['criteria'][ $key ] = $n;
+			}
+		}
+		if ( $with_text ) {
+			$out['comments'] = array();
+			$comments        = isset( $raw['comments'] ) && is_array( $raw['comments'] ) ? $raw['comments'] : array();
+			foreach ( array_keys( self::criteria() ) as $key ) {
+				$text = isset( $comments[ $key ] ) ? trim( tmmt_clean_text( $comments[ $key ], 2000 ) ) : '';
+				if ( '' !== $text ) {
+					$out['comments'][ $key ] = $text;
+				}
+			}
+			$out['tip'] = isset( $raw['tip'] ) ? trim( tmmt_clean_text( $raw['tip'], 2000 ) ) : '';
+			if ( ! $out['comments'] && '' === $out['tip'] && ! $out['criteria'] ) {
+				return null;
+			}
+			return $out;
+		}
+		return $out['criteria'] ? $out : null;
+	}
+
+	/**
+	 * "★★★☆☆" for 3 of 5.
+	 *
+	 * @param int $n Stars.
+	 * @return string
+	 */
+	public static function stars( $n ) {
+		$n = max( 0, min( 5, (int) $n ) );
+		return str_repeat( '★', $n ) . str_repeat( '☆', 5 - $n );
+	}
+
+	/**
+	 * Stars for HTML: filled and empty stars styled apart, read out as "3 of 5 stars".
+	 *
+	 * @param int $n Stars.
+	 * @return string
+	 */
+	public static function stars_html( $n ) {
+		$n = max( 0, min( 5, (int) $n ) );
+		/* translators: %d: number of stars, 1 to 5. */
+		$label = sprintf( __( '%d of 5 stars', 'tm-meeting-tools' ), $n );
+		return '<span class="tmmt-stars-view" role="img" aria-label="' . esc_attr( $label ) . '" title="' . esc_attr( $label ) . '"><span class="tmmt-star-on">' . str_repeat( '★', $n ) . '</span><span class="tmmt-star-off">' . str_repeat( '★', 5 - $n ) . '</span></span>';
+	}
+
+	/**
+	 * Readable text of an evaluation, in the same layout speech-evaluator.js asText() writes (blocks
+	 * separated by a blank line, "Criterion: stars level" with the comment below). Used when a caller
+	 * sends only the JSON. The level definitions live in the JS only, so they are left out here.
+	 *
+	 * @param array  $ratings Sanitized ratings.
+	 * @param string $title   Speech title, optional.
+	 * @return string
+	 */
+	public static function evaluation_text( $ratings, $title = '' ) {
+		$levels = self::levels();
+		$blocks = array();
+		if ( '' !== $title ) {
+			$blocks[] = __( 'Speech title', 'tm-meeting-tools' ) . ': ' . $title;
+		}
+		foreach ( self::criteria() as $key => $label ) {
+			$n    = isset( $ratings['criteria'][ $key ] ) ? $ratings['criteria'][ $key ] : 0;
+			$note = isset( $ratings['comments'][ $key ] ) ? $ratings['comments'][ $key ] : '';
+			if ( ! $n && '' === $note ) {
+				continue;
+			}
+			$head     = $label . ': ' . ( $n ? self::stars( $n ) . ' ' . $levels[ $n ] : '-' );
+			$blocks[] = '' !== $note ? $head . "\n" . $note : $head;
+		}
+		if ( ! empty( $ratings['tip'] ) ) {
+			$blocks[] = __( 'Try this next time', 'tm-meeting-tools' ) . ":\n" . $ratings['tip'];
+		}
+		return implode( "\n\n", $blocks );
+	}
+
+	/**
+	 * Median of whole-star ratings, or null below MIN_AUDIENCE ratings. With an even count the lower of
+	 * the two middle values: a whole star that never flatters, and one 1 against one 5 can't move it.
+	 *
+	 * @param int[] $values Ratings.
+	 * @return int|null
+	 */
+	public static function median( $values ) {
+		$values = array_values( array_map( 'intval', (array) $values ) );
+		if ( count( $values ) < self::MIN_AUDIENCE ) {
+			return null;
+		}
+		sort( $values );
+		return $values[ intdiv( count( $values ) - 1, 2 ) ];
+	}
+
+	/**
+	 * Audience median per criterion over feedback records (TMMT_Results::format()); only audience rows count.
+	 *
+	 * @param array[] $rows Feedback records, e.g. all audience feedback for one speech.
+	 * @return array<string,int> Only criteria with enough ratings.
+	 */
+	public static function audience_medians( $rows ) {
+		$by = array();
+		foreach ( $rows as $r ) {
+			if ( 'audience' !== $r['kind'] || empty( $r['ratings']['criteria'] ) ) {
+				continue;
+			}
+			foreach ( $r['ratings']['criteria'] as $key => $n ) {
+				$by[ $key ][] = $n;
+			}
+		}
+		$out = array();
+		foreach ( array_keys( self::criteria() ) as $key ) {
+			$m = isset( $by[ $key ] ) ? self::median( $by[ $key ] ) : null;
+			if ( null !== $m ) {
+				$out[ $key ] = $m;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Evaluator and audience stars side by side, never combined. Rows without either are left out;
+	 * the number of audience ratings is not shown.
+	 *
+	 * @param array<string,int> $evaluator Evaluator stars per criterion.
+	 * @param array<string,int> $audience  Audience medians per criterion.
+	 * @return string HTML, '' when there is nothing to show.
+	 */
+	public static function table_html( $evaluator, $audience ) {
+		if ( ! $evaluator && ! $audience ) {
+			return '';
+		}
+		$cell = static fn( $list, $key ) => isset( $list[ $key ] ) ? self::stars_html( $list[ $key ] ) : '<span class="tmmt-muted">–</span>';
+		$out  = '<table class="tmmt-ratings"><thead><tr><th scope="col">' . esc_html__( 'Criterion', 'tm-meeting-tools' ) . '</th><th scope="col">' . esc_html__( 'Evaluator', 'tm-meeting-tools' ) . '</th><th scope="col">' . esc_html__( 'Audience', 'tm-meeting-tools' ) . '</th></tr></thead><tbody>';
+		foreach ( self::criteria() as $key => $label ) {
+			if ( ! isset( $evaluator[ $key ] ) && ! isset( $audience[ $key ] ) ) {
+				continue;
+			}
+			$out .= '<tr><th scope="row">' . esc_html( $label ) . '</th><td>' . $cell( $evaluator, $key ) . '</td><td>' . $cell( $audience, $key ) . '</td></tr>';
+		}
+		return $out . '</tbody></table>';
+	}
+}

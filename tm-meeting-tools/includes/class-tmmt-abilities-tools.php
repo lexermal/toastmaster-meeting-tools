@@ -235,6 +235,7 @@ class TMMT_Abilities_Tools {
 					'went_well'      => $s::str( 'What did they do great?', 5000 ),
 					'potential'      => $s::str( 'Where do they have potential?', 5000 ),
 					'body'           => $s::str( 'Free text feedback.', 5000 ),
+					'ratings'        => TMMT_Abilities_Tools::ratings_schema( false ),
 					'nonce'          => $s::str( 'Audience form nonce.', 64 ),
 					'website'        => $s::str( 'Honeypot. Leave empty.', 500 ),
 				),
@@ -306,7 +307,8 @@ class TMMT_Abilities_Tools {
 					'giver_name'     => $s::str( 'The evaluator\'s name.' ),
 					'went_well'      => $s::str( 'You excelled at.', 5000 ),
 					'potential'      => $s::str( 'You may want to work on.', 5000 ),
-					'body'           => $s::str( 'Ratings with comments, and the challenge.', 10000 ),
+					'body'           => $s::str( 'Readable text of the evaluation (ratings with comments, and the challenge). Made from ratings when empty.', 10000 ),
+					'ratings'        => TMMT_Abilities_Tools::ratings_schema( true ),
 					'token'          => $s::str( 'The device token that claimed this speech (claim-speech-evaluation).', 100 ),
 				),
 				array( 'meeting_id', 'agenda_item_id', 'token' )
@@ -411,6 +413,43 @@ class TMMT_Abilities_Tools {
 			},
 			$admin,
 			'read'
+		);
+	}
+
+	/**
+	 * Input schema of star ratings (see TMMT_Ratings).
+	 *
+	 * @param bool $with_text With comments per criterion and the tip (Speech Evaluator).
+	 * @return array
+	 */
+	public static function ratings_schema( $with_text ) {
+		$stars = array(
+			'type'    => 'integer',
+			'minimum' => 1,
+			'maximum' => 5,
+		);
+		$props = array(
+			'criteria' => array(
+				'type'                 => 'object',
+				'description'          => 'Stars per criterion: ' . implode( ', ', array_keys( TMMT_Ratings::criteria() ) ) . '.',
+				'additionalProperties' => $stars,
+			),
+		);
+		if ( $with_text ) {
+			$props['comments'] = array(
+				'type'                 => 'object',
+				'description'          => 'Comment per criterion.',
+				'additionalProperties' => array( 'type' => 'string' ),
+			);
+			$props['tip']      = array(
+				'type'        => 'string',
+				'description' => 'Try this next time.',
+			);
+		}
+		return array(
+			'type'        => 'object',
+			'description' => $with_text ? 'The evaluation as data: stars, comments and tip.' : 'Optional star ratings (1 to 5) per criterion.',
+			'properties'  => $props,
 		);
 	}
 

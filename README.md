@@ -30,6 +30,9 @@ It was built for [Malmö Toastmasters](https://malmo-tm.infinityfreeapp.com) but
   - Three guiding questions per part for inspiration.
   - Notes save while typing.
 - **Audience feedback**: anonymous "What did they do great?" and "Where do they have potential?" for each prepared speech. No login needed. It is protected by a form nonce, a honeypot field and rate limiting.
+  - Optional 1 to 5 stars on the 8 criteria of the evaluation form (Clarity, Vocal Variety, Eye Contact, Comfort Level shown first, the other 4 under "More"). A second tap on the chosen star clears the row.
+  - The audience result per criterion is the median (with an even count the lower of the two middle values) and is only shown once at least 3 people rated it. The number of ratings is never shown.
+- **Speech Evaluator**: the evaluation is saved as data (1 to 5 stars per criterion, a comment each and "Try this next time") in `feedback.ratings`, plus a readable copy in `body` for the e-ink report and the club manager's e-mails. Evaluations saved as plain text before still display.
 
 The tools are mobile first and follow the site theme, including dark style variations.
 
@@ -56,7 +59,7 @@ The tools are mobile first and follow the site theme, including dark style varia
   - the Word of the Day count;
   - the General Evaluator's notes.
 
-  Each group of columns can be switched on and off. Below the table, audience feedback is merged into one card per speaker.
+  Each group of columns can be switched on and off. Below the table, each speech gets a card with the evaluator's stars and the audience's stars side by side (never combined), then the evaluator's comments; audience feedback is merged into one card per speaker.
 - **Members**: name, Toastmasters ID (the tmclub.eu user ID), membership (active, drifting, inactive, paused until a date, departed) and mentor (read from easy-Speak, not editable here). The agenda editor's Person field is a dropdown of members. The club manager syncs members from tmclub.eu (easy-Speak) every time it sees them in a meeting; the list shows when each member was last synced.
 - **Settings**:
   - Change the shared password for the meeting tools.
