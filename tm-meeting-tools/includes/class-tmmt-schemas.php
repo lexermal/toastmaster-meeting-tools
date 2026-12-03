@@ -155,6 +155,12 @@ class TMMT_Schemas {
 				'timed'           => array( 'type' => 'boolean' ),
 				'is_adhoc'        => array( 'type' => 'boolean' ),
 				'is_guest'        => array( 'type' => 'boolean' ),
+				'tm_id'           => self::str( 'Toastmasters ID of the person, empty when not linked.', 0 ),
+				'es_role_item_id' => self::str( 'easy-Speak role item ID, empty when not synced.', 0 ),
+				'slot'            => array( 'type' => 'integer' ),
+				'path_name'       => self::str( 'Pathways path of the speech.', 0 ),
+				'level'           => array( 'type' => array( 'integer', 'null' ) ),
+				'project'         => self::str( 'Pathways project of the speech.', 0 ),
 			)
 		);
 	}
@@ -174,6 +180,9 @@ class TMMT_Schemas {
 				'word_of_day'  => array( 'type' => 'string' ),
 				'status'       => self::enum( 'Status.', TMMT_Meetings::STATUSES ),
 				'completed_at' => array( 'type' => array( 'string', 'null' ) ),
+				'es_meeting_id' => array( 'type' => array( 'string', 'null' ) ),
+				'source'        => self::enum( 'live (synced or made here) or imported (an old speech only).', array( 'live', 'imported' ) ),
+				'synced_at'     => array( 'type' => array( 'string', 'null' ) ),
 				'agenda'       => self::arr( self::item() ),
 			)
 		);
@@ -205,6 +214,13 @@ class TMMT_Schemas {
 				),
 				'mentor_tm_id'     => self::str( 'Mentor\'s tmclub.eu user ID, empty for none.', 0 ),
 				'mentor_name'      => self::str( 'Mentor\'s name from easy-Speak, empty for none.', 0 ),
+				'es_username'      => self::str( 'easy-Speak username, empty when unknown.', 0 ),
+				'joined_on'        => array( 'type' => array( 'string', 'null' ) ),
+				'link_sent_at'     => array( 'type' => array( 'string', 'null' ) ),
+				'recaps_on'        => array( 'type' => 'boolean' ),
+				'mentor_mails_on'  => array( 'type' => 'boolean' ),
+				'consent_feedback' => array( 'type' => 'boolean' ),
+				'feature_flags'    => self::arr( array( 'type' => 'string' ) ),
 			)
 		);
 	}
@@ -271,6 +287,7 @@ class TMMT_Schemas {
 					'meeting_date'   => array( 'type' => 'string' ),
 					'agenda_item_id' => array( 'type' => array( 'integer', 'null' ) ),
 					'person_name'    => array( 'type' => 'string' ),
+					'tm_id'          => self::str( 'Toastmasters ID of the person, empty when not linked.', 0 ),
 				),
 				$extra
 			)
@@ -331,6 +348,10 @@ class TMMT_Schemas {
 				'potential'  => array( 'type' => 'string' ),
 				'body'       => array( 'type' => 'string' ),
 				'created_at' => array( 'type' => 'string' ),
+				'ratings'    => array(
+					'type'        => array( 'object', 'null' ),
+					'description' => 'Star ratings (1 to 5) per criterion: {criteria: {clarity: 4, ...}}; the Speech Evaluator adds comments {criterion: text} and tip.',
+				),
 			)
 		);
 	}

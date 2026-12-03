@@ -16,7 +16,7 @@
 defined( 'ABSPATH' ) || exit;
 
 define( 'TMMT_VERSION', '1.3.0' );
-define( 'TMMT_DB_VERSION', '9' );
+define( 'TMMT_DB_VERSION', '10' );
 define( 'TMMT_FILE', __FILE__ );
 define( 'TMMT_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TMMT_URL', plugin_dir_url( __FILE__ ) );

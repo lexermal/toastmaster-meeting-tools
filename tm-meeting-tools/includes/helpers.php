@@ -228,6 +228,33 @@ function tmmt_feedback_keep_days() {
 }
 
 /**
+ * Toastmasters ID a result belongs to: the agenda item's, else the one member with exactly this name.
+ * Ambiguous or unknown names give '' (unlinked) rather than a guess.
+ *
+ * @param string $person_name Name on the result.
+ * @param int    $item_id     Agenda item, 0 for none.
+ * @return string
+ */
+function tmmt_tm_id_for( $person_name, $item_id = 0 ) {
+	global $wpdb;
+	if ( $item_id ) {
+		$items = tmmt_table( 'agenda_items' );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name only.
+		$tm_id = (string) $wpdb->get_var( $wpdb->prepare( "SELECT tm_id FROM $items WHERE id = %d AND person_name = %s", $item_id, $person_name ) );
+		if ( '' !== $tm_id ) {
+			return $tm_id;
+		}
+	}
+	if ( '' === $person_name ) {
+		return '';
+	}
+	$members = tmmt_table( 'members' );
+	// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name only.
+	$ids = $wpdb->get_col( $wpdb->prepare( "SELECT tm_id FROM $members WHERE name = %s AND tm_id <> '' LIMIT 2", $person_name ) );
+	return 1 === count( $ids ) ? (string) $ids[0] : '';
+}
+
+/**
  * Start of a meeting (its date plus start time, site time zone) as a timestamp.
  *
  * @param array $meeting Meeting from TMMT_Meetings.

@@ -42,6 +42,9 @@ class TMMT_Install {
 			if ( $from && (int) $from < 9 ) {
 				self::upgrade_memberships();
 			}
+			if ( $from && (int) $from < 10 ) {
+				self::backfill_tm_ids();
+			}
 		}
 	}
 
@@ -109,8 +112,21 @@ class TMMT_Install {
 	}
 
 	/**
-	 * Creates or updates all tables.
+	 * Version 10 links results to members by Toastmasters ID instead of the display name. Existing rows
+	 * get it where their name matches exactly one member that has an ID; ambiguous names stay unlinked
+	 * rather than guessing, since a wrong link would show one member's feedback to another.
 	 */
+	private static function backfill_tm_ids() {
+		global $wpdb;
+		$members = tmmt_table( 'members' );
+		$unique  = "SELECT name, MIN(tm_id) AS tm_id FROM $members WHERE tm_id <> '' GROUP BY name HAVING COUNT(*) = 1";
+		foreach ( array( 'agenda_items', 'timings', 'filler_counts', 'feedback' ) as $t ) {
+			$table = tmmt_table( $t );
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names only.
+			$wpdb->query( "UPDATE $table x JOIN ($unique) m ON m.name = x.person_name SET x.tm_id = m.tm_id WHERE x.tm_id = '' AND x.person_name <> ''" );
+		}
+	}
+
 	/**
 	 * The Grammarian's free-text "notes" became "to_improve" (what could be said better).
 	 */
@@ -122,6 +138,9 @@ class TMMT_Install {
 		}
 	}
 
+	/**
+	 * Creates or updates all tables.
+	 */
 	public static function create_tables() {
 		global $wpdb;
 		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
@@ -152,8 +171,18 @@ class TMMT_Install {
 			last_attended_on date NULL DEFAULT NULL,
 			mentor_tm_id varchar(30) NOT NULL DEFAULT '',
 			mentor_name varchar(190) NOT NULL DEFAULT '',
+			es_username varchar(100) NOT NULL DEFAULT '',
+			joined_on date NULL DEFAULT NULL,
+			link_code varchar(32) NULL DEFAULT NULL,
+			link_sent_at datetime NULL DEFAULT NULL,
+			recaps_on tinyint(1) NOT NULL DEFAULT 1,
+			mentor_mails_on tinyint(1) NOT NULL DEFAULT 1,
+			consent_feedback tinyint(1) NOT NULL DEFAULT 0,
+			feature_flags varchar(255) NOT NULL DEFAULT '',
 			PRIMARY KEY  (id),
-			KEY tm_id (tm_id)
+			UNIQUE KEY link_code (link_code),
+			KEY tm_id (tm_id),
+			KEY es_username (es_username)
 		) $c;";
 
 		$sql[] = 'CREATE TABLE ' . tmmt_table( 'meetings' ) . " (
@@ -165,7 +194,12 @@ class TMMT_Install {
 			status varchar(20) NOT NULL DEFAULT 'planned',
 			completed_at datetime NULL DEFAULT NULL,
 			created_at datetime NOT NULL,
+			es_meeting_id varchar(30) NULL DEFAULT NULL,
+			synced_at datetime NULL DEFAULT NULL,
+			sync_hash varchar(64) NOT NULL DEFAULT '',
+			source varchar(10) NOT NULL DEFAULT 'live',
 			PRIMARY KEY  (id),
+			UNIQUE KEY es_meeting_id (es_meeting_id),
 			KEY meeting_date (meeting_date)
 		) $c;";
 
@@ -182,8 +216,15 @@ class TMMT_Install {
 			position int(11) NOT NULL DEFAULT 0,
 			is_adhoc tinyint(1) NOT NULL DEFAULT 0,
 			is_guest tinyint(1) NOT NULL DEFAULT 0,
+			tm_id varchar(30) NOT NULL DEFAULT '',
+			es_role_item_id varchar(30) NOT NULL DEFAULT '',
+			slot int(11) NOT NULL DEFAULT 0,
+			path_name varchar(190) NOT NULL DEFAULT '',
+			level tinyint(3) unsigned NULL DEFAULT NULL,
+			project varchar(190) NOT NULL DEFAULT '',
 			PRIMARY KEY  (id),
-			KEY meeting_id (meeting_id)
+			KEY meeting_id (meeting_id),
+			KEY tm_id (tm_id)
 		) $c;";
 
 		$sql[] = 'CREATE TABLE ' . tmmt_table( 'timings' ) . " (
@@ -197,9 +238,11 @@ class TMMT_Install {
 			red_sec int(11) NOT NULL DEFAULT 0,
 			duration_sec int(11) NOT NULL DEFAULT 0,
 			recorded_at datetime NOT NULL,
+			tm_id varchar(30) NOT NULL DEFAULT '',
 			PRIMARY KEY  (id),
 			KEY meeting_id (meeting_id),
-			KEY agenda_item_id (agenda_item_id)
+			KEY agenda_item_id (agenda_item_id),
+			KEY tm_id (tm_id)
 		) $c;";
 
 		$sql[] = 'CREATE TABLE ' . tmmt_table( 'filler_counts' ) . " (
@@ -212,8 +255,10 @@ class TMMT_Install {
 			to_improve text NULL,
 			expressions text NULL,
 			created_at datetime NOT NULL,
+			tm_id varchar(30) NOT NULL DEFAULT '',
 			PRIMARY KEY  (id),
-			KEY meeting_id (meeting_id)
+			KEY meeting_id (meeting_id),
+			KEY tm_id (tm_id)
 		) $c;";
 
 		$sql[] = 'CREATE TABLE ' . tmmt_table( 'feedback' ) . " (
@@ -228,9 +273,125 @@ class TMMT_Install {
 			potential text NOT NULL,
 			body text NOT NULL,
 			created_at datetime NOT NULL,
+			tm_id varchar(30) NOT NULL DEFAULT '',
+			ratings text NULL,
 			PRIMARY KEY  (id),
 			KEY meeting_id (meeting_id),
-			KEY person_name (person_name)
+			KEY person_name (person_name),
+			KEY tm_id (tm_id)
+		) $c;";
+
+		// One row per member per synced meeting: what they answered on easy-Speak and whether they came.
+		$sql[] = 'CREATE TABLE ' . tmmt_table( 'meeting_attendance' ) . " (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			meeting_id bigint(20) unsigned NOT NULL,
+			tm_id varchar(30) NOT NULL,
+			answer varchar(10) NOT NULL DEFAULT '',
+			attended tinyint(1) NOT NULL DEFAULT 0,
+			PRIMARY KEY  (id),
+			UNIQUE KEY meeting_member (meeting_id,tm_id),
+			KEY tm_id (tm_id)
+		) $c;";
+
+		// A member's goal for one Pathways path. status: '' (not calculated yet), green, amber, red, done.
+		$sql[] = 'CREATE TABLE ' . tmmt_table( 'goals' ) . " (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			tm_id varchar(30) NOT NULL,
+			path_name varchar(190) NOT NULL DEFAULT '',
+			goal_type varchar(30) NOT NULL DEFAULT '',
+			target varchar(190) NOT NULL DEFAULT '',
+			deadline date NULL DEFAULT NULL,
+			notes text NULL,
+			set_by varchar(10) NOT NULL DEFAULT 'member',
+			status varchar(10) NOT NULL DEFAULT '',
+			status_changed_at datetime NULL DEFAULT NULL,
+			created_at datetime NOT NULL,
+			updated_at datetime NOT NULL,
+			PRIMARY KEY  (id),
+			KEY tm_path (tm_id,path_name)
+		) $c;";
+
+		// Survey answers as JSON; path_name '' is the member part, otherwise the path part.
+		$sql[] = 'CREATE TABLE ' . tmmt_table( 'survey_answers' ) . " (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			tm_id varchar(30) NOT NULL,
+			path_name varchar(190) NOT NULL DEFAULT '',
+			answers longtext NOT NULL,
+			created_at datetime NOT NULL,
+			PRIMARY KEY  (id),
+			KEY tm_path (tm_id,path_name)
+		) $c;";
+
+		$sql[] = 'CREATE TABLE ' . tmmt_table( 'busy_periods' ) . " (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			tm_id varchar(30) NOT NULL,
+			from_date date NOT NULL,
+			to_date date NOT NULL,
+			note varchar(190) NOT NULL DEFAULT '',
+			PRIMARY KEY  (id),
+			KEY tm_id (tm_id)
+		) $c;";
+
+		// The club's own links behind each recommendation topic.
+		$sql[] = 'CREATE TABLE ' . tmmt_table( 'resources' ) . " (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			topic varchar(40) NOT NULL,
+			title varchar(190) NOT NULL DEFAULT '',
+			link text NOT NULL,
+			note varchar(190) NOT NULL DEFAULT '',
+			sort_order int(11) NOT NULL DEFAULT 0,
+			PRIMARY KEY  (id),
+			KEY topic (topic)
+		) $c;";
+
+		// The plugin never sends e-mail itself: the bridge picks these up with the tick ability.
+		// status: queued, sent, failed. leased_until hides a row handed out by a tick, so overlapping
+		// ticks do not send it twice; it comes back if no result is reported in time.
+		$sql[] = 'CREATE TABLE ' . tmmt_table( 'email_queue' ) . " (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			tm_id varchar(30) NOT NULL,
+			type varchar(30) NOT NULL,
+			subject varchar(255) NOT NULL DEFAULT '',
+			body longtext NOT NULL,
+			status varchar(10) NOT NULL DEFAULT 'queued',
+			tries int(11) NOT NULL DEFAULT 0,
+			error text NULL,
+			dedupe_key varchar(190) NULL DEFAULT NULL,
+			created_at datetime NOT NULL,
+			leased_until datetime NULL DEFAULT NULL,
+			sent_at datetime NULL DEFAULT NULL,
+			PRIMARY KEY  (id),
+			UNIQUE KEY dedupe_key (dedupe_key),
+			KEY status (status),
+			KEY tm_id (tm_id)
+		) $c;";
+
+		// Work only the bridge can do (forgot-link, take-role). status: open, done, failed.
+		$sql[] = 'CREATE TABLE ' . tmmt_table( 'requests' ) . " (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			code varchar(32) NOT NULL,
+			type varchar(20) NOT NULL,
+			tm_id varchar(30) NOT NULL DEFAULT '',
+			payload longtext NOT NULL,
+			status varchar(10) NOT NULL DEFAULT 'open',
+			result longtext NULL,
+			created_at datetime NOT NULL,
+			leased_until datetime NULL DEFAULT NULL,
+			done_at datetime NULL DEFAULT NULL,
+			PRIMARY KEY  (id),
+			UNIQUE KEY code (code),
+			KEY status (status)
+		) $c;";
+
+		// Precalculated per member (path_name '') and per member and path, so the page is one read.
+		$sql[] = 'CREATE TABLE ' . tmmt_table( 'member_summary' ) . " (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			tm_id varchar(30) NOT NULL,
+			path_name varchar(190) NOT NULL DEFAULT '',
+			data longtext NOT NULL,
+			updated_at datetime NOT NULL,
+			PRIMARY KEY  (id),
+			UNIQUE KEY tm_path (tm_id,path_name)
 		) $c;";
 
 		foreach ( $sql as $statement ) {

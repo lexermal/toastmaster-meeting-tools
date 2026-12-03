@@ -20,9 +20,27 @@ class TMMT_Members {
 	const MEMBERSHIPS = array( 'active', 'drifting', 'inactive', 'paused', 'departed' );
 
 	/**
+	 * Feature flags: one per outgoing action (e-mails, writes to easy-Speak). All off by default, so a
+	 * feature can be tried with one member first and then switched on for more.
+	 */
+	const FLAGS = array( 'email_recap', 'email_first_role', 'email_goals', 'email_mentor', 'email_forgot_link', 'take_role' );
+
+	/**
+	 * Stored flags (JSON list) to a clean list; unknown flags are dropped.
+	 *
+	 * @param string|null $raw Column value.
+	 * @return string[]
+	 */
+	public static function decode_flags( $raw ) {
+		$list = json_decode( (string) $raw, true );
+		return is_array( $list ) ? array_values( array_intersect( self::FLAGS, $list ) ) : array();
+	}
+
+	/**
 	 * All members, by name.
 	 *
-	 * @return array[] id, name, tm_id, last_synced_at (site time or null), membership, paused_until, last_attended_on, mentor_tm_id, mentor_name.
+	 * @return array[] id, name, tm_id, last_synced_at (site time or null), membership, paused_until, last_attended_on, mentor_tm_id, mentor_name,
+	 *                 es_username, joined_on, link_sent_at, recaps_on, mentor_mails_on, consent_feedback, feature_flags (list).
 	 */
 	public static function all() {
 		global $wpdb;
@@ -40,6 +58,13 @@ class TMMT_Members {
 				'last_attended_on' => null === $r['last_attended_on'] ? null : (string) $r['last_attended_on'],
 				'mentor_tm_id'     => (string) $r['mentor_tm_id'],
 				'mentor_name'      => (string) $r['mentor_name'],
+				'es_username'      => (string) $r['es_username'],
+				'joined_on'        => null === $r['joined_on'] ? null : (string) $r['joined_on'],
+				'link_sent_at'     => null === $r['link_sent_at'] ? null : (string) $r['link_sent_at'],
+				'recaps_on'        => (bool) $r['recaps_on'],
+				'mentor_mails_on'  => (bool) $r['mentor_mails_on'],
+				'consent_feedback' => (bool) $r['consent_feedback'],
+				'feature_flags'    => self::decode_flags( $r['feature_flags'] ),
 			),
 			(array) $rows
 		);

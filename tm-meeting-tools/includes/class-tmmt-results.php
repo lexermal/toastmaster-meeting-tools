@@ -38,6 +38,7 @@ class TMMT_Results {
 			'red_sec'        => $item['red_sec'],
 			'duration_sec'   => $duration_sec,
 			'recorded_at'    => current_time( 'mysql' ),
+			'tm_id'          => tmmt_tm_id_for( $item['person_name'], $item['id'] ),
 		);
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name only.
 		$existing = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $table WHERE agenda_item_id = %d", $item['id'] ) );
@@ -220,6 +221,7 @@ class TMMT_Results {
 			'person_name'    => $name,
 			'counts'         => wp_json_encode( $counts ),
 			'total'          => $total,
+			'tm_id'          => tmmt_tm_id_for( $name, (int) $item_id ),
 		);
 		// Both texts are optional: a save without one keeps what is already stored.
 		if ( isset( $data['to_improve'] ) ) {
@@ -303,6 +305,7 @@ class TMMT_Results {
 		if ( '' === $row['person_name'] ) {
 			return new WP_Error( 'tmmt_invalid', __( 'Please choose who the feedback is for.', 'tm-meeting-tools' ), array( 'status' => 400 ) );
 		}
+		$row['tm_id'] = tmmt_tm_id_for( $row['person_name'], (int) $item );
 		if ( '' === trim( $row['went_well'] . $row['potential'] . $row['body'] ) ) {
 			return new WP_Error( 'tmmt_invalid', __( 'Please write some feedback first.', 'tm-meeting-tools' ), array( 'status' => 400 ) );
 		}
@@ -353,6 +356,7 @@ class TMMT_Results {
 			'about'       => $about,
 			'body'        => $body,
 		);
+		$row['tm_id'] = tmmt_tm_id_for( $row['person_name'], (int) $item );
 		if ( $id ) {
 			$wpdb->update( $table, $row, array( 'id' => $id ) );
 		} else {
@@ -402,6 +406,7 @@ class TMMT_Results {
 			'went_well'      => tmmt_clean_text( isset( $data['went_well'] ) ? $data['went_well'] : '' ),
 			'potential'      => tmmt_clean_text( isset( $data['potential'] ) ? $data['potential'] : '' ),
 			'body'           => tmmt_clean_text( isset( $data['body'] ) ? $data['body'] : '', 10000 ),
+			'tm_id'          => tmmt_tm_id_for( $name, $item ),
 		);
 		// Empty means the evaluator aborted: drop the evaluation and free the speech for someone else.
 		if ( '' === trim( $row['went_well'] . $row['potential'] . $row['body'] ) ) {
@@ -684,6 +689,7 @@ class TMMT_Results {
 			'meeting_date'   => (string) $r['meeting_date'],
 			'agenda_item_id' => $r['agenda_item_id'] ? (int) $r['agenda_item_id'] : null,
 			'person_name'    => (string) $r['person_name'],
+			'tm_id'          => isset( $r['tm_id'] ) ? (string) $r['tm_id'] : '',
 		);
 		if ( 'timings' === $table ) {
 			return $base + array(
@@ -714,6 +720,7 @@ class TMMT_Results {
 			'potential'  => (string) $r['potential'],
 			'body'       => (string) $r['body'],
 			'created_at' => (string) $r['created_at'],
+			'ratings'    => isset( $r['ratings'] ) && null !== $r['ratings'] && '' !== $r['ratings'] ? json_decode( (string) $r['ratings'], true ) : null,
 		);
 	}
 }

@@ -155,6 +155,9 @@ class TMMT_Meetings {
 			'word_of_day'  => (string) $row['word_of_day'],
 			'status'       => (string) $row['status'],
 			'completed_at' => $row['completed_at'] ? (string) $row['completed_at'] : null,
+			'es_meeting_id' => isset( $row['es_meeting_id'] ) && '' !== (string) $row['es_meeting_id'] ? (string) $row['es_meeting_id'] : null,
+			'source'        => isset( $row['source'] ) ? (string) $row['source'] : 'live',
+			'synced_at'     => isset( $row['synced_at'] ) && $row['synced_at'] ? (string) $row['synced_at'] : null,
 		);
 	}
 
@@ -435,6 +438,12 @@ class TMMT_Meetings {
 			'is_adhoc'        => (bool) $row['is_adhoc'],
 			// Guests are timed but not rated: no time verdict, no Ah-Counter.
 			'is_guest'        => ! empty( $row['is_guest'] ),
+			'tm_id'           => (string) $row['tm_id'],
+			'es_role_item_id' => (string) $row['es_role_item_id'],
+			'slot'            => (int) $row['slot'],
+			'path_name'       => (string) $row['path_name'],
+			'level'           => null === $row['level'] ? null : (int) $row['level'],
+			'project'         => (string) $row['project'],
 		);
 	}
 
