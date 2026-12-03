@@ -59,7 +59,7 @@ class TMMT_Admin {
 			// the hidden sort_order fields (10, 20, ...); a meeting's agenda is saved in on-screen row order.
 			wp_add_inline_script(
 				'jquery-ui-sortable',
-				'jQuery(function($){$(".tmmt-roles tbody, .tmmt-agenda-admin tbody").sortable({handle:".tmmt-drag",axis:"y",items:"> tr:not(.tmmt-new-row)",helper:function(e,tr){var o=tr.children();return tr.clone().children().each(function(i){$(this).width(o.eq(i).width());}).end();},update:function(){$(this).find(".tmmt-sort").each(function(i){this.value=(i+1)*10;});}});});'
+				'jQuery(function($){$(".tmmt-roles tbody, .tmmt-agenda-admin tbody, .tmmt-resource-list tbody").sortable({handle:".tmmt-drag",axis:"y",items:"> tr:not(.tmmt-new-row)",helper:function(e,tr){var o=tr.children();return tr.clone().children().each(function(i){$(this).width(o.eq(i).width());}).end();},update:function(){$(this).find(".tmmt-sort").each(function(i){this.value=(i+1)*10;});}});});'
 			);
 		}
 	}

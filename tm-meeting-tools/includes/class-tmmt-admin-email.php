@@ -122,10 +122,17 @@ class TMMT_Admin_Email {
 			'failed'  => __( 'Failed', 'tm-meeting-tools' ),
 			'retry'   => __( 'Failed, will retry', 'tm-meeting-tools' ),
 		);
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only filter.
+		$status = isset( $_GET['status'] ) ? sanitize_key( wp_unslash( $_GET['status'] ) ) : '';
+		if ( ! isset( $events[ $status ] ) ) {
+			$status = '';
+		} else {
+			$entries = wp_list_filter( $entries, array( 'event' => $status ) );
+		}
 		?>
 		<div class="wrap tmmt-admin">
 			<h1><?php esc_html_e( 'E-mail log', 'tm-meeting-tools' ); ?></h1>
-			<p class="description"><?php esc_html_e( 'Every e-mail that was queued, skipped, sent or failed in the last 30 days, with its full text. It contains personal feedback: the files are kept in a protected folder and deleted after 30 days.', 'tm-meeting-tools' ); ?></p>
+			<p class="description"><?php esc_html_e( 'Every e-mail that was queued, skipped, sent or failed in the last 30 days, with its full text. Entries are deleted after 30 days.', 'tm-meeting-tools' ); ?></p>
 			<?php if ( ! $days ) : ?>
 				<p><?php esc_html_e( 'No e-mails in the last 30 days.', 'tm-meeting-tools' ); ?></p>
 			<?php else : ?>
@@ -135,6 +142,13 @@ class TMMT_Admin_Email {
 					<select id="tmmt-log-day" name="day">
 						<?php foreach ( $days as $d ) : ?>
 							<option value="<?php echo esc_attr( $d ); ?>" <?php selected( $day, $d ); ?>><?php echo esc_html( $d ); ?></option>
+						<?php endforeach; ?>
+					</select>
+					<label for="tmmt-log-status"><?php esc_html_e( 'Status', 'tm-meeting-tools' ); ?></label>
+					<select id="tmmt-log-status" name="status">
+						<option value=""><?php esc_html_e( 'All', 'tm-meeting-tools' ); ?></option>
+						<?php foreach ( $events as $key => $label ) : ?>
+							<option value="<?php echo esc_attr( $key ); ?>" <?php selected( $status, $key ); ?>><?php echo esc_html( $label ); ?></option>
 						<?php endforeach; ?>
 					</select>
 					<button type="submit" class="button"><?php esc_html_e( 'Show', 'tm-meeting-tools' ); ?></button>
@@ -165,6 +179,9 @@ class TMMT_Admin_Email {
 							</td>
 						</tr>
 					<?php endforeach; ?>
+					<?php if ( ! $entries ) : ?>
+						<tr><td colspan="4"><?php esc_html_e( 'No e-mails with this status on this day.', 'tm-meeting-tools' ); ?></td></tr>
+					<?php endif; ?>
 					</tbody>
 				</table>
 				</div>

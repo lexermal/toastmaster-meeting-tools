@@ -1,10 +1,8 @@
 <?php
 /**
  * Recommended resources: a fixed list of topics (the keys the recommendation rules know) and the club's
- * own links behind each topic. The plugin ships no content. The club can rename a topic's label, not add
- * topics, since no rule would point to a new one.
- *
- * Option tmmt_topic_labels: topic => custom label.
+ * own links behind each topic. The plugin ships no content. The club can't add or rename topics: no rule
+ * would point to a new one.
  *
  * @package TM_Meeting_Tools
  */
@@ -52,20 +50,12 @@ class TMMT_Resources {
 	}
 
 	/**
-	 * Every topic with its label (the club's label when renamed).
+	 * Every topic with its label.
 	 *
 	 * @return array<string,string>
 	 */
 	public static function topics() {
-		$saved = get_option( 'tmmt_topic_labels', array() );
-		$saved = is_array( $saved ) ? $saved : array();
-		$out   = array();
-		foreach ( self::topic_groups() as $topics ) {
-			foreach ( $topics as $key => $label ) {
-				$out[ $key ] = isset( $saved[ $key ] ) && '' !== $saved[ $key ] ? $saved[ $key ] : $label;
-			}
-		}
-		return $out;
+		return array_merge( ...array_values( self::topic_groups() ) );
 	}
 
 	/**
@@ -77,26 +67,6 @@ class TMMT_Resources {
 	public static function label( $topic ) {
 		$t = self::topics();
 		return isset( $t[ $topic ] ) ? $t[ $topic ] : (string) $topic;
-	}
-
-	/**
-	 * Saves renamed labels; an empty or default label goes back to the default.
-	 *
-	 * @param array<string,string> $labels Topic => label.
-	 */
-	public static function save_labels( $labels ) {
-		$defaults = array();
-		foreach ( self::topic_groups() as $topics ) {
-			$defaults += $topics;
-		}
-		$out = array();
-		foreach ( (array) $labels as $key => $label ) {
-			$label = tmmt_clean_line( $label, 100 );
-			if ( isset( $defaults[ $key ] ) && '' !== $label && $label !== $defaults[ $key ] ) {
-				$out[ $key ] = $label;
-			}
-		}
-		update_option( 'tmmt_topic_labels', $out, false );
 	}
 
 	/**
