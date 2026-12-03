@@ -60,6 +60,9 @@ class TMMT_Progress_Meetings {
 			$label = $i['role'] ? TMMT_Role_Ladder::label( $i['role'] ) : $i['role_name'];
 			if ( '' !== $i['project'] || 'speaker' === $i['role'] ) {
 				$label = __( 'Speech', 'tm-meeting-tools' );
+			} elseif ( 'table_topic' === $i['role'] ) {
+				// Same label as the talk below, so one answer isn't listed twice.
+				$label = __( 'Table Topics', 'tm-meeting-tools' );
 			}
 			$add( $i['meeting_id'], $i['date'], $i['source'], $label );
 		}
