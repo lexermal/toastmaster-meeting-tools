@@ -126,7 +126,7 @@ class TMMT_Progress_View {
 				'<p class="tmmt-muted">' . esc_html__( 'No speech in a Pathways path yet.', 'tm-meeting-tools' ) . '</p>' . ( $as_mentor ? '' : '<p><a class="tmmt-btn tmmt-btn--primary" href="' . esc_url( add_query_arg( 'survey', '1', remove_query_arg( 'tmmt_msg' ) ) ) . '">' . esc_html__( 'Tell us your path and goal', 'tm-meeting-tools' ) . '</a></p>' )
 			);
 		}
-		$out .= self::recommendation( $s, $as_mentor );
+		$out .= self::recommendation( $s, $as_mentor, $shared );
 		$out .= TMMT_Progress_Sections::roles( $s );
 		$out .= TMMT_Progress_Sections::table_topics( $s, $shared );
 		$out .= self::section( 'tmmt-fillers-' . sanitize_key( $member['tm_id'] ), __( 'Filler words', 'tm-meeting-tools' ), $shared ? TMMT_Filler_Chart::render( $s['fillers'] ) : self::not_shared() );
@@ -199,18 +199,20 @@ class TMMT_Progress_View {
 	 *
 	 * @param array $s         Summary.
 	 * @param bool  $as_mentor Mentor view.
+	 * @param bool  $shared    Whether this viewer may see feedback.
 	 * @return string
 	 */
-	private static function recommendation( $s, $as_mentor ) {
+	private static function recommendation( $s, $as_mentor, $shared ) {
 		$r    = $s['recommendation'];
 		$body = '<p class="tmmt-next-step">' . esc_html( TMMT_Recommend_Text::next_step( $r['next'] ) ) . '</p>';
 		if ( ! empty( $r['next']['resource'] ) ) {
 			$body .= self::resource( $r['next']['resource'] );
 		}
-		foreach ( $r['praise'] as $p ) {
+		// Praise and tips come from ratings, filler counts and timing: a mentor needs the mentee's consent.
+		foreach ( $shared ? $r['praise'] : array() as $p ) {
 			$body .= '<p>' . esc_html( TMMT_Recommend_Text::praise( $p ) ) . '</p>';
 		}
-		foreach ( $r['tips'] as $tip ) {
+		foreach ( $shared ? $r['tips'] : array() as $tip ) {
 			$body .= '<p>' . esc_html( TMMT_Recommend_Text::tip( $tip ) ) . '</p>' . ( $tip['resource'] ? self::resource( $tip['resource'] ) : '' );
 		}
 		return self::section( 'tmmt-next-' . sanitize_key( $s['tm_id'] ), $as_mentor ? __( 'Next step', 'tm-meeting-tools' ) : __( 'Your next step', 'tm-meeting-tools' ), $body );
