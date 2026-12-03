@@ -533,3 +533,18 @@
 		flex-direction: column;
 	}
 }
+
+/* Meeting editor: the description takes a whole row below the short fields. */
+.tmmt-admin .tmmt-inline-form .tmmt-wide {
+	flex: 1 1 100%;
+	max-width: 46rem;
+}
+
+.tmmt-admin .tmmt-wide textarea {
+	width: 100%;
+	font-weight: 400;
+}
+
+.tmmt-admin .tmmt-wide .description {
+	font-weight: 400;
+}

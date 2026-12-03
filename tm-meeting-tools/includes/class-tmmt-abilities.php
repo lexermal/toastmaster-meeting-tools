@@ -111,6 +111,7 @@ class TMMT_Abilities {
 				'description' => 'Start time HH:MM. Defaults to 18:00.',
 			),
 			'theme'       => $s::str( 'Meeting theme.' ),
+			'description' => $s::str( 'Meeting description, plain text with line breaks.', TMMT_Meetings::DESCRIPTION_MAX ),
 			'word_of_day' => $s::str( 'Word of the Day.' ),
 		);
 
@@ -166,7 +167,7 @@ class TMMT_Abilities {
 		self::add(
 			'update-meeting',
 			__( 'Update meeting', 'tm-meeting-tools' ),
-			__( 'Changes date, time, theme, Word of the Day or status of a meeting. Only given fields change.', 'tm-meeting-tools' ),
+			__( 'Changes date, time, theme, description, Word of the Day or status of a meeting. Only given fields change.', 'tm-meeting-tools' ),
 			$s::input(
 				array( 'meeting_id' => $s::int( 'Meeting ID.', 1 ) ) + $meeting_fields + array( 'status' => $s::enum( 'Status.', TMMT_Meetings::STATUSES ) ),
 				array( 'meeting_id' )

@@ -40,6 +40,13 @@
 	color: var(--tmmt-muted);
 }
 
+/* Meeting description under the date: plain text, line breaks kept (nl2br). */
+.tmmt-description {
+	margin: 0.5rem 0 0;
+	max-width: 40rem;
+	overflow-wrap: anywhere;
+}
+
 .tmmt-theme {
 	margin: 0.15rem 0 0.25rem;
 	font-size: var(--wp--preset--font-size--x-large, 1.75rem);

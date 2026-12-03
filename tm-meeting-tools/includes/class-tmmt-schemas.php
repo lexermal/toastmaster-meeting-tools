@@ -177,6 +177,7 @@ class TMMT_Schemas {
 				'date'         => self::str( 'YYYY-MM-DD', 0 ),
 				'time'         => self::str( 'HH:MM', 0 ),
 				'theme'        => array( 'type' => 'string' ),
+				'description'  => array( 'type' => 'string' ),
 				'word_of_day'  => array( 'type' => 'string' ),
 				'status'       => self::enum( 'Status.', TMMT_Meetings::STATUSES ),
 				'completed_at' => array( 'type' => array( 'string', 'null' ) ),

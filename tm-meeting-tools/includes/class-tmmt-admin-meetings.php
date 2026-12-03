@@ -147,6 +147,10 @@ class TMMT_Admin_Meetings {
 					<?php endforeach; ?>
 				</select>
 			</label>
+			<label class="tmmt-wide"><?php esc_html_e( 'Description', 'tm-meeting-tools' ); ?>
+				<textarea name="description" rows="4" maxlength="<?php echo esc_attr( TMMT_Meetings::DESCRIPTION_MAX ); ?>" aria-describedby="tmmt-description-help"><?php echo esc_textarea( $m['description'] ); ?></textarea>
+				<span id="tmmt-description-help" class="description"><?php echo esc_html( $m['es_meeting_id'] ? __( 'Shown on the meeting page. Comes from the meeting text in easy-Speak: a change there replaces what you type here.', 'tm-meeting-tools' ) : __( 'Shown on the meeting page.', 'tm-meeting-tools' ) ); ?></span>
+			</label>
 			<?php submit_button( __( 'Save meeting', 'tm-meeting-tools' ), 'primary', 'submit', false ); ?>
 		</form>
 
@@ -402,6 +406,7 @@ class TMMT_Admin_Meetings {
 				'date'        => isset( $post['date'] ) ? sanitize_text_field( $post['date'] ) : '',
 				'time'        => isset( $post['time'] ) ? sanitize_text_field( $post['time'] ) : '',
 				'theme'       => isset( $post['theme'] ) ? $post['theme'] : '',
+				'description' => isset( $post['description'] ) ? $post['description'] : '',
 				'status'      => isset( $post['status'] ) ? sanitize_key( $post['status'] ) : 'planned',
 			)
 		);

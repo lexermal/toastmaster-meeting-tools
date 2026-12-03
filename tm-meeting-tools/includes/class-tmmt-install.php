@@ -45,6 +45,8 @@ class TMMT_Install {
 			if ( $from && (int) $from < 10 ) {
 				self::backfill_tm_ids();
 			}
+			// 11 added meetings.description: dbDelta in activate() adds the column, and NULL reads as no
+			// description, so there is nothing to fill in.
 		}
 	}
 
@@ -190,6 +192,7 @@ class TMMT_Install {
 			meeting_date date NOT NULL,
 			start_time time NOT NULL DEFAULT '18:00:00',
 			theme varchar(190) NOT NULL DEFAULT '',
+			description text NULL,
 			word_of_day varchar(190) NOT NULL DEFAULT '',
 			status varchar(20) NOT NULL DEFAULT 'planned',
 			completed_at datetime NULL DEFAULT NULL,

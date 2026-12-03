@@ -51,7 +51,7 @@ class TMMT_Sync {
 	/**
 	 * Upserts one meeting.
 	 *
-	 * @param array $m es_meeting_id, date, time, theme, source (live|imported), hash, items, attendance.
+	 * @param array $m es_meeting_id, date, time, theme, description, source (live|imported), hash, items, attendance.
 	 *                 items: role_type_id or role (agenda point name), slot, es_role_item_id, tm_id,
 	 *                 person_name, speech_title, path_name, level, project.
 	 *                 attendance: tm_id, answer (yes|no|maybe|''), attended. Left out = not touched.
@@ -71,10 +71,12 @@ class TMMT_Sync {
 		if ( $row && '' !== $hash && $hash === $row['sync_hash'] ) {
 			return self::result( $es_id, (int) $row['id'], 'unchanged' );
 		}
-		$fields = array_intersect_key( $m, array_flip( array( 'date', 'time', 'theme' ) ) );
-		if ( isset( $fields['theme'] ) && '' === $fields['theme'] ) {
-			// An empty theme on easy-Speak must not wipe one the officers typed here.
-			unset( $fields['theme'] );
+		$fields = array_intersect_key( $m, array_flip( array( 'date', 'time', 'theme', 'description' ) ) );
+		foreach ( array( 'theme', 'description' ) as $key ) {
+			if ( isset( $fields[ $key ] ) && '' === trim( (string) $fields[ $key ] ) ) {
+				// Empty on easy-Speak must not wipe what the officers typed here.
+				unset( $fields[ $key ] );
+			}
 		}
 		$id = $row ? (int) $row['id'] : 0;
 		if ( ! $id && 'live' === $source && ! empty( $m['date'] ) ) {

@@ -14,6 +14,9 @@ class TMMT_Meetings {
 
 	const STATUSES = array( 'planned', 'in_progress', 'completed' );
 
+	/** Longest meeting description kept, in characters. */
+	const DESCRIPTION_MAX = 5000;
+
 	/** Seconds before the start when a meeting's test data is reset. */
 	const AUTO_RESET_LEAD = 5 * MINUTE_IN_SECONDS;
 
@@ -152,6 +155,7 @@ class TMMT_Meetings {
 			'date'         => (string) $row['meeting_date'],
 			'time'         => substr( (string) $row['start_time'], 0, 5 ),
 			'theme'        => (string) $row['theme'],
+			'description'  => isset( $row['description'] ) ? (string) $row['description'] : '',
 			'word_of_day'  => (string) $row['word_of_day'],
 			'status'       => (string) $row['status'],
 			'completed_at' => $row['completed_at'] ? (string) $row['completed_at'] : null,
@@ -173,12 +177,14 @@ class TMMT_Meetings {
 			'meeting_date' => $existing['date'],
 			'start_time'   => $existing['time'],
 			'theme'        => $existing['theme'],
+			'description'  => $existing['description'],
 			'word_of_day'  => $existing['word_of_day'],
 			'status'       => $existing['status'],
 		) : array(
 			'meeting_date' => '',
 			'start_time'   => '18:00',
 			'theme'        => '',
+			'description'  => '',
 			'word_of_day'  => '',
 			'status'       => 'planned',
 		);
@@ -190,6 +196,10 @@ class TMMT_Meetings {
 		}
 		if ( isset( $data['theme'] ) ) {
 			$row['theme'] = tmmt_clean_line( $data['theme'] );
+		}
+		if ( isset( $data['description'] ) ) {
+			// Plain text with line breaks; shown escaped (nl2br) on the meeting page.
+			$row['description'] = mb_substr( trim( sanitize_textarea_field( (string) $data['description'] ) ), 0, self::DESCRIPTION_MAX );
 		}
 		if ( isset( $data['word_of_day'] ) ) {
 			$row['word_of_day'] = tmmt_clean_line( $data['word_of_day'] );
@@ -214,7 +224,7 @@ class TMMT_Meetings {
 	/**
 	 * Creates a meeting.
 	 *
-	 * @param array $data date, time, theme, word_of_day, template (standard|empty).
+	 * @param array $data date, time, theme, description, word_of_day, template (standard|empty).
 	 * @return array|WP_Error
 	 */
 	public static function create( $data ) {
@@ -224,7 +234,7 @@ class TMMT_Meetings {
 			return $row;
 		}
 		$row['created_at'] = current_time( 'mysql' );
-		$wpdb->insert( tmmt_table( 'meetings' ), $row, array( '%s', '%s', '%s', '%s', '%s', '%s' ) );
+		$wpdb->insert( tmmt_table( 'meetings' ), $row, array( '%s', '%s', '%s', '%s', '%s', '%s', '%s' ) );
 		$id = (int) $wpdb->insert_id;
 		if ( ! $id ) {
 			return new WP_Error( 'tmmt_db', __( 'Could not save the meeting.', 'tm-meeting-tools' ), array( 'status' => 500 ) );

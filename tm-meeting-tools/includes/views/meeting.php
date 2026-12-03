@@ -18,6 +18,9 @@ $tmmt_uid  = 'tmmt-' . (int) $meeting['id'];
 		<?php // &#45; not "-": wptexturize would turn " - " into an en dash. ?>
 		<h1 class="tmmt-theme"><?php echo esc_html__( 'TM Meeting', 'tm-meeting-tools' ) . ( '' !== $meeting['theme'] ? ' &#45; ' . esc_html( $meeting['theme'] ) : '' ); ?></h1>
 		<p class="tmmt-date"><?php echo esc_html( $tmmt_date ); ?> <span aria-hidden="true">&middot;</span> <?php echo esc_html( $meeting['time'] ); ?></p>
+		<?php if ( '' !== $meeting['description'] ) : ?>
+			<p class="tmmt-description"><?php echo nl2br( esc_html( $meeting['description'] ) ); ?></p>
+		<?php endif; ?>
 	</header>
 
 	<nav class="tmmt-tabs" role="tablist" hidden aria-label="<?php esc_attr_e( 'Meeting tools', 'tm-meeting-tools' ); ?>">

@@ -55,6 +55,7 @@ class TMMT_Abilities_Bridge {
 				'date'          => $s::str( 'YYYY-MM-DD (needed when the meeting is new).', 10 ),
 				'time'          => $s::str( 'Start time HH:MM.', 5 ),
 				'theme'         => $s::str( 'Theme; empty keeps the one in WordPress.' ),
+				'description'   => $s::str( 'Meeting text as plain text (line breaks kept); empty keeps the one in WordPress.', TMMT_Meetings::DESCRIPTION_MAX ),
 				'source'        => $s::enum( 'live (default) or imported (an old speech outside the synced window, only its speech items).', array( 'live', 'imported' ) ),
 				'hash'          => $s::str( 'Hash of everything sent for this meeting. Same hash as last time: nothing is written.', 64 ),
 				'items'         => $s::arr( $item ),

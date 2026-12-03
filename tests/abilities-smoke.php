@@ -59,6 +59,31 @@ $up = $run(
 );
 $ok( ! is_wp_error( $up ) && '18:30' === $up['time'] && 'Smoke test' === $up['theme'], 'update-meeting partial update ' . $err( $up ) );
 
+// Description: plain text, tags stripped, line breaks kept; a partial update leaves it alone.
+$up = $run( 'update-meeting', array( 'meeting_id' => $mid, 'description' => "Line one\n<b>Line</b> two " ) );
+$ok( ! is_wp_error( $up ) && "Line one\nLine two" === $up['description'], 'update-meeting stores a plain-text description ' . $err( $up ) );
+$up = $run( 'update-meeting', array( 'meeting_id' => $mid, 'theme' => 'Smoke test' ) );
+$ok( ! is_wp_error( $up ) && "Line one\nLine two" === $up['description'], 'partial update keeps the description' );
+
+// sync-meetings: the description comes from easy-Speak; an empty one keeps what is in WordPress.
+// An imported meeting far in the past, so no real meeting on that date gets linked.
+$sync = function ( $desc, $hash ) use ( $run ) {
+	return $run( 'sync-meetings', array( 'meetings' => array( array( 'es_meeting_id' => 'smoke-desc', 'date' => '1990-01-01', 'source' => 'imported', 'description' => $desc, 'hash' => $hash ) ) ) );
+};
+$res = $sync( "Welcome!\nGuests are free.", 'h1' );
+$sid = is_wp_error( $res ) ? 0 : (int) $res['meetings'][0]['meeting_id'];
+$got = $sid ? TMMT_Meetings::get( $sid, false ) : null;
+$ok( $got && "Welcome!\nGuests are free." === $got['description'], 'sync-meetings stores the description ' . $err( $res ) );
+$sync( '', 'h2' );
+$got = $sid ? TMMT_Meetings::get( $sid, false ) : null;
+$ok( $got && "Welcome!\nGuests are free." === $got['description'], 'an empty synced description keeps the stored one' );
+$sync( 'Changed', 'h3' );
+$got = $sid ? TMMT_Meetings::get( $sid, false ) : null;
+$ok( $got && 'Changed' === $got['description'], 'a new synced description replaces it' );
+if ( $sid ) {
+	TMMT_Meetings::delete( $sid );
+}
+
 $speaker = $m['agenda'][7];
 $u       = $run(
 	'update-agenda-item',
