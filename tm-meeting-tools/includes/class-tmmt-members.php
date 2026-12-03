@@ -301,8 +301,9 @@ class TMMT_Members {
 		$fresh    = self::fresh_start();
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name only.
 		$wpdb->query( $wpdb->prepare( "UPDATE $table SET membership = 'active', paused_until = NULL, last_attended_on = %s, last_synced_at = %s WHERE membership = 'paused' AND paused_until <= %s", $fresh['last_attended_on'], $fresh['last_synced_at'], $fresh['last_attended_on'] ) );
-		// A meeting can be marked completed ahead of its date by hand; it was not missed yet.
-		$missed = "(SELECT COUNT(*) FROM $meetings t WHERE t.status = 'completed' AND t.meeting_date > m.last_attended_on AND t.meeting_date <= %s)";
+		// A meeting can be marked completed ahead of its date by hand; it was not missed yet. Imported
+		// meetings only hold old speeches, nobody could attend them.
+		$missed = "(SELECT COUNT(*) FROM $meetings t WHERE t.status = 'completed' AND t.source = 'live' AND t.meeting_date > m.last_attended_on AND t.meeting_date <= %s)";
 		// Inactive first: someone past both limits must not end up as drifting.
 		$steps = array(
 			array( 'inactive', "'active', 'drifting'", tmmt_member_inactive_meetings() ),

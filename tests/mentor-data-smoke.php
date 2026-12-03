@@ -215,7 +215,13 @@ $ok( $entries && 'failed' === $entries[0]['event'], 'admin log reader shows the 
 $ok( is_wp_error( $run( 'report-email', array( 'id' => 99999999, 'status' => 'sent' ) ) ), 'report-email for an unknown id fails' );
 
 // Requests (forgot-link, take-role).
-$req = TMMT_Requests::create( 'take_role', '155341', array( 'es_meeting_id' => 'smoke-1', 'es_role_item_id' => '42', 'slot' => 1 ) );
+$take = array( 'es_meeting_id' => 'smoke-1', 'es_role_item_id' => '42', 'slot' => 1 );
+$ok( is_wp_error( TMMT_Requests::create( 'take_role', 'ms-c', $take ) ), 'take_role request refused without the take_role flag' );
+$flags_before = wp_list_filter( TMMT_Members::all(), array( 'tm_id' => '155341' ) );
+$flags_before = reset( $flags_before )['feature_flags'];
+TMMT_Members::update( $uid, array( 'name' => 'Mentor smoke Unique', 'tm_id' => '155341', 'feature_flags' => array_merge( $flags_before, array( 'take_role' ) ) ) );
+$req = TMMT_Requests::create( 'take_role', '155341', $take );
+TMMT_Members::update( $uid, array( 'name' => 'Mentor smoke Unique', 'tm_id' => '155341', 'feature_flags' => $flags_before ) );
 $tick = $run( 'tick', array() );
 $got  = wp_list_filter( $tick['requests'], array( 'id' => $req['id'] ) );
 $got  = reset( $got );

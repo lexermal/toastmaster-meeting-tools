@@ -40,6 +40,11 @@ class TMMT_Sync {
 			}
 			$out[] = $res;
 		}
+		// Progress, goal status and every member's open-slot recommendation depend on the meetings.
+		if ( array_intersect( array( 'created', 'updated' ), array_column( $out, 'status' ) ) ) {
+			TMMT_Summary::flush_cache();
+			TMMT_Summary::rebuild_all();
+		}
 		return $out;
 	}
 
@@ -94,8 +99,11 @@ class TMMT_Sync {
 			'sync_hash'     => $hash,
 			'synced_at'     => current_time( 'mysql' ),
 		);
-		// An old speech is history: nothing will be timed or evaluated there any more.
-		if ( 'imported' === $source ) {
+		// An old speech is history: nothing will be timed or evaluated there any more. The same goes for a
+		// live meeting whose day has passed (the backfill sends past meetings): it must count as held, or
+		// members would be marked as missing meetings that never "completed".
+		$date = $id ? (string) $wpdb->get_var( $wpdb->prepare( "SELECT meeting_date FROM $table WHERE id = %d", $id ) ) : ''; // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		if ( 'imported' === $source || ( '' !== $date && $date < current_time( 'Y-m-d' ) ) ) {
 			$update['status'] = 'completed';
 		}
 		$wpdb->update( $table, $update, array( 'id' => $id ) );
@@ -198,6 +206,10 @@ class TMMT_Sync {
 		global $wpdb;
 		$table = tmmt_table( 'agenda_items' );
 		$level = isset( $raw['level'] ) && '' !== $raw['level'] && null !== $raw['level'] ? max( 1, min( 5, (int) $raw['level'] ) ) : null;
+		if ( null === $level ) {
+			// easy-Speak's speech list (imported speeches) has no level: take it from the Pathways structure.
+			$level = TMMT_Pathways::level_for( isset( $raw['path_name'] ) ? (string) $raw['path_name'] : '', isset( $raw['project'] ) ? (string) $raw['project'] : '' );
+		}
 		$row   = array(
 			'es_role_item_id' => $es_item,
 			'slot'            => $slot,

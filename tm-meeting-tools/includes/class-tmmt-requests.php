@@ -29,6 +29,10 @@ class TMMT_Requests {
 		if ( ! in_array( $type, self::TYPES, true ) ) {
 			return new WP_Error( 'tmmt_invalid', __( 'Unknown request type.', 'tm-meeting-tools' ) );
 		}
+		// Booking in easy-Speak is an outgoing write: only for members with the take_role feature flag.
+		if ( 'take_role' === $type && ! tmmt_member_has_flag( (string) $tm_id, 'take_role' ) ) {
+			return new WP_Error( 'tmmt_flag_off', __( 'Booking roles is not switched on for this member.', 'tm-meeting-tools' ) );
+		}
 		// The code is what a page polls with, so it must not be guessable.
 		$code = wp_generate_password( 20, false );
 		$wpdb->insert(
