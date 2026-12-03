@@ -277,7 +277,7 @@ class TMMT_Meetings {
 		if ( ! self::get( $id, false ) ) {
 			return self::not_found();
 		}
-		foreach ( array( 'agenda_items', 'timings', 'filler_counts', 'feedback' ) as $t ) {
+		foreach ( array( 'agenda_items', 'timings', 'filler_counts', 'feedback', 'meeting_attendance' ) as $t ) {
 			$wpdb->delete( tmmt_table( $t ), array( 'meeting_id' => $id ), array( '%d' ) );
 		}
 		$wpdb->delete( tmmt_table( 'meetings' ), array( 'id' => $id ), array( '%d' ) );

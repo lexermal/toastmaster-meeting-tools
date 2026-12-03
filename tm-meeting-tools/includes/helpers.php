@@ -281,6 +281,18 @@ function tmmt_feedback_keep_days_consent() {
 }
 
 /**
+ * Whether a feature flag (outgoing action: an e-mail type or a write to easy-Speak) is on for a member.
+ * Every flag is off until switched on in the members list.
+ *
+ * @param string $tm_id Toastmasters ID.
+ * @param string $flag  One of TMMT_Members::FLAGS.
+ * @return bool
+ */
+function tmmt_member_has_flag( $tm_id, $flag ) {
+	return TMMT_Members::has_flag( $tm_id, $flag );
+}
+
+/**
  * Start of a meeting (its date plus start time, site time zone) as a timestamp.
  *
  * @param array $meeting Meeting from TMMT_Meetings.

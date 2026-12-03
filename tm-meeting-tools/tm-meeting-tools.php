@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       TM Meeting Tools
  * Description:       Toastmasters meeting agenda, timekeeper, Ah-Counter and feedback tools. Every action is also exposed through the WordPress Abilities API.
- * Version:           1.3.0
+ * Version:           1.4.0
  * Requires at least: 6.9
  * Requires PHP:      7.4
  * Author:            Malmo Toastmasters
@@ -15,7 +15,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'TMMT_VERSION', '1.3.0' );
+define( 'TMMT_VERSION', '1.4.0' );
 define( 'TMMT_DB_VERSION', '10' );
 define( 'TMMT_FILE', __FILE__ );
 define( 'TMMT_DIR', plugin_dir_path( __FILE__ ) );
@@ -29,6 +29,11 @@ require_once TMMT_DIR . 'includes/class-tmmt-members.php';
 require_once TMMT_DIR . 'includes/class-tmmt-meetings.php';
 require_once TMMT_DIR . 'includes/class-tmmt-results.php';
 require_once TMMT_DIR . 'includes/class-tmmt-ratings.php';
+require_once TMMT_DIR . 'includes/class-tmmt-email-settings.php';
+require_once TMMT_DIR . 'includes/class-tmmt-email-log.php';
+require_once TMMT_DIR . 'includes/class-tmmt-email-queue.php';
+require_once TMMT_DIR . 'includes/class-tmmt-requests.php';
+require_once TMMT_DIR . 'includes/class-tmmt-sync.php';
 require_once TMMT_DIR . 'includes/class-tmmt-schemas.php';
 require_once TMMT_DIR . 'includes/class-tmmt-abilities.php';
 require_once TMMT_DIR . 'includes/class-tmmt-frontend.php';
@@ -41,6 +46,7 @@ if ( is_admin() ) {
 	require_once TMMT_DIR . 'includes/class-tmmt-admin-meetings.php';
 	require_once TMMT_DIR . 'includes/class-tmmt-admin-reports.php';
 	require_once TMMT_DIR . 'includes/class-tmmt-admin-members.php';
+	require_once TMMT_DIR . 'includes/class-tmmt-admin-email.php';
 }
 
 register_activation_hook( __FILE__, array( 'TMMT_Install', 'activate' ) );
@@ -61,6 +67,7 @@ if ( is_admin() ) {
 	TMMT_Admin_Meetings::init();
 	TMMT_Admin_Reports::init();
 	TMMT_Admin_Members::init();
+	TMMT_Admin_Email::init();
 }
 
 /**

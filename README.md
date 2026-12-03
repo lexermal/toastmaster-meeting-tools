@@ -193,6 +193,8 @@ To remove the feature: delete the new files, undo the changes above, then delete
   - **Guests:** nothing follows up after a visit (thank-you, invitation to answer a Table Topic, membership offer after the second or third visit, personal chat with an officer).
   - **Drifting, dormant and leaving members:** nothing notices when a member stops coming, keeps declining roles or lets the membership run out, and there is no check-in, "we miss you" message or offboarding. Officers handle these cases by hand.
 
+- **Background jobs need an outside clock.** The live host (InfinityFree) blocks WP-Cron, has no server cron and limits how long a request may run, and easy-Speak allows one e-mail every 3 seconds. So the plugin only queues work; today the club manager calls the `tick` ability every minute and sends the queued e-mails through easy-Speak. Once easy-Speak has an API and the club manager goes away, something else must call `tick` (for example a free pinger such as cron-job.org every 5 minutes). Revisit this then.
+
 ## How it works
 
 - **Role holders are not WordPress users.** One shared password sets a cookie for 14 days. Changing the password signs out every phone. Wrong attempts are rate limited.
@@ -222,7 +224,58 @@ Permission: *public* means anyone; *tools* means the tools cookie or an admin; *
 | `list-feedback`, `delete-feedback`, `get-results` | admin | All feedback and results for a meeting and/or person. |
 | `list-members` | admin | Members with Toastmasters ID (tmclub.eu user ID) and when they were last synced. |
 | `set-mentors` | admin | Replace all mentors with those from tmclub.eu (`{"mentors": [{"tm_id", "mentor_tm_id", "mentor_name"}]}`). |
-| `sync-members` | admin | Add or update members from tmclub.eu (`{"members": [{"tm_id", "name", "membership"?, "attended_on"?}]}`) and mark them as synced now. Matches by Toastmasters ID, then by name among members without one. |
+| `sync-members` | admin | Add or update members from tmclub.eu (`{"members": [{"tm_id", "name", "membership"?, "attended_on"?, "es_username"?, "joined_on"?}]}`) and mark them as synced now. Matches by Toastmasters ID, then by name among members without one. `es_username` and `joined_on` (Y-m-d) are kept when left out. `list-members` also returns each member's `feature_flags`, `recaps_on`, `mentor_mails_on`, `consent_feedback`. |
+| `sync-meetings` | admin | Upsert meetings from easy-Speak, see below. |
+| `tick` | admin | The clock for background work, see below. |
+| `report-email`, `report-request` | admin | The club manager's result for a queued e-mail or a request, see below. |
+
+#### Abilities for the club manager (bridge)
+
+**`sync-meetings`** input `{"meetings": [Meeting]}`:
+
+```json
+{
+  "es_meeting_id": "12345", "date": "2027-01-11", "time": "17:45", "theme": "",
+  "source": "live", "hash": "sha1-of-what-you-send",
+  "items": [
+    {"role": "Speaker", "slot": 1, "es_role_item_id": "678", "tm_id": "112036", "person_name": "Alex W.",
+     "speech_title": "…", "path_name": "Presentation Mastery", "level": 2, "project": "Active Listening"},
+    {"role_type_id": 7, "slot": 2, "es_role_item_id": "678"}
+  ],
+  "attendance": [{"tm_id": "112036", "answer": "yes", "attended": true}]
+}
+```
+
+- The meeting is matched by `es_meeting_id`; a live meeting without one on the same date (made by hand or by the older sync) is linked. New live meetings start from the standard agenda, imported ones (`source: "imported"`, an old speech outside the synced window) are empty and marked completed.
+- Same `hash` as last time: nothing is written (`status: "unchanged"`).
+- Each item names its agenda point by `role_type_id` or by `role` (exact agenda point name). A slot is found by `es_role_item_id` + `slot` + agenda point, else it takes the next agenda line of that agenda point no easy-Speak slot holds yet, else a line is added after the last one of that agenda point. Open slots (no `tm_id` / `person_name`) are stored as empty lines, so open roles can be found later. The speech title only fills an empty one. Lines added on the day by the timer are never touched.
+- `attendance` replaces the meeting's attendance (`answer`: `yes`, `no`, `maybe` or `""`); leave it out to keep it.
+- Output: `{"meetings": [{"es_meeting_id", "meeting_id", "status": "created"|"updated"|"unchanged"|"error", "warnings": [], "error": ""}]}`.
+
+**`tick`** input `{"limit"?: 10, "requests_limit"?: 10}` (max 50). Runs the `tmmt_tick` action (where due work is worked out and queued), then hands out:
+
+```json
+{
+  "emails":   [{"id": 4, "tm_id": "112036", "name": "Alex W.", "type": "recap", "subject": "…", "body": "<p>HTML</p>", "tries": 1}],
+  "requests": [{"id": 2, "type": "take_role", "tm_id": "112036", "payload": {}, "status": "open", "result": null, "created_at": "…"}],
+  "queued": 7,
+  "settings": {"sync_upcoming_meetings": 5, "backfill_months": 12}
+}
+```
+
+Handed-out e-mails and requests are hidden from the following ticks for 10 minutes, so overlapping ticks never send twice; without a result they come back after that.
+
+**`report-email`** input `{"id", "status": "sent"|"failed", "error"?, "retry"?}`. `failed` with `retry: true` puts the e-mail back in the queue (given up after 5 tries). Output `{"id", "status": "queued"|"sent"|"failed", "tries"}`.
+
+**`report-request`** input `{"id", "status": "done"|"failed", "result": {…}}` (for take-role e.g. `{"status": "assigned"|"taken"|"failed", "holder"?, "error"?}`). Output the request.
+
+**E-mail queue.** The plugin never sends e-mail itself. Code queues e-mails with `TMMT_Email_Queue::enqueue( $tm_id, $type, $subject, $html, $dedupe_key = null )`, which refuses (and logs as skipped) unless the e-mail is switched on in *Settings*, the recipient has the matching feature flag (`recap` → `email_recap`, `first_role` → `email_first_role`, `goals` → `email_goals`, `mentor_goals_updated` / `mentor_off_track` → `email_mentor` on the mentor, `forgot_link` → `email_forgot_link`; `personal_link` needs none) and, for recaps and mentor e-mails, the member's own switch (`recaps_on`, `mentor_mails_on`) is on.
+
+**E-mail log.** Every queued, skipped, sent, retried or failed e-mail is written with its full text to one file per day in `wp-content/uploads/tmmt-email-log-<random>/` (`.htaccess` deny-all, empty `index.php`, each file starts with `<?php exit; ?>` for servers that ignore `.htaccess`). Files older than 30 days are deleted on each write. *Meeting Tools > E-mail log* shows them.
+
+**Feature flags.** Every outgoing action has a per-member flag, off by default, ticked in *Members*: `email_recap`, `email_first_role`, `email_goals`, `email_mentor`, `email_forgot_link`, `take_role`. Code checks them with `tmmt_member_has_flag( $tm_id, $flag )`.
+
+**Settings** (options): `tmmt_email_toggles` (one switch per recap section and e-mail type, all on), `tmmt_goal_interval_months` (3), `tmmt_feedback_keep_days_consent` (365: feedback of members who share it with their mentor), `tmmt_sync_upcoming_meetings` (5), `tmmt_backfill_months` (12).
 
 Example with WP-CLI:
 
@@ -268,6 +321,13 @@ docker compose run --rm -v $PWD/tests:/tests:ro cli wp eval-file /tests/seed.php
 
 # Abilities, run inside WordPress
 docker compose run --rm -v $PWD/tests:/tests:ro cli wp eval-file /tests/abilities-smoke.php
+
+# Member progress data: upgrade, ratings, flags, settings, e-mail queue and log, sync-meetings, tick
+# (uses the test account 155341 for feature flags; queued subjects start with "[Test]")
+docker compose run --rm -T -v $PWD/tests:/tests:ro cli wp eval-file /tests/mentor-data-smoke.php
+
+# Star ratings in the browser (Speech Evaluator and audience form, makes and deletes its own meeting)
+node tests/ratings-e2e.mjs http://localhost:8087 ./screenshots
 
 # OPDS feed and EPUBs (creates a meeting dated today and deletes it again; TMMT_KEEP=1 keeps it)
 docker compose run --rm -v $PWD/tests:/tests:ro cli wp eval-file /tests/opds-smoke.php

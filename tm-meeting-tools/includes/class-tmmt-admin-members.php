@@ -27,6 +27,7 @@ class TMMT_Admin_Members {
 		?>
 		<div class="wrap tmmt-admin">
 			<h1><?php esc_html_e( 'Members', 'tm-meeting-tools' ); ?></h1>
+			<p class="description"><?php esc_html_e( 'Feature flags: e-mails and bookings in easy-Speak only happen for members ticked here (and only when the e-mail is switched on in Settings). Try a feature with your own account first, then tick more members.', 'tm-meeting-tools' ); ?></p>
 			<p class="description"><?php /* translators: %d: number of days. */ echo esc_html( sprintf( __( 'Members who are not seen in a meeting for %d days are removed automatically (paused members are kept; change it in Settings). The Toastmasters ID is the tmclub.eu user ID.', 'tm-meeting-tools' ), tmmt_member_inactive_days() ) ); ?></p>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="tmmt_save_members">
@@ -42,6 +43,7 @@ class TMMT_Admin_Members {
 						<th><?php esc_html_e( 'Paused until', 'tm-meeting-tools' ); ?></th>
 						<th><?php esc_html_e( 'Mentor', 'tm-meeting-tools' ); ?></th>
 						<th><?php esc_html_e( 'Last synced', 'tm-meeting-tools' ); ?></th>
+						<th><?php esc_html_e( 'Try out (feature flags)', 'tm-meeting-tools' ); ?></th>
 						<th><span class="screen-reader-text"><?php esc_html_e( 'Actions', 'tm-meeting-tools' ); ?></span></th>
 					</tr></thead>
 					<tbody>
@@ -52,6 +54,7 @@ class TMMT_Admin_Members {
 							<td><input type="text" name="<?php echo esc_attr( $n ); ?>[tm_id]" value="<?php echo esc_attr( $m['tm_id'] ); ?>" maxlength="30" aria-label="<?php esc_attr_e( 'Toastmasters ID', 'tm-meeting-tools' ); ?>"></td>
 							<?php self::membership_cells( $n, $m ); ?>
 							<td><?php echo esc_html( $m['last_synced_at'] ? mysql2date( get_option( 'date_format' ), $m['last_synced_at'] ) : '–' ); ?></td>
+							<td><?php self::flag_boxes( $n, $m ); ?></td>
 							<td><button type="submit" class="button-link tmmt-delete" name="remove" value="<?php echo esc_attr( $m['id'] ); ?>" onclick="return confirm(this.dataset.confirm)" data-confirm="<?php esc_attr_e( 'Remove this member? Meetings keep the name.', 'tm-meeting-tools' ); ?>"><?php esc_html_e( 'Remove', 'tm-meeting-tools' ); ?></button></td>
 						</tr>
 					<?php endforeach; ?>
@@ -59,6 +62,7 @@ class TMMT_Admin_Members {
 							<td><input type="text" class="regular-text" name="new[name]" placeholder="<?php esc_attr_e( 'New member', 'tm-meeting-tools' ); ?>" aria-label="<?php esc_attr_e( 'Name', 'tm-meeting-tools' ); ?>"></td>
 							<td><input type="text" name="new[tm_id]" maxlength="30" aria-label="<?php esc_attr_e( 'Toastmasters ID', 'tm-meeting-tools' ); ?>"></td>
 							<?php self::membership_cells( 'new', array() ); ?>
+							<td></td>
 							<td></td>
 							<td></td>
 						</tr>
@@ -69,6 +73,43 @@ class TMMT_Admin_Members {
 			</form>
 		</div>
 		<?php
+	}
+
+	/**
+	 * Labels of the feature flags.
+	 *
+	 * @return array<string,string>
+	 */
+	public static function flag_labels() {
+		return array(
+			'email_recap'       => __( 'Meeting recap e-mail', 'tm-meeting-tools' ),
+			'email_first_role'  => __( 'First-time role e-mail', 'tm-meeting-tools' ),
+			'email_goals'       => __( 'Goal e-mail', 'tm-meeting-tools' ),
+			'email_mentor'      => __( 'E-mails about mentees (as mentor)', 'tm-meeting-tools' ),
+			'email_forgot_link' => __( 'Forgot-link e-mail', 'tm-meeting-tools' ),
+			'take_role'         => __( '"Take this role" button', 'tm-meeting-tools' ),
+		);
+	}
+
+	/**
+	 * One checkbox per feature flag. The hidden field tells the save that the boxes were on the form,
+	 * since unticked checkboxes are not posted at all.
+	 *
+	 * @param string $n Field name prefix.
+	 * @param array  $m Member.
+	 */
+	private static function flag_boxes( $n, $m ) {
+		echo '<input type="hidden" name="' . esc_attr( $n ) . '[flags_shown]" value="1"><div class="tmmt-flags">';
+		foreach ( self::flag_labels() as $flag => $label ) {
+			printf(
+				'<label><input type="checkbox" name="%s[feature_flags][]" value="%s" %s> %s</label>',
+				esc_attr( $n ),
+				esc_attr( $flag ),
+				checked( in_array( $flag, $m['feature_flags'], true ), true, false ),
+				esc_html( $label )
+			);
+		}
+		echo '</div>';
 	}
 
 	/**
@@ -105,7 +146,11 @@ class TMMT_Admin_Members {
 		$err  = null;
 		$rows = isset( $post['members'] ) && is_array( $post['members'] ) ? $post['members'] : array();
 		foreach ( $rows as $id => $raw ) {
-			$res = TMMT_Members::update( (int) $id, (array) $raw );
+			$raw = (array) $raw;
+			if ( ! empty( $raw['flags_shown'] ) && ! isset( $raw['feature_flags'] ) ) {
+				$raw['feature_flags'] = array();
+			}
+			$res = TMMT_Members::update( (int) $id, $raw );
 			if ( is_wp_error( $res ) ) {
 				$err = $res;
 			}

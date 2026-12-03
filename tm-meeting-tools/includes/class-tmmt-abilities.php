@@ -12,6 +12,7 @@
 defined( 'ABSPATH' ) || exit;
 
 require_once __DIR__ . '/class-tmmt-abilities-tools.php';
+require_once __DIR__ . '/class-tmmt-abilities-bridge.php';
 
 /**
  * Ability registration.
@@ -87,6 +88,7 @@ class TMMT_Abilities {
 		self::register_roles();
 		self::register_members();
 		TMMT_Abilities_Tools::register();
+		TMMT_Abilities_Bridge::register();
 	}
 
 	/**
@@ -472,6 +474,8 @@ class TMMT_Abilities {
 								'name'  => $s::str( 'Name as shown on the agenda.' ),
 								'membership'  => $s::enum( 'easy-Speak membership, only used when the member is created.', array( 'active', 'inactive', 'departed' ) ),
 								'attended_on' => $s::str( 'Date (Y-m-d) of the latest meeting up to today the member attends.', 10 ),
+								'es_username' => $s::str( 'easy-Speak username (for the forgot-link form). Kept when left out.', 100 ),
+								'joined_on'   => $s::str( 'Date (Y-m-d) the member joined the club. Kept when left out.', 10 ),
 							),
 							'required'             => array( 'tm_id', 'name' ),
 						)

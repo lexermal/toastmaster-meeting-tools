@@ -73,7 +73,7 @@ class TMMT_Members {
 	/**
 	 * Cleaned fields, or an error. Membership is only included when given.
 	 *
-	 * @param array $data name, tm_id, optional membership, paused_until (Y-m-d).
+	 * @param array $data name, tm_id, optional membership, paused_until (Y-m-d), feature_flags (list).
 	 * @return array|WP_Error
 	 */
 	private static function prepare( $data ) {
@@ -83,6 +83,9 @@ class TMMT_Members {
 		);
 		if ( '' === $row['name'] ) {
 			return new WP_Error( 'tmmt_invalid', __( 'A member needs a name.', 'tm-meeting-tools' ), array( 'status' => 400 ) );
+		}
+		if ( isset( $data['feature_flags'] ) ) {
+			$row['feature_flags'] = wp_json_encode( array_values( array_intersect( self::FLAGS, (array) $data['feature_flags'] ) ) );
 		}
 		if ( isset( $data['membership'] ) ) {
 			if ( ! in_array( $data['membership'], self::MEMBERSHIPS, true ) ) {
@@ -101,6 +104,24 @@ class TMMT_Members {
 			}
 		}
 		return $row;
+	}
+
+	/**
+	 * Whether a feature flag is on for the member with this Toastmasters ID.
+	 *
+	 * @param string $tm_id Toastmasters ID.
+	 * @param string $flag  One of FLAGS.
+	 * @return bool
+	 */
+	public static function has_flag( $tm_id, $flag ) {
+		global $wpdb;
+		if ( '' === (string) $tm_id || ! in_array( $flag, self::FLAGS, true ) ) {
+			return false;
+		}
+		$table = tmmt_table( 'members' );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name only.
+		$raw = $wpdb->get_var( $wpdb->prepare( "SELECT feature_flags FROM $table WHERE tm_id = %s ORDER BY id LIMIT 1", $tm_id ) );
+		return in_array( $flag, self::decode_flags( $raw ), true );
 	}
 
 	/**
@@ -201,7 +222,7 @@ class TMMT_Members {
 	 * A member is matched by tm_id (the tmclub.eu user ID), else by name (case-insensitive) among
 	 * members without a tm_id yet (which links them), else added.
 	 *
-	 * @param array[] $people List of { tm_id, name, membership?, attended_on? }. Entries missing tm_id
+	 * @param array[] $people List of { tm_id, name, membership?, attended_on?, es_username?, joined_on? }. Entries missing tm_id
 	 *                        or name are skipped. membership only counts for new members; attended_on
 	 *                        (Y-m-d) brings a drifting or inactive member back to active.
 	 * @return array created, updated, members (all()).
@@ -226,11 +247,19 @@ class TMMT_Members {
 				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name only.
 				$id = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $table WHERE tm_id = '' AND LOWER(name) = LOWER(%s) ORDER BY id LIMIT 1", $name ) );
 			}
-			$row      = array(
+			$row = array(
 				'name'           => $name,
 				'tm_id'          => $uid,
 				'last_synced_at' => $now,
 			);
+			// Only set when given: the frequent meeting syncs don't know them, the weekly member sync does.
+			if ( ! empty( $person['es_username'] ) ) {
+				$row['es_username'] = substr( tmmt_clean_line( $person['es_username'] ), 0, 100 );
+			}
+			$joined = isset( $person['joined_on'] ) ? (string) $person['joined_on'] : '';
+			if ( preg_match( '/^\d{4}-\d{2}-\d{2}$/', $joined ) ) {
+				$row['joined_on'] = $joined;
+			}
 			$attended = isset( $person['attended_on'] ) ? (string) $person['attended_on'] : '';
 			if ( $id ) {
 				$wpdb->update( $table, $row, array( 'id' => (int) $id ) );

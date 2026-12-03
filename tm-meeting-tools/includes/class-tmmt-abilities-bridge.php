@@ -1,0 +1,211 @@
+<?php
+/**
+ * Abilities for the club manager (the bridge to easy-Speak): push meetings, run the clock (tick), and
+ * report what it did with queued e-mails and requests. Admin only (an application password).
+ *
+ * @package TM_Meeting_Tools
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Bridge abilities.
+ */
+class TMMT_Abilities_Bridge {
+
+	/**
+	 * Registers the bridge abilities.
+	 */
+	public static function register() {
+		$s     = 'TMMT_Schemas';
+		$admin = array( 'TMMT_Auth', 'can_manage' );
+		$any   = array( 'type' => 'object' );
+
+		$item = array(
+			'type'                 => 'object',
+			'additionalProperties' => false,
+			'properties'           => array(
+				'role_type_id'    => $s::int( 'Agenda point (see list-role-types). Either this or role.', 1 ),
+				'role'            => $s::str( 'Agenda point by name, e.g. "Speaker" (when role_type_id is not given).' ),
+				'slot'            => $s::int( 'easy-Speak slot number of the role (1st, 2nd ...).' ),
+				'es_role_item_id' => $s::str( 'easy-Speak role item ID (roleItemId).', 30 ),
+				'tm_id'           => $s::str( 'Holder\'s easy-Speak user ID, empty for an open slot.', 30 ),
+				'person_name'     => $s::str( 'Holder\'s name as shown on the agenda, empty for an open slot.' ),
+				'speech_title'    => $s::str( 'Speech title (only fills an empty one).' ),
+				'path_name'       => $s::str( 'Pathways path of the speech.' ),
+				'level'           => array( 'type' => array( 'integer', 'null' ), 'minimum' => 1, 'maximum' => 5, 'description' => 'Pathways level of the project.' ),
+				'project'         => $s::str( 'Pathways project of the speech.' ),
+			),
+		);
+		$attendance = array(
+			'type'                 => 'object',
+			'additionalProperties' => false,
+			'properties'           => array(
+				'tm_id'    => $s::str( 'easy-Speak user ID.', 30 ),
+				'answer'   => $s::enum( 'What they answered on easy-Speak.', TMMT_Sync::ANSWERS ),
+				'attended' => array( 'type' => 'boolean', 'description' => 'They were there.' ),
+			),
+			'required'             => array( 'tm_id' ),
+		);
+		$meeting = array(
+			'type'                 => 'object',
+			'additionalProperties' => false,
+			'properties'           => array(
+				'es_meeting_id' => $s::str( 'easy-Speak meeting ID; the meeting is matched by it.', 30 ),
+				'date'          => $s::str( 'YYYY-MM-DD (needed when the meeting is new).', 10 ),
+				'time'          => $s::str( 'Start time HH:MM.', 5 ),
+				'theme'         => $s::str( 'Theme; empty keeps the one in WordPress.' ),
+				'source'        => $s::enum( 'live (default) or imported (an old speech outside the synced window, only its speech items).', array( 'live', 'imported' ) ),
+				'hash'          => $s::str( 'Hash of everything sent for this meeting. Same hash as last time: nothing is written.', 64 ),
+				'items'         => $s::arr( $item ),
+				'attendance'    => array_merge( $s::arr( $attendance ), array( 'description' => 'Replaces the meeting\'s attendance. Leave out to keep it.' ) ),
+			),
+			'required'             => array( 'es_meeting_id' ),
+		);
+
+		TMMT_Abilities::add(
+			'sync-meetings',
+			__( 'Sync meetings', 'tm-meeting-tools' ),
+			__( 'Adds or updates meetings from easy-Speak with their role slots (filled or open) and attendance. Matched by es_meeting_id (a live meeting without one on the same date is linked); slots by es_role_item_id and slot, else the next free agenda item of that agenda point, else a new one. Safe to repeat; with an unchanged hash nothing is written.', 'tm-meeting-tools' ),
+			$s::input( array( 'meetings' => $s::arr( $meeting ) ), array( 'meetings' ) ),
+			$s::obj(
+				array(
+					'meetings' => $s::arr(
+						$s::obj(
+							array(
+								'es_meeting_id' => array( 'type' => 'string' ),
+								'meeting_id'    => array( 'type' => array( 'integer', 'null' ) ),
+								'status'        => $s::enum( 'What happened.', array( 'created', 'updated', 'unchanged', 'error' ) ),
+								'warnings'      => $s::arr( array( 'type' => 'string' ) ),
+								'error'         => array( 'type' => 'string' ),
+							)
+						)
+					),
+				)
+			),
+			static function ( $input ) {
+				return array( 'meetings' => TMMT_Sync::meetings( $input['meetings'] ) );
+			},
+			$admin
+		);
+
+		TMMT_Abilities::add(
+			'tick',
+			__( 'Tick', 'tm-meeting-tools' ),
+			__( 'The clock for background work (the host has no cron): works out what is due, queues it, and hands out queued e-mails and open requests for the club manager to do. Handed-out work is hidden from the next ticks for 10 minutes; report each result with report-email / report-request.', 'tm-meeting-tools' ),
+			$s::input(
+				array(
+					'limit'          => array( 'type' => 'integer', 'minimum' => 1, 'maximum' => 50, 'description' => 'Max e-mails to hand out (default 10).' ),
+					'requests_limit' => array( 'type' => 'integer', 'minimum' => 1, 'maximum' => 50, 'description' => 'Max requests to hand out (default 10).' ),
+				)
+			),
+			$s::obj(
+				array(
+					'emails'   => $s::arr(
+						$s::obj(
+							array(
+								'id'      => array( 'type' => 'integer' ),
+								'tm_id'   => $s::str( 'Recipient\'s easy-Speak user ID.', 0 ),
+								'name'    => array( 'type' => 'string' ),
+								'type'    => array( 'type' => 'string' ),
+								'subject' => array( 'type' => 'string' ),
+								'body'    => $s::str( 'HTML body.', 0 ),
+								'tries'   => array( 'type' => 'integer' ),
+							)
+						)
+					),
+					'requests' => $s::arr(
+						$s::obj(
+							array(
+								'id'         => array( 'type' => 'integer' ),
+								'type'       => $s::enum( 'Request type.', TMMT_Requests::TYPES ),
+								'tm_id'      => array( 'type' => 'string' ),
+								'payload'    => $any,
+								'status'     => array( 'type' => 'string' ),
+								'result'     => array( 'type' => array( 'object', 'null' ) ),
+								'created_at' => array( 'type' => 'string' ),
+							)
+						)
+					),
+					'queued'   => array( 'type' => 'integer', 'description' => 'E-mails still waiting, including the ones handed out now.' ),
+					'settings' => $s::obj(
+						array(
+							'sync_upcoming_meetings' => array( 'type' => 'integer' ),
+							'backfill_months'        => array( 'type' => 'integer' ),
+						)
+					),
+				)
+			),
+			static function ( $input ) {
+				$input = (array) $input;
+				/**
+				 * Work out and queue what is due (recaps, first-time role e-mails, goal e-mails, status
+				 * changes). Runs on every tick, before the queue is handed out.
+				 */
+				do_action( 'tmmt_tick' );
+				return array(
+					'emails'   => TMMT_Email_Queue::lease( isset( $input['limit'] ) ? (int) $input['limit'] : 10 ),
+					'requests' => TMMT_Requests::lease( isset( $input['requests_limit'] ) ? (int) $input['requests_limit'] : 10 ),
+					'queued'   => TMMT_Email_Queue::queued_count(),
+					'settings' => array(
+						'sync_upcoming_meetings' => TMMT_Email_Settings::sync_upcoming_meetings(),
+						'backfill_months'        => TMMT_Email_Settings::backfill_months(),
+					),
+				);
+			},
+			$admin
+		);
+
+		TMMT_Abilities::add(
+			'report-email',
+			__( 'Report e-mail result', 'tm-meeting-tools' ),
+			__( 'Marks a queued e-mail as sent or failed. failed with retry puts it back in the queue (given up after 5 tries). Every result is written to the e-mail log.', 'tm-meeting-tools' ),
+			$s::input(
+				array(
+					'id'     => $s::int( 'Queue ID from tick.', 1 ),
+					'status' => $s::enum( 'sent or failed.', array( 'sent', 'failed' ) ),
+					'error'  => $s::str( 'What went wrong (failed).', 2000 ),
+					'retry'  => array( 'type' => 'boolean', 'description' => 'Try again on a later tick (e.g. easy-Speak said wait).' ),
+				),
+				array( 'id', 'status' )
+			),
+			$s::obj(
+				array(
+					'id'     => array( 'type' => 'integer' ),
+					'status' => $s::enum( 'Queue status now.', array( 'queued', 'sent', 'failed' ) ),
+					'tries'  => array( 'type' => 'integer' ),
+				)
+			),
+			static function ( $input ) {
+				return TMMT_Email_Queue::report( (int) $input['id'], $input['status'], isset( $input['error'] ) ? $input['error'] : '', ! empty( $input['retry'] ) );
+			},
+			$admin
+		);
+
+		TMMT_Abilities::add(
+			'report-request',
+			__( 'Report request result', 'tm-meeting-tools' ),
+			__( 'Stores the result of a forgot-link or take-role request; the page that asked shows it.', 'tm-meeting-tools' ),
+			$s::input(
+				array(
+					'id'     => $s::int( 'Request ID from tick.', 1 ),
+					'status' => $s::enum( 'done or failed.', array( 'done', 'failed' ) ),
+					'result' => array_merge( $any, array( 'description' => 'E.g. {"status": "assigned"|"taken"|"failed", "holder": "...", "error": "..."} for take-role.' ) ),
+				),
+				array( 'id', 'status' )
+			),
+			$s::obj(
+				array(
+					'id'     => array( 'type' => 'integer' ),
+					'type'   => array( 'type' => 'string' ),
+					'status' => array( 'type' => 'string' ),
+					'result' => array( 'type' => array( 'object', 'null' ) ),
+				)
+			),
+			static function ( $input ) {
+				return TMMT_Requests::report( (int) $input['id'], $input['status'], isset( $input['result'] ) ? (array) $input['result'] : array() );
+			},
+			$admin
+		);
+	}
+}
