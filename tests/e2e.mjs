@@ -79,8 +79,9 @@ const page = await ctx.newPage();
 await page.clock.install();
 const errors = watch( page, 'phone' );
 await page.goto( BASE + '/meeting/' );
-ok( ( await page.locator( '.tmmt-agenda-item' ).count() ) === 19, 'agenda shows 19 items (break is a section heading)' );
-ok( ( await page.locator( '.tmmt-section-head' ).allInnerTexts() ).map( ( t ) => t.replace( /^\S+\s+/, '' ) ).join( ',' ) === 'Intro,Speeches,Break,Table Topics,Feedback,Meeting ending', 'agenda sections' );
+// Standard agenda: 19 lines, the Break is a section heading. Meet and Greet shows as a section when it has a host.
+ok( ( await page.locator( '.tmmt-agenda-item' ).count() ) === 18, 'agenda shows 18 items (break is a section heading)' );
+ok( ( await page.locator( '.tmmt-section-head' ).allInnerTexts() ).map( ( t ) => t.replace( /^\S+\s+/, '' ) ).join( ',' ) === 'Meet and Greet,Introduction,Speeches,Break,Table Topics,Feedback,Meeting ending', 'agenda sections' );
 await page.screenshot( { path: SHOTS + '/01-agenda-light.png', fullPage: true } );
 await noOverflow( page, 'agenda' );
 await noEmDash( page, 'agenda' );
@@ -241,10 +242,14 @@ ok( ( await page.locator( '.tmmt-ah .tmmt-card-person' ).innerText() ) === 'Lena
 ok( ! ( await page.locator( '.tmmt-ah select option' ).allTextContents() ).some( ( t ) => /Report|General Evaluator:/.test( t ) ), 'ah-counter skips its own report and the roles after' );
 ok( ( await page.locator( '.tmmt-ah button', { hasText: /^(Undo|Reset|Delete|Save)/ } ).count() ) === 0, 'ah-counter has no save, undo, reset or delete' );
 ok( ( await page.locator( '.tmmt-ah select option', { hasText: 'Add a name' } ).count() ) === 0, 'ah-counter has no add-a-name option' );
-await page.getByRole( 'button', { name: 'Next (Toastmaste.)' } ).click();
+// Read the button instead of clicking it by name, so a wrong label is reported as a failure instead of stopping the run.
+const ahNext = page.locator( '.tmmt-ah .tmmt-nav-row button' ).last();
+ok( ( await ahNext.innerText() ) === 'Next (Toastmaste.)', 'ah-counter Next names the next speaker' );
+await ahNext.click();
 ok( ( await page.locator( '.tmmt-ah .tmmt-card-person' ).innerText() ) === 'Omar', 'ah-counter Next moves to the next speaker' );
 await page.locator( '.tmmt-ah select' ).selectOption( { label: 'Speaker 1: Anna' } );
-const cell = ( w ) => page.locator( '.tmmt-ah-btn' ).filter( { has: page.locator( '.tmmt-ah-word', { hasText: new RegExp( '^' + w + '$' ) } ) } );
+// The word shows its count in brackets once tapped ("ah (1)").
+const cell = ( w ) => page.locator( '.tmmt-ah-btn' ).filter( { has: page.locator( '.tmmt-ah-word', { hasText: new RegExp( '^' + w + '( \\(\\d+\\))?$' ) } ) } );
 for ( let i = 0; i < 3; i++ ) {
 	await cell( 'ah' ).click();
 }
@@ -262,15 +267,28 @@ const annaAh = await anna.innerText();
 ok( annaAh.includes( '3x ah, 2x you know' ) && /Momentum/.test( await page.locator( '.tmmt-ah-head' ).innerText() ), 'ah-counter report: top two filler words, word of the day in its own column' );
 await noOverflow( page, 'ah-counter' );
 
-// Evaluator feedback.
-await page.locator( 'a[data-tab=feedback]' ).click();
-await page.getByLabel( 'Your name' ).fill( 'Eva' );
-await page.getByLabel( 'Feedback for' ).selectOption( { value: 'Anna' } );
-ok( ( await page.getByLabel( 'About' ).inputValue() ) === 'Speaker 1: My first job', 'about prefilled from the agenda' );
-await page.getByLabel( 'Your feedback' ).fill( 'Strong opening story. Try a longer pause before the conclusion.' );
-await page.getByRole( 'button', { name: 'Save feedback' } ).click();
-await page.getByText( 'Saved your feedback for Anna.' ).waitFor();
+// Speech Evaluator (Eva evaluates Anna): one star level and a comment per criterion, then the tip.
+await page.locator( 'a[data-tab="speech-evaluator"]' ).click();
+const annaPick = page.locator( '.tmmt-se-speaker', { hasText: 'Anna' } );
+ok( ( await annaPick.innerText() ).includes( 'My first job' ), 'speech evaluator lists the speech title from the agenda' );
+await annaPick.click();
+// The speaker buttons are .tmmt-se-choice too: wait for the first step, or a tap lands on another speaker.
+await page.locator( '#tmmt-se-comment' ).waitFor();
+for ( let i = 0; i < 8; i++ ) {
+	// A background redraw (claims / agenda refresh) can swallow a tap right after the step opens; tap again then.
+	const choice = page.locator( '.tmmt-se-choice' ).nth( 2 );
+	for ( let t = 0; t < 3 && ( await choice.getAttribute( 'aria-checked' ) ) !== 'true'; t++ ) {
+		await choice.click();
+	}
+	await page.locator( '#tmmt-se-comment' ).fill( i ? 'Fine.' : 'Strong opening story.' );
+	await page.locator( '.tmmt-se-next' ).click();
+}
+await page.locator( '#tmmt-se-challenge' ).fill( 'Try a longer pause before the conclusion.' );
+await page.locator( '.tmmt-se-next' ).click();
+await page.locator( '.tmmt-se-report' ).waitFor();
 ok( true, 'evaluation saved' );
+// The last save runs in the background: give it a moment before the page closes.
+await page.waitForTimeout( 1500 );
 await page.screenshot( { path: SHOTS + '/09-evaluation.png', fullPage: true } );
 ok( errors.length === 0, 'no JS errors on the phone: ' + errors.join( ' | ' ) );
 await ctx.close();
@@ -321,27 +339,50 @@ await ad.locator( '#user_login' ).fill( 'admin' );
 await ad.locator( '#user_pass' ).fill( 'admin' );
 await ad.locator( '#wp-submit' ).click();
 await ad.waitForURL( /wp-admin/ );
-await ad.goto( BASE + '/wp-admin/admin.php?page=tmmt-feedback' );
-await ad.locator( 'select[name=tm_meeting]' ).selectOption( { index: 1 } );
-await ad.getByRole( 'button', { name: 'Show' } ).click();
+// The results page has no meeting picker: open it from the meeting's link in the list.
+await ad.goto( BASE + '/wp-admin/admin.php?page=tmmt-meetings' );
+await ad.goto( BASE + ( await ad.locator( 'a[href*="page=tmmt-feedback&tm_meeting="]' ).first().getAttribute( 'href' ) ).replace( /^https?:\/\/[^/]+/, '' ) );
 const body = await ad.locator( '#wpbody-content' ).innerText();
 ok( body.includes( 'Guest Bo' ) && body.includes( 'Over time' ), 'admin: timings listed' );
-ok( body.includes( 'ah x3, you know x2' ), 'admin: ah-counts listed' );
-ok( body.includes( 'Lovely energy' ) && body.includes( 'Audience (anonymous)' ) && body.includes( 'From Eva' ), 'admin: audience and evaluation feedback listed' );
+ok( body.includes( '3x ah, 2x you know' ), 'admin: ah-counts listed' );
+ok( body.includes( 'Lovely energy' ) && body.includes( 'Speech evaluations' ) && body.includes( 'Evaluated by Eva' ) && body.includes( 'Strong opening story.' ), 'admin: audience and evaluation feedback listed' );
 await ad.screenshot( { path: SHOTS + '/12-admin-results.png', fullPage: true } );
 await ad.goto( BASE + '/wp-admin/admin.php?page=tmmt-settings' );
-ok( ( await ad.locator( '.tmmt-roles tbody tr' ).count() ) >= 15, 'admin: role settings list the seeded roles' );
+// 14 default agenda points (the Grammarian and Ah-Counter share one since the Grammarian tool).
+ok( ( await ad.locator( '.tmmt-roles tbody tr' ).count() ) >= 14, 'admin: role settings list the seeded roles' );
 await ad.screenshot( { path: SHOTS + '/13-admin-settings.png', fullPage: true } );
 await ad.goto( BASE + '/wp-admin/admin.php?page=tmmt-meetings' );
-await ad.locator( 'table.widefat a' ).first().click();
+// The date links to the results; "Edit" opens the agenda editor.
+await ad.locator( 'table.widefat a', { hasText: 'Edit' } ).first().click();
 await ad.locator( '.tmmt-agenda-admin' ).waitFor();
-const before = await ad.locator( '.tmmt-agenda-admin tbody tr' ).nth( 1 ).locator( 'input[name$="[person_name]"]' ).inputValue();
-await ad.locator( '.tmmt-agenda-admin tbody tr' ).nth( 1 ).locator( 'button[value$=":up"]' ).click();
-await ad.locator( '.notice-success' ).waitFor();
-const after = await ad.locator( '.tmmt-agenda-admin tbody tr' ).nth( 0 ).locator( 'input[name$="[person_name]"]' ).inputValue();
-ok( before === after, 'admin: move up reorders the agenda' );
-await ad.locator( '.tmmt-agenda-admin tbody tr' ).nth( 0 ).locator( 'button[value$=":down"]' ).click();
-await ad.locator( '.notice-success' ).waitFor();
+// Rows are reordered by dragging the handle (jQuery UI sortable), then saved with "Save agenda".
+const agendaRows = ad.locator( '.tmmt-agenda-admin tbody tr:not(.tmmt-new-row)' );
+const personAt = ( n ) => agendaRows.nth( n ).locator( 'select[name$="[person_name]"]' ).inputValue();
+const dragAbove = async ( from, to ) => {
+	// A drag before jQuery UI sortable is set up does nothing.
+	await ad.waitForFunction( () => window.jQuery && jQuery.fn.sortable && jQuery( '.tmmt-agenda-admin tbody' ).sortable( 'instance' ) );
+	const moving = await personAt( from );
+	// A synthetic drag sometimes doesn't start: try again until the row moved in the page.
+	for ( let t = 0; t < 3 && ( await personAt( to ) ) !== moving; t++ ) {
+		const a = await agendaRows.nth( from ).locator( '.tmmt-drag' ).boundingBox();
+		const b = await agendaRows.nth( to ).locator( '.tmmt-drag' ).boundingBox();
+		await ad.mouse.move( a.x + a.width / 2, a.y + a.height / 2 );
+		await ad.mouse.down();
+		await ad.mouse.move( a.x + a.width / 2, a.y - 5, { steps: 5 } );
+		await ad.mouse.move( b.x + b.width / 2, b.y - 2, { steps: 10 } );
+		await ad.mouse.up();
+	}
+};
+const saveAgenda = async () => {
+	await ad.getByRole( 'button', { name: 'Save agenda' } ).click();
+	await ad.locator( '.notice-success' ).waitFor();
+};
+const before = await personAt( 3 );
+await dragAbove( 3, 2 );
+await saveAgenda();
+ok( before === ( await personAt( 2 ) ), 'admin: dragging a row up reorders the agenda' );
+await dragAbove( 3, 2 );
+await saveAgenda();
 await ad.screenshot( { path: SHOTS + '/14-admin-agenda.png', fullPage: true } );
 ok( admErrors.length === 0, 'no JS errors in admin: ' + admErrors.join( ' | ' ) );
 await adm.close();
