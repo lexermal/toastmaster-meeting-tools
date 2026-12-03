@@ -1,11 +1,14 @@
 <?php
 /**
- * wp-admin: member list (name, Toastmasters ID, membership; the mentor is read-only, from easy-Speak).
+ * wp-admin: member list. Each member shows as plain info with an Edit dialog, the personal link
+ * button and Delete; below it attendance, goal, next step and the feature flags that are on.
  *
  * @package TM_Meeting_Tools
  */
 
 defined( 'ABSPATH' ) || exit;
+
+require_once __DIR__ . '/class-tmmt-admin-members-dialog.php';
 
 /**
  * Members admin.
@@ -13,108 +16,213 @@ defined( 'ABSPATH' ) || exit;
 class TMMT_Admin_Members {
 
 	/**
+	 * An empty cell. Marked so phones can leave out the whole line.
+	 */
+	const NONE = '<span class="tmmt-muted tmmt-none">-</span>';
+
+	/**
 	 * Hooks.
 	 */
 	public static function init() {
-		add_action( 'admin_post_tmmt_save_members', array( __CLASS__, 'handle_save' ) );
+		add_action( 'admin_post_tmmt_save_member', array( __CLASS__, 'handle_save' ) );
+		add_action( 'admin_post_tmmt_member_action', array( __CLASS__, 'handle_action' ) );
 	}
 
 	/**
-	 * Page: one editable table, a New row at the bottom, Remove per row.
+	 * Page: one block per member (main row and detail rows), the add/edit dialog.
 	 */
 	public static function page() {
-		$members  = TMMT_Members::all();
-		$summary  = TMMT_Summary::all_members();
+		$members = TMMT_Members::all();
+		$summary = TMMT_Summary::all_members();
+		$heads   = self::headings();
 		?>
 		<div class="wrap tmmt-admin">
-			<h1><?php esc_html_e( 'Members', 'tm-meeting-tools' ); ?></h1>
-			<p class="description"><?php esc_html_e( 'Feature flags: e-mails and bookings in easy-Speak only happen for members ticked here (and only when the e-mail is switched on in Settings). Try a feature with your own account first, then tick more members.', 'tm-meeting-tools' ); ?></p>
+			<h1 class="wp-heading-inline"><?php esc_html_e( 'Members', 'tm-meeting-tools' ); ?></h1>
+			<button type="button" class="page-title-action" data-tmmt-member="{}"><?php esc_html_e( 'Add member', 'tm-meeting-tools' ); ?></button>
+			<hr class="wp-header-end">
+			<p class="description"><?php esc_html_e( 'Feature flags: e-mails and bookings in easy-Speak only happen for members who have the feature switched on here (and only when the e-mail is switched on in Settings). Try a feature with your own account first, then switch it on for more members.', 'tm-meeting-tools' ); ?></p>
 			<p class="description"><?php /* translators: %d: number of days. */ echo esc_html( sprintf( __( 'Members who are not seen in a meeting for %d days are removed automatically (paused members are kept; change it in Settings). The Toastmasters ID is the tmclub.eu user ID.', 'tm-meeting-tools' ), tmmt_member_inactive_days() ) ); ?></p>
-			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-				<input type="hidden" name="action" value="tmmt_save_members">
-				<?php wp_nonce_field( 'tmmt_save_members' ); ?>
-				<?php // Pressing Enter submits the first submit button in the form; without this it would be a "Remove" button. ?>
-				<button type="submit" class="tmmt-default-submit" tabindex="-1" aria-hidden="true"><?php esc_html_e( 'Save members', 'tm-meeting-tools' ); ?></button>
-				<div class="tmmt-table-wrap">
-				<table class="widefat striped tmmt-members">
-					<thead><tr>
-						<th><?php esc_html_e( 'Name', 'tm-meeting-tools' ); ?></th>
-						<th><?php esc_html_e( 'Toastmasters ID', 'tm-meeting-tools' ); ?></th>
-						<th><?php esc_html_e( 'Membership', 'tm-meeting-tools' ); ?></th>
-						<th><?php esc_html_e( 'Paused until', 'tm-meeting-tools' ); ?></th>
-						<th><?php esc_html_e( 'Mentor', 'tm-meeting-tools' ); ?></th>
-						<th><?php esc_html_e( 'Last synced', 'tm-meeting-tools' ); ?></th>
-						<th><?php esc_html_e( 'Goal status', 'tm-meeting-tools' ); ?></th>
-						<th><?php esc_html_e( 'Last speech', 'tm-meeting-tools' ); ?></th>
-						<th><?php esc_html_e( 'Last attended', 'tm-meeting-tools' ); ?></th>
-						<th><?php esc_html_e( 'Next recommendation', 'tm-meeting-tools' ); ?></th>
-						<th><?php esc_html_e( 'Personal link', 'tm-meeting-tools' ); ?></th>
-						<th><?php esc_html_e( 'Try out (feature flags)', 'tm-meeting-tools' ); ?></th>
-						<th><span class="screen-reader-text"><?php esc_html_e( 'Actions', 'tm-meeting-tools' ); ?></span></th>
-					</tr></thead>
-					<tbody>
-					<?php foreach ( $members as $m ) : ?>
-						<?php $n = 'members[' . $m['id'] . ']'; ?>
-						<tr>
-							<td><input type="text" class="regular-text" name="<?php echo esc_attr( $n ); ?>[name]" value="<?php echo esc_attr( $m['name'] ); ?>" required aria-label="<?php esc_attr_e( 'Name', 'tm-meeting-tools' ); ?>"></td>
-							<td><input type="text" name="<?php echo esc_attr( $n ); ?>[tm_id]" value="<?php echo esc_attr( $m['tm_id'] ); ?>" maxlength="30" aria-label="<?php esc_attr_e( 'Toastmasters ID', 'tm-meeting-tools' ); ?>"></td>
-							<?php self::membership_cells( $n, $m ); ?>
-							<td><?php echo esc_html( $m['last_synced_at'] ? mysql2date( get_option( 'date_format' ), $m['last_synced_at'] ) : '-' ); ?></td>
-							<?php self::overview_cells( $m, isset( $summary[ $m['tm_id'] ] ) ? $summary[ $m['tm_id'] ] : null ); ?>
-							<td><?php self::flag_boxes( $n, $m ); ?></td>
-							<td><button type="submit" class="button-link tmmt-delete" name="remove" value="<?php echo esc_attr( $m['id'] ); ?>" onclick="return confirm(this.dataset.confirm)" data-confirm="<?php esc_attr_e( 'Remove this member? Meetings keep the name.', 'tm-meeting-tools' ); ?>"><?php esc_html_e( 'Remove', 'tm-meeting-tools' ); ?></button></td>
-						</tr>
-					<?php endforeach; ?>
-						<tr class="tmmt-new-row">
-							<td><input type="text" class="regular-text" name="new[name]" placeholder="<?php esc_attr_e( 'New member', 'tm-meeting-tools' ); ?>" aria-label="<?php esc_attr_e( 'Name', 'tm-meeting-tools' ); ?>"></td>
-							<td><input type="text" name="new[tm_id]" maxlength="30" aria-label="<?php esc_attr_e( 'Toastmasters ID', 'tm-meeting-tools' ); ?>"></td>
-							<?php self::membership_cells( 'new', array() ); ?>
-							<td></td>
-							<td></td>
-							<td></td>
-							<td colspan="5"></td>
-						</tr>
-					</tbody>
-				</table>
-				</div>
-				<?php submit_button( __( 'Save members', 'tm-meeting-tools' ) ); ?>
+			<?php // Buttons in the table post this form through their form attribute; a form per row would be a lot of nonces. ?>
+			<form id="tmmt-member-actions" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<input type="hidden" name="action" value="tmmt_member_action">
+				<?php wp_nonce_field( 'tmmt_member_action' ); ?>
 			</form>
+			<div class="tmmt-table-wrap">
+			<table class="widefat tmmt-members">
+				<thead><tr>
+					<?php foreach ( $heads as $h ) : ?>
+						<th scope="col"><?php echo esc_html( $h ); ?></th>
+					<?php endforeach; ?>
+				</tr></thead>
+				<?php foreach ( $members as $m ) : ?>
+					<?php self::member_rows( $m, isset( $summary[ $m['tm_id'] ] ) ? $summary[ $m['tm_id'] ] : null, $heads ); ?>
+				<?php endforeach; ?>
+			</table>
+			</div>
+			<?php if ( ! $members ) : ?>
+				<p><?php esc_html_e( 'No members yet.', 'tm-meeting-tools' ); ?></p>
+			<?php endif; ?>
+			<?php TMMT_Admin_Members_Dialog::render( $members ); ?>
 		</div>
 		<?php
 	}
 
 	/**
-	 * VPE overview cells (plan 6.6 points 4-5): goal status, last speech, last attended, next
-	 * recommendation, and the personal link button with when it was last sent. Read-only.
+	 * Column headings by key; the keys also label the cells on phones.
 	 *
-	 * @param array      $m Member.
+	 * @return array<string,string>
+	 */
+	private static function headings() {
+		return array(
+			'name'       => __( 'Name', 'tm-meeting-tools' ),
+			'tm_id'      => __( 'Toastmasters ID', 'tm-meeting-tools' ),
+			'membership' => __( 'Membership', 'tm-meeting-tools' ),
+			'paused'     => __( 'Paused until', 'tm-meeting-tools' ),
+			'mentor'     => __( 'Mentor', 'tm-meeting-tools' ),
+			'synced'     => __( 'Last synced', 'tm-meeting-tools' ),
+			'actions'    => __( 'Actions', 'tm-meeting-tools' ),
+		);
+	}
+
+	/**
+	 * One member: a tbody with the info row, the overview row (attendance, goal, next step) and,
+	 * when any is on, the feature flags row. A tbody per member keeps the rows together as one block.
+	 *
+	 * @param array      $m     Member.
+	 * @param array|null $s     Member summary.
+	 * @param array      $heads Column headings.
+	 */
+	private static function member_rows( $m, $s, $heads ) {
+		$labels     = TMMT_Admin_Members_Dialog::membership_labels();
+		$membership = isset( $labels[ $m['membership'] ] ) ? $m['membership'] : 'active';
+		$cell       = static fn( $key, $html ) => printf( '<td class="tmmt-col-%1$s" data-label="%2$s">%3$s</td>', esc_attr( $key ), esc_attr( $heads[ $key ] ), $html ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $html is escaped by the callers.
+		?>
+		<tbody class="tmmt-member" id="tmmt-member-<?php echo esc_attr( $m['id'] ); ?>">
+			<tr>
+				<?php
+				$cell( 'name', '<strong>' . esc_html( $m['name'] ) . '</strong>' );
+				$cell( 'tm_id', '' !== $m['tm_id'] ? esc_html( $m['tm_id'] ) : self::NONE );
+				$cell( 'membership', '<span class="tmmt-membership tmmt-membership-' . esc_attr( $membership ) . '">' . esc_html( $labels[ $membership ] ) . '</span>' );
+				$cell( 'paused', $m['paused_until'] ? esc_html( self::date( $m['paused_until'] ) ) : self::NONE );
+				$cell( 'mentor', self::mentor_html( $m ) );
+				$cell( 'synced', $m['last_synced_at'] ? esc_html( self::date( $m['last_synced_at'] ) ) : self::NONE );
+				$cell( 'actions', self::actions_html( $m ) );
+				?>
+			</tr>
+			<tr class="tmmt-member-sub">
+				<td colspan="<?php echo count( $heads ); ?>"><?php self::overview( $s ); ?></td>
+			</tr>
+			<?php if ( $m['feature_flags'] ) : ?>
+				<tr class="tmmt-member-sub">
+					<td colspan="<?php echo count( $heads ); ?>">
+						<span class="tmmt-sub-label"><?php esc_html_e( 'Try out', 'tm-meeting-tools' ); ?></span>
+						<?php foreach ( $m['feature_flags'] as $flag ) : ?>
+							<span class="tmmt-flag-chip"><?php echo esc_html( self::flag_labels()[ $flag ] ); ?></span>
+						<?php endforeach; ?>
+					</td>
+				</tr>
+			<?php endif; ?>
+		</tbody>
+		<?php
+	}
+
+	/**
+	 * Short date: "9 Dec", with the year when it is not this year.
+	 *
+	 * @param string $d Y-m-d or MySQL datetime (site time).
+	 * @return string
+	 */
+	private static function date( $d ) {
+		$same_year = substr( $d, 0, 4 ) === current_time( 'Y' );
+		return mysql2date( $same_year ? 'j M' : 'j M Y', $d );
+	}
+
+	/**
+	 * Mentor name, or the "No mentor" marker (decision tree onboarding step 1: every member should
+	 * have one; departed members don't need one).
+	 *
+	 * @param array $m Member.
+	 * @return string HTML.
+	 */
+	private static function mentor_html( $m ) {
+		if ( '' !== $m['mentor_name'] ) {
+			return esc_html( $m['mentor_name'] );
+		}
+		return 'departed' === $m['membership'] ? '-' : '<strong class="tmmt-no-mentor">' . esc_html__( 'No mentor', 'tm-meeting-tools' ) . '</strong>';
+	}
+
+	/**
+	 * Edit, personal link (with when it was last sent) and Delete.
+	 *
+	 * @param array $m Member.
+	 * @return string HTML.
+	 */
+	private static function actions_html( $m ) {
+		$out = sprintf(
+			'<button type="button" class="button button-small" data-tmmt-member="%s">%s</button>',
+			esc_attr( TMMT_Admin_Members_Dialog::member_json( $m ) ),
+			esc_html__( 'Edit', 'tm-meeting-tools' )
+		);
+		if ( '' !== $m['tm_id'] ) {
+			$out .= sprintf(
+				'<button type="submit" form="tmmt-member-actions" class="button button-small" name="link" value="%s" onclick="return confirm(this.dataset.confirm)" data-confirm="%s">%s</button>',
+				esc_attr( $m['id'] ),
+				esc_attr__( 'Send a new personal link? The old link stops working.', 'tm-meeting-tools' ),
+				esc_html__( 'Send new personal link', 'tm-meeting-tools' )
+			);
+		}
+		$out .= sprintf(
+			'<button type="submit" form="tmmt-member-actions" class="button-link tmmt-delete" name="delete" value="%s" onclick="return confirm(this.dataset.confirm)" data-confirm="%s">%s</button>',
+			esc_attr( $m['id'] ),
+			/* translators: %s: member name. */
+			esc_attr( sprintf( __( 'Delete %s? Meetings keep the name.', 'tm-meeting-tools' ), $m['name'] ) ),
+			esc_html__( 'Delete', 'tm-meeting-tools' )
+		);
+		if ( $m['link_sent_at'] ) {
+			/* translators: %s: date. */
+			$out .= '<span class="description tmmt-link-sent">' . esc_html( sprintf( __( 'Link last sent: %s', 'tm-meeting-tools' ), self::date( $m['link_sent_at'] ) ) ) . '</span>';
+		}
+		return '<div class="tmmt-row-actions">' . $out . '</div>';
+	}
+
+	/**
+	 * VPE overview (plan 6.6 points 4-5): last speech and attendance, goal status, next step. Read-only.
+	 *
 	 * @param array|null $s Member summary.
 	 */
-	private static function overview_cells( $m, $s ) {
+	private static function overview( $s ) {
+		if ( ! $s ) {
+			echo '<span class="tmmt-muted">' . esc_html__( 'No progress data yet.', 'tm-meeting-tools' ) . '</span>';
+			return;
+		}
 		$status = array(
 			'green' => __( 'On track', 'tm-meeting-tools' ),
 			'amber' => __( 'Needs a push', 'tm-meeting-tools' ),
 			'red'   => __( 'Off track', 'tm-meeting-tools' ),
 			'done'  => __( 'Done', 'tm-meeting-tools' ),
 		);
-		$date   = static fn( $d ) => $d ? mysql2date( get_option( 'date_format' ), $d ) : '-';
-		$goal   = $s && isset( $status[ $s['goal_status'] ] ) ? $s['goal_status'] : '';
-		echo '<td>' . ( $goal ? '<span class="tmmt-status tmmt-status-' . esc_attr( $goal ) . '">' . esc_html( $status[ $goal ] ) . '</span>' : '-' ) . '</td>';
-		echo '<td>' . esc_html( $date( $s ? $s['last_speech'] : null ) ) . '</td>';
-		echo '<td>' . esc_html( $date( $s ? $s['last_attended'] : null ) ) . '</td>';
-		echo '<td class="tmmt-next-cell">' . esc_html( $s ? TMMT_Recommend_Text::next_step( $s['recommendation']['next'] ) : '-' ) . '</td>';
-		echo '<td>';
-		if ( '' !== $m['tm_id'] ) {
-			printf(
-				'<button type="submit" class="button" name="new_link" value="%s" onclick="return confirm(this.dataset.confirm)" data-confirm="%s">%s</button>',
-				esc_attr( $m['id'] ),
-				esc_attr__( 'Send a new personal link? The old link stops working.', 'tm-meeting-tools' ),
-				esc_html__( 'Send new personal link', 'tm-meeting-tools' )
-			);
+		$parts = array(
 			/* translators: %s: date. */
-			echo '<br><span class="description">' . esc_html( $m['link_sent_at'] ? sprintf( __( 'Last sent: %s', 'tm-meeting-tools' ), $date( $m['link_sent_at'] ) ) : __( 'Never sent', 'tm-meeting-tools' ) ) . '</span>';
+			$s['last_speech'] ? sprintf( __( 'Last speech: %s', 'tm-meeting-tools' ), self::date( $s['last_speech'] ) ) : __( 'No speech yet', 'tm-meeting-tools' ),
+		);
+		if ( ! empty( $s['attendance'] ) ) {
+			/* translators: 1: meetings attended, 2: meetings looked at. */
+			$parts[] = sprintf( __( 'attended %1$d of last %2$d', 'tm-meeting-tools' ), $s['attended_last'], count( $s['attendance'] ) );
 		}
-		echo '</td>';
+		$goal = isset( $status[ $s['goal_status'] ] ) ? $s['goal_status'] : '';
+		?>
+		<div class="tmmt-overview">
+			<span><span class="tmmt-sub-label"><?php esc_html_e( 'Attendance', 'tm-meeting-tools' ); ?></span> <?php echo esc_html( implode( ' · ', $parts ) ); ?></span>
+			<span><span class="tmmt-sub-label"><?php esc_html_e( 'Goal', 'tm-meeting-tools' ); ?></span>
+				<?php if ( $goal ) : ?>
+					<span class="tmmt-status tmmt-status-<?php echo esc_attr( $goal ); ?>"><?php echo esc_html( $status[ $goal ] ); ?></span>
+				<?php else : ?>
+					<span class="tmmt-muted"><?php esc_html_e( 'No goal set', 'tm-meeting-tools' ); ?></span>
+				<?php endif; ?>
+			</span>
+			<span class="tmmt-overview-next"><span class="tmmt-sub-label"><?php esc_html_e( 'Next step', 'tm-meeting-tools' ); ?></span> <?php echo esc_html( TMMT_Recommend_Text::next_step( $s['recommendation']['next'] ) ); ?></span>
+		</div>
+		<?php
 	}
 
 	/**
@@ -134,100 +242,53 @@ class TMMT_Admin_Members {
 	}
 
 	/**
-	 * One checkbox per feature flag. The hidden field tells the save that the boxes were on the form,
-	 * since unticked checkboxes are not posted at all.
-	 *
-	 * @param string $n Field name prefix.
-	 * @param array  $m Member.
-	 */
-	private static function flag_boxes( $n, $m ) {
-		echo '<input type="hidden" name="' . esc_attr( $n ) . '[flags_shown]" value="1"><div class="tmmt-flags">';
-		foreach ( self::flag_labels() as $flag => $label ) {
-			printf(
-				'<label><input type="checkbox" name="%s[feature_flags][]" value="%s" %s> %s</label>',
-				esc_attr( $n ),
-				esc_attr( $flag ),
-				checked( in_array( $flag, $m['feature_flags'], true ), true, false ),
-				esc_html( $label )
-			);
-		}
-		echo '</div>';
-	}
-
-	/**
-	 * Membership, pause date and mentor cells of one row.
-	 *
-	 * @param string $n Field name prefix.
-	 * @param array  $m Member, empty for the New row.
-	 */
-	private static function membership_cells( $n, $m ) {
-		$labels = array(
-			'active'   => __( 'Active', 'tm-meeting-tools' ),
-			'drifting' => __( 'Drifting', 'tm-meeting-tools' ),
-			'inactive' => __( 'Inactive', 'tm-meeting-tools' ),
-			'paused'   => __( 'Paused', 'tm-meeting-tools' ),
-			'departed' => __( 'Departed', 'tm-meeting-tools' ),
-		);
-		?>
-		<td><select name="<?php echo esc_attr( $n ); ?>[membership]" aria-label="<?php esc_attr_e( 'Membership', 'tm-meeting-tools' ); ?>">
-			<?php foreach ( $labels as $value => $label ) : ?>
-				<option value="<?php echo esc_attr( $value ); ?>" <?php selected( isset( $m['membership'] ) ? $m['membership'] : 'active', $value ); ?>><?php echo esc_html( $label ); ?></option>
-			<?php endforeach; ?>
-		</select></td>
-		<td><input type="date" name="<?php echo esc_attr( $n ); ?>[paused_until]" value="<?php echo esc_attr( isset( $m['paused_until'] ) ? $m['paused_until'] : '' ); ?>" aria-label="<?php esc_attr_e( 'Paused until', 'tm-meeting-tools' ); ?>"></td>
-		<td>
-		<?php
-		if ( ! empty( $m['mentor_name'] ) ) {
-			echo esc_html( $m['mentor_name'] );
-		} elseif ( $m && 'departed' !== $m['membership'] ) {
-			// Decision tree onboarding step 1: every member should have a mentor.
-			echo '<strong class="tmmt-no-mentor">' . esc_html__( 'No mentor', 'tm-meeting-tools' ) . '</strong>';
-		} else {
-			echo '-';
-		}
-		?>
-		</td>
-		<?php
-	}
-
-	/**
-	 * Saves all rows, adds the New row, removes one member.
+	 * Saves the add / edit dialog: one member.
 	 */
 	public static function handle_save() {
-		TMMT_Admin::guard( 'tmmt_save_members' );
+		TMMT_Admin::guard( 'tmmt_save_member' );
 		$post = wp_unslash( $_POST ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- cleaned in TMMT_Members.
-		$err  = null;
-		$rows = isset( $post['members'] ) && is_array( $post['members'] ) ? $post['members'] : array();
-		foreach ( $rows as $id => $raw ) {
-			$raw = (array) $raw;
-			if ( ! empty( $raw['flags_shown'] ) && ! isset( $raw['feature_flags'] ) ) {
-				$raw['feature_flags'] = array();
-			}
-			$res = TMMT_Members::update( (int) $id, $raw );
-			if ( is_wp_error( $res ) ) {
-				$err = $res;
-			}
+		$id   = isset( $post['member_id'] ) ? absint( $post['member_id'] ) : 0;
+		$data = array(
+			'name'          => isset( $post['name'] ) ? (string) $post['name'] : '',
+			'tm_id'         => isset( $post['tm_id'] ) ? (string) $post['tm_id'] : '',
+			'membership'    => isset( $post['membership'] ) ? (string) $post['membership'] : 'active',
+			'paused_until'  => isset( $post['paused_until'] ) ? (string) $post['paused_until'] : '',
+			// Unticked checkboxes are not posted at all: none posted means all off.
+			'feature_flags' => isset( $post['feature_flags'] ) ? (array) $post['feature_flags'] : array(),
+		);
+		$mentor = isset( $post['mentor_tm_id'] ) ? (string) $post['mentor_tm_id'] : '';
+		if ( ! $id || ( isset( $post['mentor_before'] ) ? (string) $post['mentor_before'] : '' ) !== $mentor ) {
+			$data['mentor_tm_id'] = $mentor;
 		}
-		if ( ! empty( $post['new']['name'] ) ) {
-			$res = TMMT_Members::create( (array) $post['new'] );
-			if ( is_wp_error( $res ) ) {
-				$err = $res;
-			}
+		$res = $id ? TMMT_Members::update( $id, $data ) : TMMT_Members::create( $data );
+		if ( is_wp_error( $res ) ) {
+			TMMT_Admin::back( admin_url( 'admin.php?page=tmmt-members' ), $res );
 		}
-		if ( ! empty( $post['remove'] ) ) {
-			TMMT_Members::delete( absint( $post['remove'] ) );
+		$anchor = '#tmmt-member-' . ( $id ? $id : (int) $res );
+		/* translators: %s: member name. */
+		$done = sprintf( $id ? __( '%s saved.', 'tm-meeting-tools' ) : __( '%s added.', 'tm-meeting-tools' ), tmmt_clean_line( $data['name'] ) );
+		TMMT_Admin::back( admin_url( 'admin.php?page=tmmt-members' ) . $anchor, $done );
+	}
+
+	/**
+	 * The row buttons: send a new personal link, or delete a member.
+	 */
+	public static function handle_action() {
+		TMMT_Admin::guard( 'tmmt_member_action' );
+		$url = admin_url( 'admin.php?page=tmmt-members' );
+		$id  = absint( isset( $_POST['link'] ) ? wp_unslash( $_POST['link'] ) : ( isset( $_POST['delete'] ) ? wp_unslash( $_POST['delete'] ) : 0 ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- absint.
+		$who = wp_list_filter( TMMT_Members::all(), array( 'id' => $id ) );
+		$who = reset( $who );
+		if ( ! $who ) {
+			TMMT_Admin::back( $url, new WP_Error( 'tmmt_not_found', __( 'Member not found.', 'tm-meeting-tools' ) ) );
 		}
-		if ( ! empty( $post['new_link'] ) ) {
-			$who = wp_list_filter( TMMT_Members::all(), array( 'id' => absint( $post['new_link'] ) ) );
-			$who = reset( $who );
-			$res = $who ? TMMT_Personal_Link::send_new( $who['tm_id'] ) : new WP_Error( 'tmmt_not_found', __( 'Member not found.', 'tm-meeting-tools' ) );
-			if ( is_wp_error( $res ) ) {
-				$err = $res;
-			} elseif ( ! $err ) {
-				/* translators: 1: member name, 2: link. */
-				TMMT_Admin::back( admin_url( 'admin.php?page=tmmt-members' ), sprintf( __( 'New personal link for %1$s queued for e-mail; the old link no longer works. Link: %2$s', 'tm-meeting-tools' ), $who['name'], $res['url'] ) );
-			}
+		if ( isset( $_POST['delete'] ) ) {
+			TMMT_Members::delete( $id );
+			/* translators: %s: member name. */
+			TMMT_Admin::back( $url, sprintf( __( '%s deleted.', 'tm-meeting-tools' ), $who['name'] ) );
 		}
-		TMMT_Admin::back( admin_url( 'admin.php?page=tmmt-members' ), $err ? $err : __( 'Members saved.', 'tm-meeting-tools' ) );
+		$res = TMMT_Personal_Link::send_new( $who['tm_id'] );
+		/* translators: 1: member name, 2: link. */
+		TMMT_Admin::back( $url . '#tmmt-member-' . $id, is_wp_error( $res ) ? $res : sprintf( __( 'New personal link for %1$s queued for e-mail; the old link no longer works. Link: %2$s', 'tm-meeting-tools' ), $who['name'], $res['url'] ) );
 	}
 }

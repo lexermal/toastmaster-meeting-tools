@@ -60,10 +60,11 @@ The tools are mobile first and follow the site theme, including dark style varia
   - the General Evaluator's notes.
 
   Each group of columns can be switched on and off. Below the table, each speech gets a card with the evaluator's stars and the audience's stars side by side (never combined), then the evaluator's comments; audience feedback is merged into one card per speaker.
-- **Members**: name, Toastmasters ID (the tmclub.eu user ID), membership (active, drifting, inactive, paused until a date, departed) and mentor (read from easy-Speak, not editable here; "No mentor" marks members without one). The agenda editor's Person field is a dropdown of members. The club manager syncs members from tmclub.eu (easy-Speak) every time it sees them in a meeting; the list shows when each member was last synced.
-  - For the VPE: goal status (on track, needs a push, off track, done), last speech, last attended meeting and the next recommendation, so you see who needs attention without opening every page.
+- **Members**: name, Toastmasters ID (the tmclub.eu user ID), membership (active, drifting, inactive, paused until a date, departed) and mentor ("No mentor" marks members without one). The agenda editor's Person field is a dropdown of members. The club manager syncs members from tmclub.eu (easy-Speak) every time it sees them in a meeting; the list shows when each member was last synced.
+  - **Add member** and each member's **Edit** open a dialog for name, Toastmasters ID, membership, pause date, mentor and feature flags; it saves that one member. A mentor picked here is replaced by easy-Speak's at the next member sync. **Delete** asks first; meetings keep the name.
+  - For the VPE, under each member: last speech and attendance ("attended 5 of last 8"), goal status (on track, needs a push, off track, done) and the next recommendation, so you see who needs attention without opening every page.
   - **Send new personal link**: makes a new link to the member's progress page and e-mails it ("older links no longer work"). The old link stops working at once. Shows when the last link was sent.
-  - **Try out (feature flags)**: one checkbox per outgoing action, off by default (see *Feature flags* under [How it works](#how-it-works)).
+  - **Try out (feature flags)**: one switch per outgoing action, off by default, set in the dialog; the ones that are on show under the member (see *Feature flags* under [How it works](#how-it-works)).
 - **Settings**:
   - Change the shared password for the meeting tools.
   - How many missed meetings make a member drifting or inactive, and how many days members (not seen in a meeting) and feedback are kept before they are deleted.
@@ -330,7 +331,7 @@ Handed-out e-mails and requests are hidden from the following ticks for 10 minut
 
 **E-mail log.** Every queued, skipped, sent, retried or failed e-mail is written with its full text to one file per day in `wp-content/uploads/tmmt-email-log-<random>/` (`.htaccess` deny-all, empty `index.php`, each file starts with `<?php exit; ?>` for servers that ignore `.htaccess`). Files older than 30 days are deleted on each write. *Meeting Tools > E-mail log* shows them.
 
-**Feature flags.** Every outgoing action has a per-member flag, off by default, ticked in *Members*: `email_recap`, `email_first_role`, `email_goals`, `email_mentor`, `email_forgot_link`, `take_role`. Code checks them with `tmmt_member_has_flag( $tm_id, $flag )`.
+**Feature flags.** Every outgoing action has a per-member flag, off by default, switched on in a member's dialog in *Members*: `email_recap`, `email_first_role`, `email_goals`, `email_mentor`, `email_forgot_link`, `take_role`. Code checks them with `tmmt_member_has_flag( $tm_id, $flag )`.
 
 **Settings** (options): `tmmt_email_toggles` (one switch per recap section and e-mail type, all on), `tmmt_goal_interval_months` (3), `tmmt_feedback_keep_days_consent` (365: feedback of members who share it with their mentor), `tmmt_sync_upcoming_meetings` (5), `tmmt_backfill_months` (12).
 

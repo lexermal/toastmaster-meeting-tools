@@ -145,6 +145,18 @@ TMMT_Members::update( $uid, array( 'name' => 'Mentor smoke Unique', 'tm_id' => '
 $ok( tmmt_member_has_flag( 'test-155341', 'email_recap' ) && ! tmmt_member_has_flag( 'test-155341', 'take_role' ), 'one flag switches on only its action; unknown flags dropped' );
 TMMT_Members::update( $uid, array( 'name' => 'Mentor smoke Unique', 'tm_id' => 'test-155341' ) );
 $ok( tmmt_member_has_flag( 'test-155341', 'email_recap' ), 'editing a member without flags keeps them' );
+// Mentor picked in wp-admin (the Members edit dialog): by Toastmasters ID, the name comes from the list.
+$wpdb->insert( $mt, array( 'name' => 'Mentor smoke Coach', 'tm_id' => 'test-mscoach' ) );
+$coach_id = (int) $wpdb->insert_id;
+$mentor_of = static fn() => $wpdb->get_row( "SELECT mentor_tm_id, mentor_name FROM $mt WHERE id = $uid", ARRAY_A ); // phpcs:ignore
+$mentor_ok = TMMT_Members::update( $uid, array( 'name' => 'Mentor smoke Unique', 'tm_id' => 'test-155341', 'mentor_tm_id' => 'test-mscoach' ) );
+$ok( true === $mentor_ok && array( 'mentor_tm_id' => 'test-mscoach', 'mentor_name' => 'Mentor smoke Coach' ) === $mentor_of(), 'mentor set by Toastmasters ID, name copied' );
+$ok( is_wp_error( TMMT_Members::update( $uid, array( 'name' => 'Mentor smoke Unique', 'tm_id' => 'test-155341', 'mentor_tm_id' => 'test-155341' ) ) ) && is_wp_error( TMMT_Members::update( $uid, array( 'name' => 'Mentor smoke Unique', 'tm_id' => 'test-155341', 'mentor_tm_id' => 'nobody-here' ) ) ), 'no self or unknown mentor' );
+TMMT_Members::update( $uid, array( 'name' => 'Mentor smoke Unique', 'tm_id' => 'test-155341' ) );
+$ok( 'test-mscoach' === $mentor_of()['mentor_tm_id'], 'editing without a mentor keeps it' );
+TMMT_Members::update( $uid, array( 'name' => 'Mentor smoke Unique', 'tm_id' => 'test-155341', 'mentor_tm_id' => '' ) );
+$ok( array( 'mentor_tm_id' => '', 'mentor_name' => '' ) === $mentor_of(), 'mentor cleared' );
+TMMT_Members::delete( $coach_id );
 delete_option( 'tmmt_email_toggles' );
 $ok( TMMT_Email_Settings::enabled( 'recap_timing' ) && TMMT_Email_Settings::type_allowed( 'goals' ) && TMMT_Email_Settings::type_allowed( 'recap' ), 'e-mail switches are on by default' );
 $ok( 3 === TMMT_Email_Settings::goal_interval_months() && 5 === TMMT_Email_Settings::sync_upcoming_meetings() && 12 === TMMT_Email_Settings::backfill_months() && 365 === tmmt_feedback_keep_days_consent(), 'setting defaults 3 months / 5 meetings / 12 months / 365 days' );

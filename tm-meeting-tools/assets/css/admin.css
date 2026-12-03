@@ -243,14 +243,6 @@
 	font-weight: 600;
 }
 
-/* Feature flag checkboxes in the members list: one per line, small. */
-.tmmt-flags label {
-	display: block;
-	white-space: nowrap;
-	font-size: 12px;
-	line-height: 1.8;
-}
-
 /* E-mail log: the e-mail itself opens below its subject. */
 .tmmt-email-log .tmmt-email-body {
 	margin-top: 0.5em;
@@ -278,10 +270,6 @@
 .tmmt-status-green::before { background: #1f8a49; }
 .tmmt-status-amber::before { background: #e3a51c; }
 .tmmt-status-red::before { background: #c42b23; }
-
-.tmmt-next-cell {
-	min-width: 14rem;
-}
 
 /* Recommended resources: one folded block per topic. */
 .tmmt-topic {
@@ -372,4 +360,176 @@
 /* E-mail log: room between the filter and the table. */
 .tmmt-admin .tmmt-log-filter {
 	margin: 1rem 0 1.5rem;
+}
+
+/* Members: one block per member (tbody): info row, then overview and feature flag rows. */
+.tmmt-admin .tmmt-members > tbody + tbody > tr:first-child > td {
+	border-top: 1px solid #dcdcde;
+}
+
+.tmmt-admin .tmmt-members td {
+	vertical-align: middle;
+}
+
+.tmmt-admin .tmmt-members .tmmt-member-sub td {
+	padding-top: 0;
+	font-size: 12px;
+	color: #50575e;
+}
+
+.tmmt-admin .tmmt-members .tmmt-member > tr:last-child td {
+	padding-bottom: 12px;
+}
+
+.tmmt-admin .tmmt-overview {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 1.5rem;
+}
+
+.tmmt-admin .tmmt-sub-label {
+	font-weight: 600;
+	color: #1d2327;
+	margin-right: 0.25em;
+}
+
+.tmmt-admin .tmmt-flag-chip {
+	display: inline-block;
+	margin: 0 0.25rem 0.25rem 0;
+	padding: 0 0.6em;
+	border: 1px solid #c3c4c7;
+	border-radius: 999px;
+	background: #f6f7f7;
+	line-height: 1.8;
+}
+
+.tmmt-admin .tmmt-row-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem 0.5rem;
+	align-items: center;
+}
+
+.tmmt-admin .tmmt-row-actions .tmmt-link-sent {
+	flex-basis: 100%;
+	font-size: 12px;
+}
+
+.tmmt-admin .tmmt-col-actions {
+	width: 19rem;
+}
+
+/* Membership as a word with a dot; the color only supports it (drifting amber, inactive red). */
+.tmmt-membership::before {
+	content: "";
+	display: inline-block;
+	width: 0.6em;
+	height: 0.6em;
+	border-radius: 50%;
+	margin-right: 0.3em;
+	background: #1f8a49;
+}
+
+.tmmt-membership-drifting::before { background: #e3a51c; }
+.tmmt-membership-inactive::before { background: #c42b23; }
+.tmmt-membership-paused::before { background: #2271b1; }
+.tmmt-membership-departed::before { background: #8c8f94; }
+
+/* Add / edit member dialog: two columns of fields, flags below. */
+.tmmt-admin .tmmt-member-fields {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+	gap: 0.75rem 1rem;
+}
+
+.tmmt-admin .tmmt-member-fields label {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	font-weight: 600;
+}
+
+.tmmt-admin .tmmt-member-fields label[hidden] {
+	display: none;
+}
+
+.tmmt-admin .tmmt-member-fields .description {
+	font-weight: 400;
+}
+
+.tmmt-admin .tmmt-member-fields input,
+.tmmt-admin .tmmt-member-fields select {
+	width: 100%;
+	max-width: none;
+}
+
+.tmmt-admin .tmmt-member-wide {
+	grid-column: 1 / -1;
+}
+
+.tmmt-admin .tmmt-member-flags {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+	gap: 0.35rem 1rem;
+	margin-top: 1.25rem;
+}
+
+.tmmt-admin .tmmt-member-flags legend {
+	padding: 0;
+}
+
+/* Phones: each member becomes a card, every cell labelled by its column heading. */
+@media (max-width: 782px) {
+	.tmmt-admin .tmmt-members thead {
+		display: none;
+	}
+
+	.tmmt-admin .tmmt-members,
+	.tmmt-admin .tmmt-members tbody,
+	.tmmt-admin .tmmt-members tr,
+	.tmmt-admin .tmmt-members td {
+		display: block;
+		width: auto;
+	}
+
+	.tmmt-admin .tmmt-members > tbody {
+		border-top: 1px solid #dcdcde;
+		padding: 0.5rem 0;
+	}
+
+	.tmmt-admin .tmmt-members > tbody + tbody > tr:first-child > td {
+		border-top: 0;
+	}
+
+	.tmmt-admin .tmmt-members td {
+		padding: 0.2rem 12px;
+	}
+
+	.tmmt-admin .tmmt-members td[data-label]:not(.tmmt-col-name):not(.tmmt-col-actions)::before {
+		content: attr(data-label);
+		display: inline-block;
+		min-width: 9rem;
+		font-weight: 600;
+	}
+
+	.tmmt-admin .tmmt-members .tmmt-col-name {
+		font-size: 15px;
+	}
+
+	/* No value, no line (e.g. "Paused until" of a member who is not paused). */
+	.tmmt-admin .tmmt-members td:has(> .tmmt-none) {
+		display: none;
+	}
+
+	.tmmt-admin .tmmt-members .tmmt-col-actions {
+		padding-top: 0.5rem;
+	}
+
+	.tmmt-admin .tmmt-members .tmmt-member-sub td {
+		padding-top: 0.4rem;
+	}
+
+	.tmmt-admin .tmmt-overview {
+		flex-direction: column;
+	}
 }

@@ -73,7 +73,7 @@ class TMMT_Members {
 	/**
 	 * Cleaned fields, or an error. Membership is only included when given.
 	 *
-	 * @param array $data name, tm_id, optional membership, paused_until (Y-m-d), feature_flags (list).
+	 * @param array $data name, tm_id, optional membership, paused_until (Y-m-d), feature_flags (list), mentor_tm_id ('' = none).
 	 * @return array|WP_Error
 	 */
 	private static function prepare( $data ) {
@@ -86,6 +86,13 @@ class TMMT_Members {
 		}
 		if ( isset( $data['feature_flags'] ) ) {
 			$row['feature_flags'] = wp_json_encode( array_values( array_intersect( self::FLAGS, (array) $data['feature_flags'] ) ) );
+		}
+		if ( isset( $data['mentor_tm_id'] ) ) {
+			$mentor = self::mentor_fields( (string) $data['mentor_tm_id'], $row['tm_id'] );
+			if ( is_wp_error( $mentor ) ) {
+				return $mentor;
+			}
+			$row += $mentor;
 		}
 		if ( isset( $data['membership'] ) ) {
 			if ( ! in_array( $data['membership'], self::MEMBERSHIPS, true ) ) {
@@ -104,6 +111,35 @@ class TMMT_Members {
 			}
 		}
 		return $row;
+	}
+
+	/**
+	 * Mentor columns for a mentor picked by Toastmasters ID ('' = none). The name is copied from the
+	 * members list, like the easy-Speak sync stores it.
+	 *
+	 * @param string $mentor_tm_id Mentor's Toastmasters ID.
+	 * @param string $own_tm_id    The member's own ID (nobody mentors themselves).
+	 * @return array|WP_Error mentor_tm_id, mentor_name.
+	 */
+	private static function mentor_fields( $mentor_tm_id, $own_tm_id ) {
+		global $wpdb;
+		$mentor_tm_id = substr( tmmt_clean_line( $mentor_tm_id ), 0, 30 );
+		if ( '' === $mentor_tm_id ) {
+			return array(
+				'mentor_tm_id' => '',
+				'mentor_name'  => '',
+			);
+		}
+		$table = tmmt_table( 'members' );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name only.
+		$name = $wpdb->get_var( $wpdb->prepare( "SELECT name FROM $table WHERE tm_id = %s ORDER BY id LIMIT 1", $mentor_tm_id ) );
+		if ( null === $name || $mentor_tm_id === $own_tm_id ) {
+			return new WP_Error( 'tmmt_invalid', __( 'Pick a mentor from the members list.', 'tm-meeting-tools' ), array( 'status' => 400 ) );
+		}
+		return array(
+			'mentor_tm_id' => $mentor_tm_id,
+			'mentor_name'  => (string) $name,
+		);
 	}
 
 	/**
@@ -191,8 +227,8 @@ class TMMT_Members {
 	}
 
 	/**
-	 * Replaces all mentors with what easy-Speak has: members not listed have none. This is the only
-	 * way a mentor changes. It does not count as seeing anyone.
+	 * Replaces all mentors with what easy-Speak has: members not listed have none. This also replaces
+	 * a mentor picked in wp-admin, since easy-Speak is the source of truth. It does not count as seeing anyone.
 	 *
 	 * @param array[] $mentors List of { tm_id, mentor_tm_id, mentor_name }.
 	 * @return int Members that now have a mentor.
