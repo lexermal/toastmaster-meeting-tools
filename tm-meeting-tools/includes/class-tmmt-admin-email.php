@@ -33,8 +33,21 @@ class TMMT_Admin_Email {
 	 */
 	public static function settings_section() {
 		$toggles = TMMT_Email_Settings::toggles();
-		$box     = static function ( $key, $label ) use ( $toggles ) {
-			printf( '<label><input type="checkbox" name="on[]" value="%s" %s> %s</label><br>', esc_attr( $key ), checked( $toggles[ $key ], true, false ), esc_html( $label ) );
+		$help    = self::help_texts();
+		$box     = static function ( $key, $label ) use ( $toggles, $help ) {
+			$id = 'tmmt-help-' . $key;
+			// The (i) is focusable so the help also opens by keyboard and by tap; the text stays in the DOM and is
+			// tied to the checkbox with aria-describedby, so screen readers read it without opening anything.
+			printf(
+				'<div class="tmmt-check"><label><input type="checkbox" name="on[]" value="%1$s" %2$s aria-describedby="%3$s"> %4$s</label><span class="tmmt-tip" tabindex="0" role="button" aria-label="%5$s" aria-describedby="%3$s"><span class="dashicons dashicons-info-outline" aria-hidden="true"></span><span class="tmmt-tip-text" id="%3$s" role="tooltip">%6$s</span></span></div>',
+				esc_attr( $key ),
+				checked( $toggles[ $key ], true, false ),
+				esc_attr( $id ),
+				esc_html( $label ),
+				/* translators: %s: setting name. */
+				esc_attr( sprintf( __( 'About "%s"', 'tm-meeting-tools' ), $label ) ),
+				esc_html( isset( $help[ $key ] ) ? $help[ $key ] : '' )
+			);
 		};
 		$number = static function ( $id, $name, $value, $unit ) {
 			printf( '<input type="number" id="%s" name="%s" min="1" step="1" class="small-text" value="%s" required> %s', esc_attr( $id ), esc_attr( $name ), esc_attr( $value ), esc_html( $unit ) );
@@ -50,9 +63,11 @@ class TMMT_Admin_Email {
 					<th scope="row"><?php esc_html_e( 'Meeting recap: sections', 'tm-meeting-tools' ); ?></th>
 					<td><fieldset><legend class="screen-reader-text"><?php esc_html_e( 'Meeting recap: sections', 'tm-meeting-tools' ); ?></legend>
 						<?php
+						echo '<div class="tmmt-check-grid">';
 						foreach ( TMMT_Email_Settings::recap_sections() as $key => $label ) {
 							$box( $key, $label );
 						}
+						echo '</div>';
 						?>
 						<p class="description"><?php esc_html_e( 'All sections off: no recaps are sent.', 'tm-meeting-tools' ); ?></p>
 					</fieldset></td>
@@ -61,9 +76,11 @@ class TMMT_Admin_Email {
 					<th scope="row"><?php esc_html_e( 'Other e-mails', 'tm-meeting-tools' ); ?></th>
 					<td><fieldset><legend class="screen-reader-text"><?php esc_html_e( 'Other e-mails', 'tm-meeting-tools' ); ?></legend>
 						<?php
+						echo '<div class="tmmt-check-grid">';
 						foreach ( TMMT_Email_Settings::email_types() as $key => $label ) {
 							$box( $key, $label );
 						}
+						echo '</div>';
 						?>
 						<p class="description"><?php esc_html_e( '"Send new personal link" in the members list always works.', 'tm-meeting-tools' ); ?></p>
 					</fieldset></td>
@@ -90,6 +107,38 @@ class TMMT_Admin_Email {
 			<?php submit_button( __( 'Save e-mail settings', 'tm-meeting-tools' ) ); ?>
 		</form>
 		<?php
+	}
+
+	/**
+	 * What each switch does, shown as help next to it. Written from what the code does: keep in sync with
+	 * TMMT_Recap_Builder, TMMT_Recap_Next, TMMT_Member_Mails, TMMT_Mentor_Mails and TMMT_Personal_Link.
+	 *
+	 * @return array<string,string> key => text.
+	 */
+	private static function help_texts() {
+		return array(
+			'recap_timing'           => __( 'How long each of the member\'s talks took, with the green and red times and whether it was on time, too short or too long.', 'tm-meeting-tools' ),
+			'recap_eval_ratings'     => __( 'The evaluator\'s stars per criterion for each speech, plus what the evaluator wrote (what went well, what to work on). Also evaluations of roles sent through the feedback form.', 'tm-meeting-tools' ),
+			'recap_eval_tip'         => __( 'The one tip the evaluator wrote for next time, shown under the speech\'s ratings.', 'tm-meeting-tools' ),
+			'recap_audience_ratings' => __( 'The audience\'s stars per criterion (the middle value of all ratings), next to the evaluator\'s stars. Speeches only.', 'tm-meeting-tools' ),
+			'recap_audience_notes'   => __( 'The notes the audience wrote in the feedback form, as written and without names.', 'tm-meeting-tools' ),
+			'recap_ge_notes'         => __( 'What the General Evaluator wrote about the roles the member held.', 'tm-meeting-tools' ),
+			'recap_fillers'          => __( 'Filler words per talk (per minute and which ones), whether the member used the Word of the Day, and the Grammarian\'s notes.', 'tm-meeting-tools' ),
+			'recap_votes'            => __( 'Not in use yet: the meeting tools do not record votes, so this section is always empty.', 'tm-meeting-tools' ),
+			'recap_tips'             => __( 'Tips and praise based on the ratings, with a recommended resource, when the member gave a speech or a Table Topics answer. Always the suggested next role or speech, and for speakers a reminder to mark the project complete in Base Camp.', 'tm-meeting-tools' ),
+			'recap_take_role'        => __( 'A button that books the suggested open role or speech slot in easy-Speak with one click. Needs "Tips and next step" on and the member\'s "Take this role" flag in the members list, and only shows while that meeting has not started.', 'tm-meeting-tools' ),
+			'recap_goal_progress'    => __( 'One sentence on how the member is doing with the goal of their main path. Only for members who set a goal.', 'tm-meeting-tools' ),
+			'first_role'             => sprintf(
+				/* translators: 1: days before, 2: days before for the Grammarian. */
+				__( 'Sent %1$d days before a meeting (%2$d for the Grammarian) to a member who holds a role there for the first time, with resources for the role, a link to the meeting tools and their mentor\'s name. Not for speeches and Table Topics. Once per member and role.', 'tm-meeting-tools' ),
+				TMMT_Member_Mails::FIRST_ROLE_DAYS,
+				TMMT_Member_Mails::FIRST_ROLE_DAYS_GRAMMARIAN
+			),
+			'goals'                  => __( 'Asks the member to update their goals, with a survey link for each Pathways path. Sent at the interval set below, but not when they changed a goal or the survey in the last 6 weeks.', 'tm-meeting-tools' ),
+			'mentor_goals_updated'   => __( 'Tells a mentor that their mentee changed a goal or answered the survey, with what changed. At most one per mentee a day, and never when the mentor made the change.', 'tm-meeting-tools' ),
+			'mentor_off_track'       => __( 'Tells a mentor when a mentee\'s goal gets worse: from "On track" to "Needs a push" or "Off track", or from "Needs a push" to "Off track". Once per change.', 'tm-meeting-tools' ),
+			'forgot_link'            => __( 'Members who lost their personal progress link enter their easy-Speak username on the site and get a new link by e-mail. Limited to a few requests a day. Off also hides that form.', 'tm-meeting-tools' ),
+		);
 	}
 
 	/**
@@ -136,22 +185,23 @@ class TMMT_Admin_Email {
 			<?php if ( ! $days ) : ?>
 				<p><?php esc_html_e( 'No e-mails in the last 30 days.', 'tm-meeting-tools' ); ?></p>
 			<?php else : ?>
-				<form method="get" class="tmmt-actions">
+				<form method="get" class="tmmt-actions tmmt-log-filter">
 					<input type="hidden" name="page" value="tmmt-email-log">
 					<label for="tmmt-log-day"><?php esc_html_e( 'Day', 'tm-meeting-tools' ); ?></label>
-					<select id="tmmt-log-day" name="day">
+					<select id="tmmt-log-day" name="day" onchange="this.form.submit()">
 						<?php foreach ( $days as $d ) : ?>
 							<option value="<?php echo esc_attr( $d ); ?>" <?php selected( $day, $d ); ?>><?php echo esc_html( $d ); ?></option>
 						<?php endforeach; ?>
 					</select>
 					<label for="tmmt-log-status"><?php esc_html_e( 'Status', 'tm-meeting-tools' ); ?></label>
-					<select id="tmmt-log-status" name="status">
+					<select id="tmmt-log-status" name="status" onchange="this.form.submit()">
 						<option value=""><?php esc_html_e( 'All', 'tm-meeting-tools' ); ?></option>
 						<?php foreach ( $events as $key => $label ) : ?>
 							<option value="<?php echo esc_attr( $key ); ?>" <?php selected( $status, $key ); ?>><?php echo esc_html( $label ); ?></option>
 						<?php endforeach; ?>
 					</select>
-					<button type="submit" class="button"><?php esc_html_e( 'Show', 'tm-meeting-tools' ); ?></button>
+					<?php // Picking a value reloads the list; the button is only needed without JavaScript. ?>
+					<noscript><button type="submit" class="button"><?php esc_html_e( 'Show', 'tm-meeting-tools' ); ?></button></noscript>
 				</form>
 				<div class="tmmt-table-wrap">
 				<table class="widefat striped tmmt-email-log">

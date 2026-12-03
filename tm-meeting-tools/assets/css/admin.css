@@ -308,3 +308,68 @@
 .tmmt-topic[open] summary {
 	margin-bottom: 0.75rem;
 }
+
+/* Settings: e-mail switches in two columns (one on phones), each with an (i) that opens its help. */
+.tmmt-admin .tmmt-check-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.5rem 2rem;
+	max-width: 46rem;
+}
+
+@media (max-width: 782px) {
+	.tmmt-admin .tmmt-check-grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+/* The help is positioned against the whole cell, so it never runs off the screen next to the icon. */
+.tmmt-admin .tmmt-check {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 0.25rem;
+}
+
+.tmmt-admin .tmmt-tip {
+	color: #646970;
+	cursor: help;
+	border-radius: 50%;
+}
+
+.tmmt-admin .tmmt-tip:hover,
+.tmmt-admin .tmmt-tip:focus {
+	color: #2271b1;
+}
+
+.tmmt-admin .tmmt-tip:focus-visible {
+	outline: 2px solid #2271b1;
+	outline-offset: 1px;
+}
+
+.tmmt-admin .tmmt-tip-text {
+	display: none;
+	position: absolute;
+	z-index: 10;
+	top: 100%;
+	left: 0;
+	right: 0;
+	margin-top: 0.25rem;
+	padding: 0.5rem 0.75rem;
+	background: #1d2327;
+	color: #fff;
+	font-size: 12px;
+	line-height: 1.5;
+	border-radius: 4px;
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.tmmt-admin .tmmt-tip:hover .tmmt-tip-text,
+.tmmt-admin .tmmt-tip:focus .tmmt-tip-text {
+	display: block;
+}
+
+/* E-mail log: room between the filter and the table. */
+.tmmt-admin .tmmt-log-filter {
+	margin: 1rem 0 1.5rem;
+}
