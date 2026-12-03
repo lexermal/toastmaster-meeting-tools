@@ -33,7 +33,8 @@ class TMMT_Progress_Charts {
 			$show = array( $p['current_level'] => $p['levels'][ $p['current_level'] ] );
 		}
 		if ( ! $show ) {
-			return '<p><strong>' . esc_html__( 'All five levels: speeches given.', 'tm-meeting-tools' ) . '</strong></p>';
+			// All five levels done: the text below the chart says so.
+			return '';
 		}
 		$rows = '';
 		foreach ( $show as $level => $l ) {

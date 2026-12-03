@@ -83,7 +83,7 @@ try {
 	ok( ! ( await page.locator( '.tmmt-person' ).count() ) && ! ( await page.getByText( 'Busy periods' ).count() ), 'no who-is-who cards, no busy periods' );
 	ok( ( await page.getByLabel( 'Pathways path' ).locator( 'option' ).count() ) === 2, 'path dropdown lists only the member\'s paths' );
 	ok( await page.getByRole( 'heading', { name: 'Goal: Presentation Mastery' } ).isVisible(), 'default path = the one with the latest speech' );
-	ok( await page.getByRole( 'navigation', { name: 'Progress page sections' } ).getByRole( 'link', { name: 'Meetings' } ).isVisible(), 'tabs shown' );
+	ok( ! ( await page.getByRole( 'navigation', { name: 'Progress page sections' } ).count() ) && await page.getByRole( 'button', { name: 'Settings' } ).isVisible() && ( await page.getByRole( 'heading', { name: 'Progress overview' } ).count() ) === 1, 'one page: one heading with the settings gear, no tabs' );
 	await page.screenshot( { path: `${ SHOTS }/progress-member.png`, fullPage: true } );
 	await noScroll( page, 'member page' );
 
@@ -97,9 +97,8 @@ try {
 	await page.waitForURL( /path=dynamic-leadership/ );
 	ok( page.url().includes( memberCode ) && await page.getByRole( 'heading', { name: 'Goal: Dynamic Leadership' } ).isVisible(), 'path dropdown switches to Dynamic Leadership (&path=), code kept' );
 
-	// Goals & wishes tab: change goal.
-	await page.getByRole( 'navigation', { name: 'Progress page sections' } ).getByRole( 'link', { name: 'Goals & wishes' } ).click();
-	ok( await page.getByText( 'Hello', { exact: true } ).isVisible(), 'imported speech listed in its path' );
+	// Change goal.
+	ok( await page.locator( '.tmmt-speeches' ).getByText( 'Hello', { exact: true } ).isVisible(), 'imported speech listed in its path' );
 	await page.getByRole( 'button', { name: 'Set a goal' } ).click();
 	await page.locator( '#tmmt-goal-me-type' ).selectOption( 'complete_level' );
 	await page.locator( '#tmmt-goal-me-level' ).selectOption( '2' );
@@ -138,13 +137,12 @@ try {
 	await page.screenshot( { path: `${ SHOTS }/progress-survey.png`, fullPage: true } );
 	await page.getByRole( 'button', { name: 'Save', exact: true } ).click();
 	await page.getByText( 'Saved.' ).waitFor();
-	ok( await page.getByText( 'Every month' ).isVisible(), 'back on Goals & wishes with the answers' );
+	ok( await page.getByText( 'Every month' ).isVisible(), 'back on the overview with the answers' );
 	await page.getByRole( 'link', { name: 'Redo the survey' } ).click();
 	ok( ( await page.locator( '#tmmt-freq' ).inputValue() ) === 'month' && ( await page.locator( '#tmmt-try' ).inputValue() ) === 'evaluator' && ( await page.locator( '#tmmt-rpm' ).inputValue() ) === '2', 'survey pre-filled with the last answers on the second visit' );
 	await page.getByRole( 'link', { name: 'Cancel' } ).click();
 
-	// Meetings tab: own feedback per meeting.
-	await page.getByRole( 'navigation', { name: 'Progress page sections' } ).getByRole( 'link', { name: 'Meetings' } ).click();
+	// Meetings: own feedback per meeting.
 	await page.locator( '.tmmt-meeting summary', { hasText: 'Oct' } ).first().click();
 	ok( await page.getByText( 'Pause more' ).isVisible() && await page.locator( '.tmmt-ratings' ).count() > 0, 'meeting: stars side by side and the evaluator\'s tip' );
 	ok( page.url().includes( memberCode ), 'meeting link keeps the code' );
@@ -155,7 +153,7 @@ try {
 	const mentor = await page.context().newPage();
 	mentor.errors = [];
 	mentor.on( 'pageerror', ( e ) => mentor.errors.push( e.message ) );
-	await mentor.goto( `${ BASE }/progress/${ mentorCode }/?tab=mentees` );
+	await mentor.goto( `${ BASE }/progress/${ mentorCode }/` );
 	await page.reload();
 	ok( await mentor.locator( '.tmmt-mentee' ).isVisible() && page.url().includes( memberCode ) && await page.locator( '.tmmt-meeting' ).first().isVisible(), 'two personal links side by side in one browser' );
 	const card = mentor.locator( '.tmmt-mentee' );
@@ -187,7 +185,7 @@ try {
 	await page.getByLabel( 'My mentor may see the feedback I get for my speeches' ).check();
 	await page.getByRole( 'dialog' ).getByText( 'Saved.' ).waitFor();
 	ok( ! ( await page.getByRole( 'button', { name: 'Save settings' } ).count() ), 'settings save on click, no save button' );
-	await mentor.goto( `${ BASE }/progress/${ mentorCode }/?tab=mentees&mentee=pg-e1&view=meetings` );
+	await mentor.goto( `${ BASE }/progress/${ mentorCode }/?tab=mentees&mentee=pg-e1` );
 	await mentor.locator( '.tmmt-meeting summary', { hasText: 'Oct' } ).first().click();
 	ok( await mentor.getByText( 'Pause more' ).isVisible(), 'with consent the mentor sees the evaluation' );
 

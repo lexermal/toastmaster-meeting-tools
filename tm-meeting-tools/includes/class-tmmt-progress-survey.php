@@ -1,9 +1,9 @@
 <?php
 /**
  * The survey on the progress page (plan section 3), opened with &survey=<path id> (or 1 without a path),
- * only from the "Goals & wishes" tab. Pre-filled with the last answers. Two cards: the goal for the path
+ * from the progress page. Pre-filled with the last answers. Two cards: the goal for the path
  * first, then the rest (roles per month, speech pace, roles to try or avoid). Save or Cancel at the end.
- * Also the read-only summary of the answers for the "Goals & wishes" tab.
+ * Also the read-only summary of the answers for the progress page.
  *
  * @package TM_Meeting_Tools
  */
@@ -74,13 +74,13 @@ class TMMT_Progress_Survey {
 		$out .= TMMT_Progress_Forms::field( 'tmmt-avoid', __( 'One you\'d rather avoid for now? (optional)', 'tm-meeting-tools' ), TMMT_Progress_Forms::select( 'tmmt-avoid', 'role_avoid', $roles, isset( $answers['role_avoid'] ) ? $answers['role_avoid'] : '' ) );
 		$out .= '</fieldset>';
 
-		$cancel = TMMT_Progress_Page::link( array( 'tab' => 'goals', 'path' => $no_path ? '' : $path_id ) );
+		$cancel = TMMT_Progress_Page::link( array( 'path' => $no_path ? '' : $path_id ) );
 		$out   .= '<p class="tmmt-actions tmmt-form-end"><button type="submit" class="tmmt-btn tmmt-btn--primary">' . esc_html__( 'Save', 'tm-meeting-tools' ) . '</button>';
 		return $out . '<a class="tmmt-btn" href="' . esc_url( $cancel ) . '">' . esc_html__( 'Cancel', 'tm-meeting-tools' ) . '</a></p></form>';
 	}
 
 	/**
-	 * The last answers, read-only, for the "Goals & wishes" tab.
+	 * The last answers, read-only, for the progress page.
 	 *
 	 * @param string $tm_id   Member.
 	 * @param string $path_id Path ('' = none).

@@ -1,8 +1,7 @@
 <?php
 /**
- * "My mentees" tab of the progress page: one card per mentee, clearly labelled "Your mentee", with goal
- * status and next step; opening a mentee shows their overview (the mentor may change the goal), their
- * meetings. WP feedback only when the mentee consented.
+ * Mentees on the progress page: one card per mentee, clearly labelled "Your mentee", with goal
+ * status and next step; opening a mentee shows their page (the mentor may change the goal). WP feedback only when the mentee consented.
  *
  * @package TM_Meeting_Tools
  */
@@ -73,23 +72,10 @@ class TMMT_Progress_Mentees {
 			'tab'    => 'mentees',
 			'mentee' => $m['tm_id'],
 		);
-		$view = isset( $_GET['view'] ) && 'meetings' === $_GET['view'] ? 'meetings' : 'overview'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only view selection.
-		$out  = '<p><a class="tmmt-link" href="' . esc_url( TMMT_Progress_Page::link( array( 'tab' => 'mentees', 'path' => '' ) ) ) . '">' . esc_html__( 'All mentees', 'tm-meeting-tools' ) . '</a></p>';
+		$out  = '<p><a class="tmmt-link" href="' . esc_url( TMMT_Progress_Page::link( array( 'path' => '' ) ) ) . '">' . esc_html__( 'Back to my page', 'tm-meeting-tools' ) . '</a></p>';
 		/* translators: %s: mentee name. */
 		$out .= '<div class="tmmt-banner"><span class="tmmt-badge">' . esc_html__( 'Your mentee', 'tm-meeting-tools' ) . '</span> <strong>' . esc_html( $m['name'] ) . '</strong>';
 		$out .= '<p class="tmmt-muted">' . esc_html( $m['consent_feedback'] ? __( 'Shares feedback with you.', 'tm-meeting-tools' ) : __( 'Doesn\'t share feedback with you, so ratings and notes show as "Not shared".', 'tm-meeting-tools' ) ) . '</p></div>';
-		$sub  = array(
-			'overview' => __( 'Overview', 'tm-meeting-tools' ),
-			'meetings' => __( 'Meetings', 'tm-meeting-tools' ),
-		);
-		$out .= '<nav class="tmmt-subtabs" aria-label="' . esc_attr__( 'Mentee sections', 'tm-meeting-tools' ) . '"><ul>';
-		foreach ( $sub as $k => $label ) {
-			$out .= '<li><a href="' . esc_url( TMMT_Progress_Page::link( $args + array( 'view' => 'overview' === $k ? '' : $k, 'path' => '' ) ) ) . '"' . ( $k === $view ? ' aria-current="page"' : '' ) . '>' . esc_html( $label ) . '</a></li>';
-		}
-		$out .= '</ul></nav>';
-		if ( 'meetings' === $view ) {
-			return $out . TMMT_Progress_Meetings::render( $viewer, $m, $q['meeting'], $args + array( 'view' => 'meetings' ) );
-		}
-		return $out . TMMT_Progress_View::overview( $viewer, $m, $q['path'], $args );
+		return $out . TMMT_Progress_View::overview( $viewer, $m, $q['path'], $args, $q['meeting'] );
 	}
 }

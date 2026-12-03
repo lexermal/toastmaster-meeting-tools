@@ -1,6 +1,6 @@
 <?php
 /**
- * Meetings tab of the progress page: the meetings where the member held a role, gave a speech or answered
+ * Meetings section of the progress page: the meetings where the member held a role, gave a speech or answered
  * a Table Topic, newest first. Each one opens in place (accordion) with its results: timing against the window, the evaluator's
  * and the audience's ratings side by side (never combined), the evaluator's tip, audience notes, filler
  * words, the General Evaluator's notes and the tips for that talk. A mentor sees feedback only with the
@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
 class TMMT_Progress_Meetings {
 
 	/**
-	 * The tab: the list, or one meeting.
+	 * Roles coming up and the accordion.
 	 *
 	 * @param array $viewer  Member viewing.
 	 * @param array $member  Member shown.
@@ -28,7 +28,7 @@ class TMMT_Progress_Meetings {
 	public static function render( $viewer, $member, $meeting, $args ) {
 		$shared = $viewer['tm_id'] === $member['tm_id'] || $member['consent_feedback'];
 		$list   = self::meetings( $member['tm_id'] );
-		return self::upcoming( $member ) . self::listing( $member, $list, $shared, $meeting );
+		return self::upcoming( $member ) . self::listing( $member, $list, $shared, $meeting, $viewer['tm_id'] === $member['tm_id'] );
 	}
 
 	/**
@@ -99,9 +99,10 @@ class TMMT_Progress_Meetings {
 	 * @param array[] $list   From meetings().
 	 * @param bool    $shared Feedback may be shown.
 	 * @param int     $open   Meeting that starts open (links from the speech list), 0 = none.
+	 * @param bool    $own    Whether the member looks at their own page.
 	 * @return string
 	 */
-	private static function listing( $member, $list, $shared, $open ) {
+	private static function listing( $member, $list, $shared, $open, $own ) {
 		$body = '';
 		foreach ( $list as $id => $m ) {
 			$date  = TMMT_Recommend_Text::date( $m['date'] ) . ' ' . wp_date( 'Y', strtotime( $m['date'] . ' 12:00' ) );
@@ -111,7 +112,7 @@ class TMMT_Progress_Meetings {
 		if ( '' === $body ) {
 			$body = '<p class="tmmt-muted">' . esc_html__( 'No meetings with a role or a speech yet.', 'tm-meeting-tools' ) . '</p>';
 		}
-		return TMMT_Progress_View::section( 'tmmt-meetings', __( 'Your meetings', 'tm-meeting-tools' ), $body );
+		return TMMT_Progress_View::section( 'tmmt-meetings', $own ? __( 'Your meetings', 'tm-meeting-tools' ) : __( 'Meetings', 'tm-meeting-tools' ), $body );
 	}
 
 	/**

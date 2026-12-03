@@ -334,73 +334,37 @@
 	background: rgba(0, 0, 0, 0.5);
 }
 
-/* Tabs: links, so they work without JavaScript. Two per row on a phone, one row on wider screens. */
-.tmmt-tabs ul,
-.tmmt-subtabs ul {
-	box-sizing: border-box;
-	width: 100%;
-	list-style: none;
-	margin: 0 0 1rem;
-	padding: 0.25rem;
-	display: grid;
-	grid-template-columns: repeat(2, 1fr);
-	gap: 0.25rem;
-	border: 1px solid var(--tmmt-line);
-	border-radius: var(--tmmt-radius);
-	background: var(--tmmt-surface);
-}
-
-.tmmt-subtabs ul {
-	grid-template-columns: repeat(2, 1fr);
-}
-
-.tmmt-tabs a,
-.tmmt-tabs button,
-.tmmt-subtabs a {
-	box-sizing: border-box;
-	width: 100%;
-	margin: 0;
-	border: 0;
-	background: none;
-	font-family: inherit;
-	cursor: pointer;
+/* Heading with the settings gear on the right. */
+.tmmt-title-row {
 	display: flex;
 	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	margin: 0 0 1rem;
+}
+
+.tmmt-progress .tmmt-title {
+	margin: 0;
+	/* front.css slants .tmmt headings; this one stands in for the theme's page title. */
+	font-style: normal;
+}
+
+.tmmt-gear {
+	flex: 0 0 auto;
+	display: inline-flex;
+	align-items: center;
 	justify-content: center;
-	min-height: 44px;
-	padding: 0.3rem 0.4rem;
-	border-radius: 9px;
-	text-align: center;
-	line-height: 1.15;
-	font-size: 0.9rem;
-	font-weight: 600;
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	border: 1px solid var(--tmmt-line);
+	border-radius: 50%;
+	background: var(--tmmt-surface);
 	color: inherit;
-	text-decoration: none;
+	cursor: pointer;
 }
 
-.tmmt-tabs a:hover,
-.tmmt-tabs button:hover,
-.tmmt-subtabs a:hover {
-	background: var(--tmmt-line);
-}
-
-.tmmt-tabs a[aria-current="page"],
-.tmmt-subtabs a[aria-current="page"] {
-	background: var(--tmmt-btn-bg);
-	color: var(--tmmt-btn-fg);
-}
-
-@media (min-width: 720px) {
-	.tmmt-tabs ul {
-		display: flex;
-	}
-
-	.tmmt-tabs li {
-		flex: 1 1 0;
-	}
-}
-
-/* The path dropdown sits on top of the path-specific tabs, framed so it is easy to find. */
+/* The path dropdown is the first thing on the page, framed so it is easy to find. */
 .tmmt-progress .tmmt-path-form {
 	padding: 0.75rem 1rem;
 	border: 2px solid var(--tmmt-fg);

@@ -26,7 +26,7 @@ class TMMT_Progress_Sections {
 	}
 
 	/**
-	 * Current level, projects done, the next project; every level folded below.
+	 * The next project; every level folded below. The bar of the current level is drawn by the charts.
 	 *
 	 * @param array $p Path progress.
 	 * @return string
@@ -36,11 +36,6 @@ class TMMT_Progress_Sections {
 		if ( null === $p['current_level'] ) {
 			$out .= '<p><strong>' . esc_html__( 'All five levels: speeches given.', 'tm-meeting-tools' ) . '</strong></p>';
 		} else {
-			$slots = $p['levels'][ $p['current_level'] ]['slots'];
-			$done  = count( array_filter( array_column( $slots, 'done' ) ) );
-			/* translators: 1: level, 2: projects done, 3: projects in the level. */
-			$out .= '<p><strong>' . esc_html( sprintf( __( 'Level %1$d: %2$d of %3$d projects done', 'tm-meeting-tools' ), $p['current_level'], $done, count( $slots ) ) ) . '</strong></p>';
-			$out .= '<progress class="tmmt-bar" max="' . count( $slots ) . '" value="' . $done . '"></progress>';
 			if ( $p['next'] ) {
 				$kinds = array(
 					TMMT_Pathways::SPEECH_EVALUATE => __( 'a speech, then evaluating someone else', 'tm-meeting-tools' ),
@@ -121,7 +116,7 @@ class TMMT_Progress_Sections {
 		foreach ( $speeches as $sp ) {
 			$project = $sp['project'] . ( $sp['part'] ? ', ' . $sp['part'] : '' );
 			$title   = '' !== $sp['title'] ? $sp['title'] : $project;
-			$link    = '<a class="tmmt-link" href="' . esc_url( TMMT_Progress_Page::link( $args + array( 'meeting' => $sp['meeting_id'] ) ) ) . '">' . esc_html( $title ) . '</a>';
+			$link    = '<a class="tmmt-link" href="' . esc_url( TMMT_Progress_Page::link( $args + array( 'meeting' => $sp['meeting_id'] ) ) . '#tmmt-meeting-' . (int) $sp['meeting_id'] ) . '">' . esc_html( $title ) . '</a>';
 			$out    .= '<li class="tmmt-speech"><p class="tmmt-speech-head"><span class="tmmt-muted">' . esc_html( TMMT_Recommend_Text::date( $sp['date'] ) ) . '</span> <strong>' . $link . '</strong></p>';
 			/* translators: %d: level. */
 			$out .= '<p class="tmmt-muted">' . esc_html( $project . ( $sp['level'] ? ' · ' . sprintf( __( 'Level %d', 'tm-meeting-tools' ), $sp['level'] ) : '' ) ) . '</p></li>';

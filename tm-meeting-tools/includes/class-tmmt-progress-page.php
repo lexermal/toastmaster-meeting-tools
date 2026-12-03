@@ -3,7 +3,7 @@
  * The member progress page, shortcode [tm_progress] (plan section 2): opened with the personal link
  * (…/progress/CODE, older links …/progress/?k=CODE). The code stays in the address and every link and
  * form on the page carries it (no cookie), so two personal links work side by side in one browser.
- * Tabs: ?tab=overview|meetings|goals|mentees; path chosen with &path=<id>. Handles the
+ * One page; ?tab=mentees&mentee=<id> opens a mentee; path chosen with &path=<id>. Handles the
  * page's own forms (goal, survey, settings, forgot link) with a redirect after each post.
  * Reading the page only reads the database; nothing external is called.
  *
@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class TMMT_Progress_Page {
 
-	const TABS = array( 'overview', 'meetings', 'goals', 'mentees' );
+	const TABS = array( 'overview', 'mentees' );
 
 	/** @var array|null|false Member viewing the page; false until resolved. */
 	private static $viewer = false;
@@ -36,6 +36,7 @@ class TMMT_Progress_Page {
 		add_filter( 'redirect_canonical', static fn( $to ) => '' !== TMMT_Personal_Link::request_code() && self::is_page() ? false : $to );
 		add_filter( 'the_title', array( __CLASS__, 'title' ), 10, 2 );
 		add_filter( 'document_title_parts', array( __CLASS__, 'document_title' ) );
+		add_filter( 'render_block_core/post-title', array( __CLASS__, 'hide_theme_title' ), 10, 3 );
 	}
 
 	/**
@@ -49,6 +50,15 @@ class TMMT_Progress_Page {
 	}
 
 	/**
+	 * Whether the survey is open.
+	 *
+	 * @return bool
+	 */
+	private static function is_survey() {
+		return isset( $_GET['survey'] ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	}
+
+	/**
 	 * Heading of the page for a member, '' when the link did not work (the page's own title stays).
 	 *
 	 * @return string
@@ -57,7 +67,7 @@ class TMMT_Progress_Page {
 		if ( null === self::viewer() ) {
 			return '';
 		}
-		return isset( $_GET['survey'] ) ? __( 'My goals and wishes', 'tm-meeting-tools' ) : __( 'Progress overview', 'tm-meeting-tools' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		return self::is_survey() ? __( 'My goals and wishes', 'tm-meeting-tools' ) : __( 'Progress overview', 'tm-meeting-tools' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 	}
 
 	/**
@@ -72,6 +82,20 @@ class TMMT_Progress_Page {
 			return self::heading();
 		}
 		return $title;
+	}
+
+	/**
+	 * Leaves out the theme's page heading on the member's overview, which draws its own heading with the
+	 * settings gear next to it. The survey and the "link doesn't work" page keep the theme's heading.
+	 *
+	 * @param string   $html     Block HTML.
+	 * @param array    $parsed   Parsed block.
+	 * @param WP_Block $block    Block.
+	 * @return string
+	 */
+	public static function hide_theme_title( $html, $parsed, $block ) {
+		$own = isset( $block->context['postId'] ) && get_queried_object_id() === (int) $block->context['postId'];
+		return $own && self::is_page() && null !== self::viewer() && ! self::is_survey() ? '' : $html;
 	}
 
 	/**
@@ -311,7 +335,7 @@ class TMMT_Progress_Page {
 				} else {
 					$result = new WP_Error( 'tmmt_invalid', __( 'Please choose a path.', 'tm-meeting-tools' ) );
 				}
-				$back = add_query_arg( 'tab', 'goals', $back );
+				$back = remove_query_arg( 'tab', $back );
 				break;
 			case 'settings':
 				global $wpdb;

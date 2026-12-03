@@ -459,12 +459,15 @@ $ok( 'active' === $find( $ms )['membership'], 'attending makes an inactive membe
 delete_option( 'tmmt_member_inactive_meetings' );
 delete_option( 'tmmt_member_drifting_meetings' );
 $wpdb->delete( tmmt_table( 'meetings' ), array( 'id' => $old_meeting ) );
+// set-mentors replaces every member's mentor: remember the real ones and put them back afterwards.
+$mentors_before = array_values( array_filter( TMMT_Members::all(), static fn( $m ) => '' !== $m['mentor_tm_id'] || '' !== $m['mentor_name'] ) );
 $run( 'set-mentors', array( 'mentors' => array( array( 'tm_id' => 'smoke-ms', 'mentor_tm_id' => 'smoke-m', 'mentor_name' => 'Smoke M.' ) ) ) );
 $ok( 'Smoke M.' === $find( $ms )['mentor_name'], 'set-mentors saves the mentor' );
 TMMT_Members::update( $ms, $base );
 $ok( 'smoke-m' === $find( $ms )['mentor_tm_id'], 'editing a member keeps the mentor' );
 $run( 'set-mentors', array( 'mentors' => array() ) );
 $ok( '' === $find( $ms )['mentor_name'], 'set-mentors clears unlisted members' );
+TMMT_Members::set_mentors( $mentors_before );
 TMMT_Members::delete( $ms );
 
 $mg = TMMT_Roles::find_by_name( 'Meet and Greet' );
