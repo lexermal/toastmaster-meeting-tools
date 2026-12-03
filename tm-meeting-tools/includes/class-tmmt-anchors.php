@@ -1,6 +1,9 @@
 <?php
 /**
- * Section links that anyone can copy (plan 6.4c), site-wide:
+ * Section links that anyone can copy (plan 6.4c), only on the pages chosen in the plugin settings
+ * ("Pages with copyable section links"; default: the club's Resources and Roles pages, found by slug).
+ * WordPress itself has an "HTML anchor" field per heading but no button to copy the link, so the plugin
+ * keeps this feature, limited to the pages where admins collect links for resources. On those pages:
  * - on save, every heading block and every details block without an anchor gets one from its text
  *   ("Vocal variety" → #vocal-variety), stored in the block's HTML. It is only added when missing, so a
  *   renamed heading keeps its old id and links to it keep working;
@@ -25,6 +28,81 @@ class TMMT_Anchors {
 	public static function init() {
 		add_filter( 'wp_insert_post_data', array( __CLASS__, 'on_save' ), 10, 2 );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'enqueue' ) );
+		add_action( 'admin_post_tmmt_save_anchor_pages', array( __CLASS__, 'handle_save' ) );
+	}
+
+	/** Option: page ids with copyable section links. Not set yet → default_pages(). */
+	const OPTION = 'tmmt_anchor_pages';
+
+	/**
+	 * The club's Resources and Roles pages, when they exist (by slug).
+	 *
+	 * @return int[]
+	 */
+	public static function default_pages() {
+		$ids = array();
+		foreach ( array( 'resources', 'roles' ) as $slug ) {
+			$page = get_page_by_path( $slug );
+			if ( $page && 'publish' === $page->post_status ) {
+				$ids[] = (int) $page->ID;
+			}
+		}
+		return $ids;
+	}
+
+	/**
+	 * Pages with copyable section links.
+	 *
+	 * @return int[]
+	 */
+	public static function pages() {
+		$ids = get_option( self::OPTION, null );
+		return is_array( $ids ) ? array_map( 'intval', $ids ) : self::default_pages();
+	}
+
+	/**
+	 * Whether a post gets anchors. Revisions follow their page.
+	 *
+	 * @param int $post_id Post or revision.
+	 * @return bool
+	 */
+	public static function enabled_for( $post_id ) {
+		$post_id = (int) $post_id;
+		$parent  = $post_id ? wp_is_post_revision( $post_id ) : false;
+		return $post_id && in_array( $parent ? (int) $parent : $post_id, self::pages(), true );
+	}
+
+	/**
+	 * Settings section (on the plugin's Settings page).
+	 */
+	public static function settings_section() {
+		$chosen = self::pages();
+		$pages  = get_pages( array( 'sort_column' => 'post_title' ) );
+		?>
+		<h2><?php esc_html_e( 'Pages with copyable section links', 'tm-meeting-tools' ); ?></h2>
+		<p class="description"><?php esc_html_e( 'On these pages every heading gets a "#" button that copies a link to that section, for example to paste into a resource. WordPress has an "HTML anchor" field per heading, but no button to copy the link.', 'tm-meeting-tools' ); ?></p>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+			<input type="hidden" name="action" value="tmmt_save_anchor_pages">
+			<?php wp_nonce_field( 'tmmt_save_anchor_pages' ); ?>
+			<fieldset class="tmmt-anchor-pages">
+				<legend class="screen-reader-text"><?php esc_html_e( 'Pages with copyable section links', 'tm-meeting-tools' ); ?></legend>
+				<?php foreach ( $pages as $page ) : ?>
+					<label><input type="checkbox" name="anchor_pages[]" value="<?php echo (int) $page->ID; ?>" <?php checked( in_array( (int) $page->ID, $chosen, true ) ); ?>> <?php echo esc_html( get_the_title( $page ) ); ?></label><br>
+				<?php endforeach; ?>
+			</fieldset>
+			<?php submit_button( __( 'Save pages', 'tm-meeting-tools' ) ); ?>
+		</form>
+		<?php
+	}
+
+	/**
+	 * Saves the chosen pages (an empty choice is stored too: then no page has the links).
+	 */
+	public static function handle_save() {
+		TMMT_Admin::guard( 'tmmt_save_anchor_pages' );
+		$ids = isset( $_POST['anchor_pages'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['anchor_pages'] ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked in guard().
+		update_option( self::OPTION, array_values( array_filter( $ids ) ), false );
+		TMMT_Admin::back( admin_url( 'admin.php?page=tmmt-settings' ), __( 'Settings saved.', 'tm-meeting-tools' ) );
 	}
 
 	/**
@@ -35,8 +113,12 @@ class TMMT_Anchors {
 	 * @return array
 	 */
 	public static function on_save( $data, $postarr ) {
-		unset( $postarr );
-		if ( empty( $data['post_content'] ) || ! in_array( $data['post_type'], array( 'post', 'page', 'revision' ), true ) ) {
+		$id = ! empty( $postarr['ID'] ) ? (int) $postarr['ID'] : 0;
+		if ( 'revision' === $data['post_type'] && ! empty( $data['post_parent'] ) ) {
+			$id = (int) $data['post_parent'];
+		}
+		// A brand-new post has no id yet, so it can't be a chosen page: anchors come with its next save.
+		if ( empty( $data['post_content'] ) || ! in_array( $data['post_type'], array( 'post', 'page', 'revision' ), true ) || ! self::enabled_for( $id ) ) {
 			return $data;
 		}
 		$content = wp_unslash( $data['post_content'] );
@@ -107,10 +189,10 @@ class TMMT_Anchors {
 	}
 
 	/**
-	 * The copy button and hash handling on posts and pages.
+	 * The copy button and hash handling on the chosen pages.
 	 */
 	public static function enqueue() {
-		if ( ! is_singular() ) {
+		if ( ! is_singular() || ! self::enabled_for( get_queried_object_id() ) ) {
 			return;
 		}
 		$v = static fn( $f ) => TMMT_VERSION . '.' . (int) filemtime( TMMT_DIR . $f );

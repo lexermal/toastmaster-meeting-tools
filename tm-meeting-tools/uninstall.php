@@ -16,7 +16,7 @@ if ( ! class_exists( 'TMMT_Email_Log' ) ) {
 	require_once __DIR__ . '/includes/class-tmmt-email-log.php';
 }
 TMMT_Email_Log::delete_all();
-foreach ( array( 'tmmt_db_version', 'tmmt_tools_password_hash', 'tmmt_color_scheme', 'tmmt_member_inactive_days', 'tmmt_member_inactive_meetings', 'tmmt_member_drifting_meetings', 'tmmt_feedback_keep_days', 'tmmt_opds_versions', 'tmmt_email_toggles', 'tmmt_goal_interval_months', 'tmmt_feedback_keep_days_consent', 'tmmt_sync_upcoming_meetings', 'tmmt_backfill_months', 'tmmt_email_log_dir', 'tmmt_email_subject_prefix', 'tmmt_goal_events', 'tmmt_take_codes', 'tmmt_recap_meetings_done', 'tmmt_recaps_since', 'tmmt_topic_labels', 'tmmt_progress_page_id', 'tmmt_forgot_count', 'tmmt_goal_mail_day', 'tmmt_summary_day', 'tmmt_speech_claims', 'tmmt_auto_reset_done' ) as $tmmt_option ) {
+foreach ( array( 'tmmt_db_version', 'tmmt_tools_password_hash', 'tmmt_color_scheme', 'tmmt_member_inactive_days', 'tmmt_member_inactive_meetings', 'tmmt_member_drifting_meetings', 'tmmt_feedback_keep_days', 'tmmt_opds_versions', 'tmmt_email_toggles', 'tmmt_goal_interval_months', 'tmmt_feedback_keep_days_consent', 'tmmt_sync_upcoming_meetings', 'tmmt_backfill_months', 'tmmt_email_log_dir', 'tmmt_email_subject_prefix', 'tmmt_goal_events', 'tmmt_take_codes', 'tmmt_recap_meetings_done', 'tmmt_recaps_since', 'tmmt_topic_labels', 'tmmt_progress_page_id', 'tmmt_forgot_count', 'tmmt_goal_mail_day', 'tmmt_summary_day', 'tmmt_speech_claims', 'tmmt_auto_reset_done', 'tmmt_anchor_pages', 'tmmt_progress_rewrite' ) as $tmmt_option ) {
 	delete_option( $tmmt_option );
 }
 // Rate limit transients expire by themselves; remove any left over.

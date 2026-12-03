@@ -1,7 +1,7 @@
 <?php
 /**
- * Smoke test for section anchors (plan 6.4c): ids added to heading and details blocks on save, kept when
- * a heading is renamed, existing ids untouched. Run with:
+ * Smoke test for section anchors (plan 6.4c): only on pages chosen in the settings; there ids are added to
+ * heading and details blocks on save, kept when a heading is renamed, existing ids untouched. Run with:
  *   docker compose run --rm -T -v $PWD/tests:/tests:ro cli wp eval-file /tests/anchors-smoke.php
  * Creates a draft page "Anchors smoke" and deletes it again.
  */
@@ -41,7 +41,14 @@ $content = '<!-- wp:heading -->
 <h2 class="wp-block-heading">Fear &amp; confidence – Ärger</h2>
 <!-- /wp:heading -->';
 
-$id   = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'draft', 'post_title' => 'Anchors smoke', 'post_content' => $content ) );
+$before = get_option( TMMT_Anchors::OPTION, null );
+$id     = wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'draft', 'post_title' => 'Anchors smoke', 'post_content' => $content ) );
+update_option( TMMT_Anchors::OPTION, array() );
+wp_update_post( array( 'ID' => $id, 'post_content' => $content ) );
+$ok( false === strpos( get_post_field( 'post_content', $id ), 'id="vocal-variety"' ) && ! TMMT_Anchors::enabled_for( $id ), 'page not chosen in the settings: no anchors added' );
+update_option( TMMT_Anchors::OPTION, array( $id ) );
+$ok( TMMT_Anchors::enabled_for( $id ), 'chosen page has section links' );
+wp_update_post( array( 'ID' => $id, 'post_content' => $content ) );
 $saved = get_post_field( 'post_content', $id );
 $ok( false !== strpos( $saved, '<h2 class="wp-block-heading" id="vocal-variety">' ) || false !== strpos( $saved, '<h2 id="vocal-variety" class="wp-block-heading">' ), 'heading gets an id from its text' );
 $ok( false !== strpos( $saved, '<details id="eye-contact" class="wp-block-details">' ), 'details block gets an id from its summary' );
@@ -62,4 +69,11 @@ $plain = '<p>No blocks here</p><h2>Classic heading</h2>';
 $ok( TMMT_Anchors::add_ids( $plain ) === $plain, 'classic content without blocks is left alone' );
 
 wp_delete_post( $id, true );
+// Default without a saved choice: the Resources and Roles pages by slug, if they exist.
+delete_option( TMMT_Anchors::OPTION );
+$expect = array_values( array_filter( array_map( static fn( $s ) => ( $p = get_page_by_path( $s ) ) && 'publish' === $p->post_status ? (int) $p->ID : 0, array( 'resources', 'roles' ) ) ) );
+$ok( TMMT_Anchors::pages() === $expect, 'default pages: Resources and Roles by slug (' . implode( ',', $expect ) . ')' );
+if ( null !== $before ) {
+	update_option( TMMT_Anchors::OPTION, $before );
+}
 echo $fails ? "\n$fails FAILED\n" : "\nALL PASSED\n";

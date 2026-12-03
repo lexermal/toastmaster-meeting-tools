@@ -161,6 +161,8 @@ class TMMT_Admin {
 
 			<?php TMMT_Admin_Email::settings_section(); ?>
 
+			<?php TMMT_Anchors::settings_section(); ?>
+
 			<h2><?php esc_html_e( 'Agenda points', 'tm-meeting-tools' ); ?></h2>
 			<p class="description"><?php esc_html_e( 'Untick "Timed" for agenda points the timekeeper does not time (they then do not show in the timer). Drag the handle on the left to change the order, then save.', 'tm-meeting-tools' ); ?></p>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
