@@ -16,8 +16,11 @@ defined( 'ABSPATH' ) || exit;
  */
 class TMMT_Ratings {
 
-	/** Shown first on the audience form (phones); the rest sit under "More". */
-	const FIRST = array( 'clarity', 'vocal_variety', 'eye_contact', 'comfort_level' );
+	/** The audience form's first group ("Rate impression"). */
+	const FIRST = array( 'clarity', 'vocal_variety', 'gestures', 'comfort_level' );
+
+	/** The audience form's second group ("Engagement"). */
+	const ENGAGEMENT = array( 'eye_contact', 'audience_awareness', 'interest', 'well_supported' );
 
 	/** Fewer ratings than this never show, so one person's rating can't be read off the result. */
 	const MIN_AUDIENCE = 3;
@@ -39,6 +42,26 @@ class TMMT_Ratings {
 			'comfort_level'      => __( 'Comfort Level', 'tm-meeting-tools' ),
 			'interest'           => __( 'Interest', 'tm-meeting-tools' ),
 			'well_supported'     => __( 'Well Supported', 'tm-meeting-tools' ),
+		);
+	}
+
+	/**
+	 * Plainer names for the audience form, which newcomers fill in. Only what that form shows: reports,
+	 * e-mails and the Speech Evaluator keep the official names of criteria().
+	 *
+	 * @return array<string,string> key => title.
+	 */
+	public static function audience_labels() {
+		return array_merge(
+			self::criteria(),
+			array(
+				'clarity'            => __( 'Easy to follow', 'tm-meeting-tools' ),
+				'comfort_level'      => __( 'Confident appearance', 'tm-meeting-tools' ),
+				'gestures'           => __( 'Supporting gestures', 'tm-meeting-tools' ),
+				'audience_awareness' => __( 'Connects with audience', 'tm-meeting-tools' ),
+				'interest'           => __( 'Interesting topic', 'tm-meeting-tools' ),
+				'well_supported'     => __( 'Strong examples', 'tm-meeting-tools' ),
+			)
 		);
 	}
 

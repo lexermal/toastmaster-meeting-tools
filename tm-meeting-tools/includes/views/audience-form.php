@@ -58,8 +58,8 @@ $tmmt_fid = 'tmmt-af-' . (int) $meeting['id'] . '-' . wp_rand( 100, 999 );
 		<textarea class="tmmt-input" id="<?php echo esc_attr( $tmmt_fid ); ?>-potential" name="potential" rows="4" maxlength="5000"></textarea>
 
 		<?php
-		// Optional stars on the evaluation form's criteria. Four show at once (phones), the rest under "More".
-		$tmmt_criteria = TMMT_Ratings::criteria();
+		// Optional stars on the evaluation form's criteria, in two groups.
+		$tmmt_criteria = TMMT_Ratings::audience_labels();
 		$tmmt_star_row = static function ( $key, $label ) use ( $tmmt_fid ) {
 			$legend = $tmmt_fid . '-r-' . $key;
 			echo '<fieldset class="tmmt-rate-row" role="radiogroup" aria-labelledby="' . esc_attr( $legend ) . '"><legend id="' . esc_attr( $legend ) . '">' . esc_html( $label ) . '</legend><span class="tmmt-rate-stars">';
@@ -74,20 +74,18 @@ $tmmt_fid = 'tmmt-af-' . (int) $meeting['id'] . '-' . wp_rand( 100, 999 );
 		};
 		?>
 		<div class="tmmt-rate">
-			<p class="tmmt-label"><?php esc_html_e( 'Rate the speech (optional)', 'tm-meeting-tools' ); ?></p>
 			<?php
-			foreach ( TMMT_Ratings::FIRST as $tmmt_key ) {
-				$tmmt_star_row( $tmmt_key, $tmmt_criteria[ $tmmt_key ] );
+			$tmmt_groups = array(
+				__( 'Rate impression (optional)', 'tm-meeting-tools' ) => TMMT_Ratings::FIRST,
+				__( 'Engagement', 'tm-meeting-tools' )                 => TMMT_Ratings::ENGAGEMENT,
+			);
+			foreach ( $tmmt_groups as $tmmt_heading => $tmmt_keys ) {
+				echo '<p class="tmmt-label">' . esc_html( $tmmt_heading ) . '</p>';
+				foreach ( $tmmt_keys as $tmmt_key ) {
+					$tmmt_star_row( $tmmt_key, $tmmt_criteria[ $tmmt_key ] );
+				}
 			}
 			?>
-			<details class="tmmt-rate-more">
-				<summary><?php esc_html_e( 'More', 'tm-meeting-tools' ); ?></summary>
-				<?php
-				foreach ( array_diff_key( $tmmt_criteria, array_flip( TMMT_Ratings::FIRST ) ) as $tmmt_key => $tmmt_label ) {
-					$tmmt_star_row( $tmmt_key, $tmmt_label );
-				}
-				?>
-			</details>
 		</div>
 
 		<p class="tmmt-msg" role="status" aria-live="polite"></p>

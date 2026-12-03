@@ -43,18 +43,17 @@ try {
 		// Tap the star itself (the label), like a person would.
 		const star = ( group, n ) => page.getByRole( 'radiogroup', { name: group } ).locator( `label[title="${ n } of 5 stars"]` ).click();
 
-		// Audience: four rows shown, four more under "More"; tapping the same star again clears the row.
+		// Audience: all eight rows in two groups, plainer names; tapping the same star again clears the row.
 		await page.goto( `${ BASE }/feedback/?tm_meeting=${ meetingId }` );
 		await page.locator( '.tmmt-fb-speech' ).first().click();
 		ok( ( await page.locator( '.tmmt-fb-head' ).innerText() ) === 'Feedback for Rita Rating', `${ scheme }: form names the chosen speaker` );
 		const visibleRows = await page.locator( '.tmmt-rate-row:visible' ).count();
-		ok( visibleRows === 4, `${ scheme }: 4 star rows shown first (${ visibleRows })` );
-		await star( 'Clarity', 4 );
+		ok( visibleRows === 8 && await page.getByText( 'Engagement' ).isVisible(), `${ scheme }: 8 star rows in two groups (${ visibleRows })` );
+		await star( 'Easy to follow', 4 );
 		await star( 'Eye Contact', 2 );
 		await star( 'Eye Contact', 2 );
 		ok( ! ( await page.getByRole( 'radiogroup', { name: 'Eye Contact' } ).locator( 'input:checked' ).count() ), `${ scheme }: second tap clears a row` );
-		await page.locator( '.tmmt-rate-more summary' ).click();
-		await star( 'Gestures', 5 );
+		await star( 'Supporting gestures', 5 );
 		await page.screenshot( { path: `${ SHOTS }/ratings-${ scheme }-audience.png`, fullPage: true } );
 		const width = await page.evaluate( () => document.documentElement.scrollWidth );
 		ok( width <= 390, `${ scheme }: no horizontal scroll (${ width })` );

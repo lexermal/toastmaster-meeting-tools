@@ -1480,13 +1480,6 @@ html.tmmt-noscroll body {
 	opacity: 1;
 }
 
-.tmmt-rate-more summary {
-	cursor: pointer;
-	font-weight: 600;
-	/* Tall enough to tap; display stays list-item so the open/closed marker shows. */
-	padding: 0.7rem 0;
-}
-
 /* Audience form: a list of the speeches first, then the form for the chosen one. */
 .tmmt-fb-pick,
 .tmmt-fb-fields {

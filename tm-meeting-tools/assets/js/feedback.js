@@ -146,10 +146,6 @@
 			form.querySelector( '[name=potential]' ).value = '';
 			form.querySelectorAll( '.tmmt-rate-input:checked' ).forEach( ( input ) => ( input.checked = false ) );
 			Object.keys( last ).forEach( ( k ) => delete last[ k ] );
-			const more = form.querySelector( '.tmmt-rate-more' );
-			if ( more ) {
-				more.open = false;
-			}
 			T.say( msg, '' );
 			choose( '' );
 			// Back to where the person came from: the agenda inside the meeting page, else the list.
