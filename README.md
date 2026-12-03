@@ -57,10 +57,10 @@ The tools are mobile first and follow the site theme, including dark style varia
   - the General Evaluator's notes.
 
   Each group of columns can be switched on and off. Below the table, audience feedback is merged into one card per speaker.
-- **Members**: name and Toastmasters ID (the tmclub.eu user ID). The agenda editor's Person field is a dropdown of members. The club manager syncs members from tmclub.eu (easy-Speak) every time it sees them in a meeting; the list shows when each member was last synced.
+- **Members**: name, Toastmasters ID (the tmclub.eu user ID), membership (active, drifting, inactive, paused until a date, departed) and mentor (read from easy-Speak, not editable here). The agenda editor's Person field is a dropdown of members. The club manager syncs members from tmclub.eu (easy-Speak) every time it sees them in a meeting; the list shows when each member was last synced.
 - **Settings**:
   - Change the shared password for the meeting tools.
-  - How many days members (not seen in a meeting) and feedback are kept before they are deleted.
+  - How many missed meetings make a member drifting or inactive, and how many days members (not seen in a meeting) and feedback are kept before they are deleted.
   - Edit the agenda points: name, category, default green / yellow / red times, whether the timekeeper times them, and their order (drag to change it).
 
 ### Housekeeping
@@ -68,7 +68,8 @@ The tools are mobile first and follow the site theme, including dark style varia
 - **Meet and Greet** takes 15 minutes and is the first point on the agenda: the meeting start (from tmclub.eu) is when Meet and Greet begins.
 - A meeting is marked **Completed** automatically 30 minutes after its planned end (start time plus all agenda times).
 - **Audience and evaluator feedback is deleted 7 days after it was given** (days set in *Settings*): it is for the speaker to read after the meeting, not to keep. The feedback card shows the date.
-- **Members not seen in a meeting for 60 days are deleted** (days set in *Settings*, checked once a day). Adding a member by hand counts as seeing them.
+- **Members not seen in a meeting for 270 days (9 months) are deleted** (days set in *Settings*, checked once a day). Adding a member by hand counts as seeing them. Paused members are kept.
+- **Membership**: new members are active, or inactive / departed when easy-Speak says so on the first sync. Later syncs do not overwrite it. An active member who misses 3 completed meetings becomes drifting, and after 8 inactive (both set in *Settings*); attending makes them active again. A paused member becomes active on the chosen date. Departed only changes by hand.
 
 ## Install
 
@@ -183,6 +184,12 @@ Data in the database: the option `tmmt_opds_versions` (report versions) and the 
 
 To remove the feature: delete the new files, undo the changes above, then delete the option with `wp option delete tmmt_opds_versions`. On readers, delete the two patches from `koreader/patches/`.
 
+## Known limitations
+
+- **Only active members are covered by the member progress and mentoring features.** Two groups have no process yet:
+  - **Guests:** nothing follows up after a visit (thank-you, invitation to answer a Table Topic, membership offer after the second or third visit, personal chat with an officer).
+  - **Drifting, dormant and leaving members:** nothing notices when a member stops coming, keeps declining roles or lets the membership run out, and there is no check-in, "we miss you" message or offboarding. Officers handle these cases by hand.
+
 ## How it works
 
 - **Role holders are not WordPress users.** One shared password sets a cookie for 14 days. Changing the password signs out every phone. Wrong attempts are rate limited.
@@ -210,7 +217,8 @@ Permission: *public* means anyone; *tools* means the tools cookie or an admin; *
 | `submit-feedback` | public with the form nonce (audience); tools (evaluation) | Typed feedback. |
 | `list-feedback`, `delete-feedback`, `get-results` | admin | All feedback and results for a meeting and/or person. |
 | `list-members` | admin | Members with Toastmasters ID (tmclub.eu user ID) and when they were last synced. |
-| `sync-members` | admin | Add or update members from tmclub.eu (`{"members": [{"tm_id", "name"}]}`) and mark them as synced now. Matches by Toastmasters ID, then by name among members without one. |
+| `set-mentors` | admin | Replace all mentors with those from tmclub.eu (`{"mentors": [{"tm_id", "mentor_tm_id", "mentor_name"}]}`). |
+| `sync-members` | admin | Add or update members from tmclub.eu (`{"members": [{"tm_id", "name", "membership"?, "attended_on"?}]}`) and mark them as synced now. Matches by Toastmasters ID, then by name among members without one. |
 
 Example with WP-CLI:
 

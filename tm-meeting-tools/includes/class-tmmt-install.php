@@ -39,6 +39,9 @@ class TMMT_Install {
 				self::stamp_existing_members();
 				self::time_meet_and_greet();
 			}
+			if ( $from && (int) $from < 9 ) {
+				self::upgrade_memberships();
+			}
 		}
 	}
 
@@ -91,6 +94,21 @@ class TMMT_Install {
 	}
 
 	/**
+	 * Version 9 added membership. Missed meetings are counted from today for existing members. The
+	 * delete period went from 60 to 270 days; a saved 60 is the old default (saving the settings form
+	 * stored it), so it is dropped. Any other saved value was chosen on purpose and stays.
+	 */
+	private static function upgrade_memberships() {
+		global $wpdb;
+		$table = tmmt_table( 'members' );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name only.
+		$wpdb->query( $wpdb->prepare( "UPDATE $table SET last_attended_on = %s WHERE last_attended_on IS NULL", current_time( 'Y-m-d' ) ) );
+		if ( 60 === (int) get_option( 'tmmt_member_inactive_days' ) ) {
+			delete_option( 'tmmt_member_inactive_days' );
+		}
+	}
+
+	/**
 	 * Creates or updates all tables.
 	 */
 	/**
@@ -129,6 +147,11 @@ class TMMT_Install {
 			name varchar(190) NOT NULL,
 			tm_id varchar(30) NOT NULL DEFAULT '',
 			last_synced_at datetime NULL DEFAULT NULL,
+			membership varchar(20) NOT NULL DEFAULT 'active',
+			paused_until date NULL DEFAULT NULL,
+			last_attended_on date NULL DEFAULT NULL,
+			mentor_tm_id varchar(30) NOT NULL DEFAULT '',
+			mentor_name varchar(190) NOT NULL DEFAULT '',
 			PRIMARY KEY  (id),
 			KEY tm_id (tm_id)
 		) $c;";

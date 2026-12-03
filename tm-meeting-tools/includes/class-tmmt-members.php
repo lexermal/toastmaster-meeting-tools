@@ -4,6 +4,9 @@
  * The club manager syncs them from tmclub.eu (easy-Speak); tm_id is the tmclub.eu user ID. Members
  * it has not seen for the configured number of days (Settings) are removed.
  *
+ * Membership: active, drifting (missed a few meetings), inactive (missed many), paused (until a date) or departed. A sync
+ * sets it only when it creates the member; later it changes here, in wp-admin or by attending.
+ *
  * @package TM_Meeting_Tools
  */
 
@@ -14,10 +17,12 @@ defined( 'ABSPATH' ) || exit;
  */
 class TMMT_Members {
 
+	const MEMBERSHIPS = array( 'active', 'drifting', 'inactive', 'paused', 'departed' );
+
 	/**
 	 * All members, by name.
 	 *
-	 * @return array[] id, name, tm_id, last_synced_at (site time or null).
+	 * @return array[] id, name, tm_id, last_synced_at (site time or null), membership, paused_until, last_attended_on, mentor_tm_id, mentor_name.
 	 */
 	public static function all() {
 		global $wpdb;
@@ -26,19 +31,24 @@ class TMMT_Members {
 		$rows = $wpdb->get_results( "SELECT * FROM $table ORDER BY name ASC, id ASC", ARRAY_A );
 		return array_map(
 			static fn( $r ) => array(
-				'id'             => (int) $r['id'],
-				'name'           => (string) $r['name'],
-				'tm_id'          => (string) $r['tm_id'],
-				'last_synced_at' => null === $r['last_synced_at'] ? null : (string) $r['last_synced_at'],
+				'id'               => (int) $r['id'],
+				'name'             => (string) $r['name'],
+				'tm_id'            => (string) $r['tm_id'],
+				'last_synced_at'   => null === $r['last_synced_at'] ? null : (string) $r['last_synced_at'],
+				'membership'       => (string) $r['membership'],
+				'paused_until'     => null === $r['paused_until'] ? null : (string) $r['paused_until'],
+				'last_attended_on' => null === $r['last_attended_on'] ? null : (string) $r['last_attended_on'],
+				'mentor_tm_id'     => (string) $r['mentor_tm_id'],
+				'mentor_name'      => (string) $r['mentor_name'],
 			),
 			(array) $rows
 		);
 	}
 
 	/**
-	 * Cleaned fields, or an error when the name is missing.
+	 * Cleaned fields, or an error. Membership is only included when given.
 	 *
-	 * @param array $data name, tm_id.
+	 * @param array $data name, tm_id, optional membership, paused_until (Y-m-d).
 	 * @return array|WP_Error
 	 */
 	private static function prepare( $data ) {
@@ -49,13 +59,42 @@ class TMMT_Members {
 		if ( '' === $row['name'] ) {
 			return new WP_Error( 'tmmt_invalid', __( 'A member needs a name.', 'tm-meeting-tools' ), array( 'status' => 400 ) );
 		}
+		if ( isset( $data['membership'] ) ) {
+			if ( ! in_array( $data['membership'], self::MEMBERSHIPS, true ) ) {
+				return new WP_Error( 'tmmt_invalid', __( 'Unknown membership.', 'tm-meeting-tools' ), array( 'status' => 400 ) );
+			}
+			$row['membership']   = $data['membership'];
+			$row['paused_until'] = null;
+			if ( 'paused' === $row['membership'] ) {
+				$until = isset( $data['paused_until'] ) ? (string) $data['paused_until'] : '';
+				$date  = DateTime::createFromFormat( '!Y-m-d', $until );
+				if ( ! $date || $date->format( 'Y-m-d' ) !== $until ) {
+					/* translators: %s: member name. */
+					return new WP_Error( 'tmmt_invalid', sprintf( __( '%s: a paused membership needs a date.', 'tm-meeting-tools' ), $row['name'] ), array( 'status' => 400 ) );
+				}
+				$row['paused_until'] = $until;
+			}
+		}
 		return $row;
+	}
+
+	/**
+	 * Fields that give a member a fresh start: without them someone set back to active would at once
+	 * be marked inactive again (old attendance) or deleted (old sync date).
+	 *
+	 * @return array
+	 */
+	private static function fresh_start() {
+		return array(
+			'last_attended_on' => current_time( 'Y-m-d' ),
+			'last_synced_at'   => current_time( 'mysql' ),
+		);
 	}
 
 	/**
 	 * Adds a member.
 	 *
-	 * @param array $data name, tm_id.
+	 * @param array $data See prepare().
 	 * @return int|WP_Error New ID.
 	 */
 	public static function create( $data ) {
@@ -64,17 +103,17 @@ class TMMT_Members {
 		if ( is_wp_error( $row ) ) {
 			return $row;
 		}
-		// Manually added members get the same 2 month grace period as synced ones.
-		$row['last_synced_at'] = current_time( 'mysql' );
+		// Manually added members get the same grace periods as synced ones.
+		$row += self::fresh_start();
 		$wpdb->insert( tmmt_table( 'members' ), $row );
 		return (int) $wpdb->insert_id;
 	}
 
 	/**
-	 * Changes a member (name and Toastmasters ID only; the sync fields stay as they are).
+	 * Changes a member. The sync fields stay as they are, unless the member is set back to active.
 	 *
 	 * @param int   $id   Member.
-	 * @param array $data name, tm_id.
+	 * @param array $data See prepare().
 	 * @return true|WP_Error
 	 */
 	public static function update( $id, $data ) {
@@ -82,6 +121,12 @@ class TMMT_Members {
 		$row = self::prepare( $data );
 		if ( is_wp_error( $row ) ) {
 			return $row;
+		}
+		$table = tmmt_table( 'members' );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name only.
+		$old = $wpdb->get_var( $wpdb->prepare( "SELECT membership FROM $table WHERE id = %d", $id ) );
+		if ( isset( $row['membership'] ) && 'active' === $row['membership'] && 'active' !== $old ) {
+			$row += self::fresh_start();
 		}
 		$wpdb->update( tmmt_table( 'members' ), $row, array( 'id' => (int) $id ) );
 		return true;
@@ -100,11 +145,40 @@ class TMMT_Members {
 	}
 
 	/**
+	 * Replaces all mentors with what easy-Speak has: members not listed have none. This is the only
+	 * way a mentor changes. It does not count as seeing anyone.
+	 *
+	 * @param array[] $mentors List of { tm_id, mentor_tm_id, mentor_name }.
+	 * @return int Members that now have a mentor.
+	 */
+	public static function set_mentors( $mentors ) {
+		global $wpdb;
+		$table = tmmt_table( 'members' );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name only.
+		$wpdb->query( "UPDATE $table SET mentor_tm_id = '', mentor_name = ''" );
+		$updated = 0;
+		foreach ( (array) $mentors as $m ) {
+			$uid = tmmt_clean_line( $m['tm_id'] );
+			if ( '' === $uid ) {
+				continue;
+			}
+			$row      = array(
+				'mentor_tm_id' => substr( tmmt_clean_line( $m['mentor_tm_id'] ), 0, 30 ),
+				'mentor_name'  => tmmt_clean_line( $m['mentor_name'] ),
+			);
+			$updated += (int) $wpdb->update( $table, $row, array( 'tm_id' => $uid ) );
+		}
+		return $updated;
+	}
+
+	/**
 	 * Upserts members seen by the club manager in a meeting and stamps them as synced now.
 	 * A member is matched by tm_id (the tmclub.eu user ID), else by name (case-insensitive) among
 	 * members without a tm_id yet (which links them), else added.
 	 *
-	 * @param array[] $people List of { tm_id, name }. Entries missing either are skipped.
+	 * @param array[] $people List of { tm_id, name, membership?, attended_on? }. Entries missing tm_id
+	 *                        or name are skipped. membership only counts for new members; attended_on
+	 *                        (Y-m-d) brings a drifting or inactive member back to active.
 	 * @return array created, updated, members (all()).
 	 */
 	public static function sync( $people ) {
@@ -127,16 +201,26 @@ class TMMT_Members {
 				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name only.
 				$id = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $table WHERE tm_id = '' AND LOWER(name) = LOWER(%s) ORDER BY id LIMIT 1", $name ) );
 			}
-			$row = array(
+			$row      = array(
 				'name'           => $name,
 				'tm_id'          => $uid,
 				'last_synced_at' => $now,
 			);
+			$attended = isset( $person['attended_on'] ) ? (string) $person['attended_on'] : '';
 			if ( $id ) {
-				$wpdb->update( $table, $row, array( 'id' => (int) $id ), array( '%s', '%s', '%s' ), array( '%d' ) );
+				$wpdb->update( $table, $row, array( 'id' => (int) $id ) );
+				if ( '' !== $attended ) {
+					// Only a newer attendance counts, so an old meeting never reactivates anyone.
+					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name only.
+					$wpdb->query( $wpdb->prepare( "UPDATE $table SET membership = IF(membership IN ('drifting', 'inactive'), 'active', membership), last_attended_on = %s WHERE id = %d AND (last_attended_on IS NULL OR last_attended_on < %s)", $attended, $id, $attended ) );
+				}
 				++$updated;
 			} else {
-				$wpdb->insert( $table, $row, array( '%s', '%s', '%s' ) );
+				$membership = isset( $person['membership'] ) ? $person['membership'] : '';
+				// A pause needs a date, which easy-Speak does not have.
+				$row['membership']       = in_array( $membership, array( 'inactive', 'departed' ), true ) ? $membership : 'active';
+				$row['last_attended_on'] = '' !== $attended ? $attended : current_time( 'Y-m-d' );
+				$wpdb->insert( $table, $row );
 				++$created;
 			}
 		}
@@ -148,8 +232,37 @@ class TMMT_Members {
 	}
 
 	/**
-	 * Deletes members not synced for the number of days set in Settings (default 60).
-	 * Members with no last_synced_at are kept. Runs on init at most once a day, because WP-Cron
+	 * Ends pauses whose date has come, and marks members drifting (default 3) or inactive (default 8)
+	 * once they missed that many completed meetings (Settings). Runs on init, before
+	 * prune_inactive(), at most every 5 minutes.
+	 */
+	public static function refresh_memberships() {
+		global $wpdb;
+		if ( get_transient( 'tmmt_memberships' ) ) {
+			return;
+		}
+		set_transient( 'tmmt_memberships', 1, 5 * MINUTE_IN_SECONDS );
+		$table    = tmmt_table( 'members' );
+		$meetings = tmmt_table( 'meetings' );
+		$fresh    = self::fresh_start();
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name only.
+		$wpdb->query( $wpdb->prepare( "UPDATE $table SET membership = 'active', paused_until = NULL, last_attended_on = %s, last_synced_at = %s WHERE membership = 'paused' AND paused_until <= %s", $fresh['last_attended_on'], $fresh['last_synced_at'], $fresh['last_attended_on'] ) );
+		// A meeting can be marked completed ahead of its date by hand; it was not missed yet.
+		$missed = "(SELECT COUNT(*) FROM $meetings t WHERE t.status = 'completed' AND t.meeting_date > m.last_attended_on AND t.meeting_date <= %s)";
+		// Inactive first: someone past both limits must not end up as drifting.
+		$steps = array(
+			array( 'inactive', "'active', 'drifting'", tmmt_member_inactive_meetings() ),
+			array( 'drifting', "'active'", tmmt_member_drifting_meetings() ),
+		);
+		foreach ( $steps as list( $to, $from, $limit ) ) {
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names and fixed values only.
+			$wpdb->query( $wpdb->prepare( "UPDATE $table m SET membership = '$to' WHERE m.membership IN ($from) AND m.last_attended_on IS NOT NULL AND $missed >= %d", $fresh['last_attended_on'], $limit ) );
+		}
+	}
+
+	/**
+	 * Deletes members not synced for the number of days set in Settings (default 270).
+	 * Members with no last_synced_at and paused members are kept. Runs on init at most once a day, because WP-Cron
 	 * is unreliable on the live host.
 	 */
 	public static function prune_inactive() {
@@ -163,6 +276,6 @@ class TMMT_Members {
 		// last_synced_at is stored in site time (current_time( 'mysql' )), so compare in site time too.
 		$cutoff = wp_date( 'Y-m-d H:i:s', time() - $after );
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name only.
-		$wpdb->query( $wpdb->prepare( "DELETE FROM $table WHERE last_synced_at IS NOT NULL AND last_synced_at < %s", $cutoff ) );
+		$wpdb->query( $wpdb->prepare( "DELETE FROM $table WHERE membership <> 'paused' AND last_synced_at IS NOT NULL AND last_synced_at < %s", $cutoff ) );
 	}
 }

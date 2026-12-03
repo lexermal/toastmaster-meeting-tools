@@ -419,7 +419,7 @@ class TMMT_Abilities {
 		self::add(
 			'list-members',
 			__( 'List members', 'tm-meeting-tools' ),
-			__( 'Lists the club members by name, with their Toastmasters ID, tmclub.eu user ID and when they were last synced.', 'tm-meeting-tools' ),
+			__( 'Lists the club members by name, with their tmclub.eu user ID, membership, mentor and when they were last synced.', 'tm-meeting-tools' ),
 			$s::input( array() ),
 			$s::obj( array( 'members' => $s::arr( $s::member() ) ) ),
 			static function () {
@@ -427,6 +427,34 @@ class TMMT_Abilities {
 			},
 			$admin,
 			'read'
+		);
+
+		self::add(
+			'set-mentors',
+			__( 'Set mentors', 'tm-meeting-tools' ),
+			__( 'Replaces all mentors with the ones on tmclub.eu: members not listed have none.', 'tm-meeting-tools' ),
+			$s::input(
+				array(
+					'mentors' => $s::arr(
+						array(
+							'type'                 => 'object',
+							'additionalProperties' => false,
+							'properties'           => array(
+								'tm_id'        => $s::str( 'Member\'s tmclub.eu user ID.', 30 ),
+								'mentor_tm_id' => $s::str( 'Mentor\'s tmclub.eu user ID.', 30 ),
+								'mentor_name'  => $s::str( 'Mentor\'s name.' ),
+							),
+							'required'             => array( 'tm_id', 'mentor_tm_id', 'mentor_name' ),
+						)
+					),
+				),
+				array( 'mentors' )
+			),
+			$s::obj( array( 'updated' => array( 'type' => 'integer' ) ) ),
+			static function ( $input ) {
+				return array( 'updated' => TMMT_Members::set_mentors( $input['mentors'] ) );
+			},
+			$admin
 		);
 
 		self::add(
@@ -442,6 +470,8 @@ class TMMT_Abilities {
 							'properties'           => array(
 								'tm_id' => $s::str( 'tmclub.eu (easy-Speak) user ID.', 30 ),
 								'name'  => $s::str( 'Name as shown on the agenda.' ),
+								'membership'  => $s::enum( 'easy-Speak membership, only used when the member is created.', array( 'active', 'inactive', 'departed' ) ),
+								'attended_on' => $s::str( 'Date (Y-m-d) of the latest meeting up to today the member attends.', 10 ),
 							),
 							'required'             => array( 'tm_id', 'name' ),
 						)

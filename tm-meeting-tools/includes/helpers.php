@@ -197,7 +197,25 @@ function tmmt_clean_text( $value, $max = 5000 ) {
  * @return int At least 1.
  */
 function tmmt_member_inactive_days() {
-	return max( 1, (int) get_option( 'tmmt_member_inactive_days', 60 ) );
+	return max( 1, (int) get_option( 'tmmt_member_inactive_days', 270 ) );
+}
+
+/**
+ * Completed meetings an active member may miss before being marked drifting.
+ *
+ * @return int At least 1.
+ */
+function tmmt_member_drifting_meetings() {
+	return max( 1, (int) get_option( 'tmmt_member_drifting_meetings', 3 ) );
+}
+
+/**
+ * Completed meetings a member may miss before being marked inactive.
+ *
+ * @return int At least 1.
+ */
+function tmmt_member_inactive_meetings() {
+	return max( 1, (int) get_option( 'tmmt_member_inactive_meetings', 8 ) );
 }
 
 /**

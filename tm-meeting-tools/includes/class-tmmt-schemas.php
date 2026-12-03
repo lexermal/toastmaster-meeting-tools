@@ -194,6 +194,17 @@ class TMMT_Schemas {
 					'type'        => array( 'string', 'null' ),
 					'description' => 'When the club manager last saw the member in a meeting (site time, Y-m-d H:i:s).',
 				),
+				'membership'     => self::enum( 'Membership.', TMMT_Members::MEMBERSHIPS ),
+				'paused_until'     => array(
+					'type'        => array( 'string', 'null' ),
+					'description' => 'Date a paused membership becomes active again (Y-m-d).',
+				),
+				'last_attended_on' => array(
+					'type'        => array( 'string', 'null' ),
+					'description' => 'Date of the last meeting attended (Y-m-d).',
+				),
+				'mentor_tm_id'     => self::str( 'Mentor\'s tmclub.eu user ID, empty for none.', 0 ),
+				'mentor_name'      => self::str( 'Mentor\'s name from easy-Speak, empty for none.', 0 ),
 			)
 		);
 	}

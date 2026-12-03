@@ -370,13 +370,13 @@ $ok( in_array( 'Smoke Renamed', $names, true ) && array_key_exists( 'last_synced
 $old  = TMMT_Members::create( array( 'name' => 'Smoke Old' ) );
 $mid1 = TMMT_Members::create( array( 'name' => 'Smoke Recent' ) );
 $nul  = TMMT_Members::create( array( 'name' => 'Smoke Null' ) );
-$wpdb->update( $mt, array( 'last_synced_at' => wp_date( 'Y-m-d H:i:s', time() - 3 * MONTH_IN_SECONDS ) ), array( 'id' => $old ) );
+$wpdb->update( $mt, array( 'last_synced_at' => wp_date( 'Y-m-d H:i:s', time() - 10 * MONTH_IN_SECONDS ) ), array( 'id' => $old ) );
 $wpdb->update( $mt, array( 'last_synced_at' => wp_date( 'Y-m-d H:i:s', time() - MONTH_IN_SECONDS ) ), array( 'id' => $mid1 ) );
 $wpdb->query( $wpdb->prepare( "UPDATE $mt SET last_synced_at = NULL WHERE id = %d", $nul ) ); // phpcs:ignore
 delete_transient( 'tmmt_prune_members' );
 TMMT_Members::prune_inactive();
 $left = $wpdb->get_col( "SELECT id FROM $mt" ); // phpcs:ignore
-$ok( ! in_array( (string) $old, $left, true ), 'prune_inactive deletes a member synced 3 months ago' );
+$ok( ! in_array( (string) $old, $left, true ), 'prune_inactive deletes a member synced 10 months ago' );
 $ok( in_array( (string) $mid1, $left, true ) && in_array( (string) $nul, $left, true ), 'prune_inactive keeps 1 month ago and NULL' );
 
 // The deletion period comes from Settings.
@@ -387,7 +387,58 @@ TMMT_Members::prune_inactive();
 $left = $wpdb->get_col( "SELECT id FROM $mt" ); // phpcs:ignore
 $ok( ! in_array( (string) $mid1, $left, true ), 'prune_inactive uses the days from Settings' );
 delete_option( 'tmmt_member_inactive_days' );
-$ok( 60 === tmmt_member_inactive_days() && 7 === tmmt_feedback_keep_days(), 'default deletion periods 60 and 7 days' );
+$ok( 270 === tmmt_member_inactive_days() && 3 === tmmt_member_drifting_meetings() && 8 === tmmt_member_inactive_meetings() && 7 === tmmt_feedback_keep_days(), 'default periods: 270 days, 3 and 8 meetings, 7 days' );
+
+// Membership and mentor.
+$find = static function ( $id ) {
+	foreach ( TMMT_Members::all() as $m ) {
+		if ( $m['id'] === $id ) {
+			return $m;
+		}
+	}
+	return null;
+};
+$sync_one = static function ( $extra ) use ( $run ) {
+	$run( 'sync-members', array( 'members' => array( array_merge( array( 'tm_id' => 'smoke-ms', 'name' => 'Smoke Membership' ), $extra ) ) ) );
+};
+$sync_one( array( 'membership' => 'departed' ) );
+$ms = current( array_filter( TMMT_Members::all(), static fn( $m ) => 'smoke-ms' === $m['tm_id'] ) )['id'];
+$ok( 'departed' === $find( $ms )['membership'], 'new synced member takes the easy-Speak membership' );
+$sync_one( array( 'membership' => 'active' ) );
+$ok( 'departed' === $find( $ms )['membership'], 'later syncs keep the membership' );
+$base = array( 'name' => 'Smoke Membership', 'tm_id' => 'smoke-ms' );
+$ok( is_wp_error( TMMT_Members::update( $ms, $base + array( 'membership' => 'paused' ) ) ), 'paused needs a date' );
+TMMT_Members::update( $ms, $base + array( 'membership' => 'paused', 'paused_until' => '2000-01-01' ) );
+delete_transient( 'tmmt_memberships' );
+TMMT_Members::refresh_memberships();
+$ok( 'active' === $find( $ms )['membership'] && null === $find( $ms )['paused_until'], 'pause ends on its date' );
+global $wpdb;
+$wpdb->update( tmmt_table( 'members' ), array( 'last_attended_on' => '2000-01-01' ), array( 'id' => $ms ) );
+$wpdb->insert( tmmt_table( 'meetings' ), array( 'meeting_date' => '2000-02-01', 'status' => 'completed', 'created_at' => current_time( 'mysql' ) ) );
+$old_meeting = (int) $wpdb->insert_id;
+update_option( 'tmmt_member_drifting_meetings', 1 );
+delete_transient( 'tmmt_memberships' );
+TMMT_Members::refresh_memberships();
+$ok( 'drifting' === $find( $ms )['membership'], 'drifting after missing a few meetings' );
+$sync_one( array( 'attended_on' => current_time( 'Y-m-d' ) ) );
+$ok( 'active' === $find( $ms )['membership'], 'attending makes a drifting member active' );
+$wpdb->update( tmmt_table( 'members' ), array( 'last_attended_on' => '2000-01-01', 'membership' => 'drifting' ), array( 'id' => $ms ) );
+update_option( 'tmmt_member_inactive_meetings', 1 );
+delete_transient( 'tmmt_memberships' );
+TMMT_Members::refresh_memberships();
+$ok( 'inactive' === $find( $ms )['membership'], 'inactive after missing meetings' );
+$sync_one( array( 'attended_on' => current_time( 'Y-m-d' ) ) );
+$ok( 'active' === $find( $ms )['membership'], 'attending makes an inactive member active' );
+delete_option( 'tmmt_member_inactive_meetings' );
+delete_option( 'tmmt_member_drifting_meetings' );
+$wpdb->delete( tmmt_table( 'meetings' ), array( 'id' => $old_meeting ) );
+$run( 'set-mentors', array( 'mentors' => array( array( 'tm_id' => 'smoke-ms', 'mentor_tm_id' => 'smoke-m', 'mentor_name' => 'Smoke M.' ) ) ) );
+$ok( 'Smoke M.' === $find( $ms )['mentor_name'], 'set-mentors saves the mentor' );
+TMMT_Members::update( $ms, $base );
+$ok( 'smoke-m' === $find( $ms )['mentor_tm_id'], 'editing a member keeps the mentor' );
+$run( 'set-mentors', array( 'mentors' => array() ) );
+$ok( '' === $find( $ms )['mentor_name'], 'set-mentors clears unlisted members' );
+TMMT_Members::delete( $ms );
 
 $mg = TMMT_Roles::find_by_name( 'Meet and Greet' );
 $ok( $mg && 900 === (int) $mg['red_sec'], 'Meet and Greet takes 15 minutes' );
