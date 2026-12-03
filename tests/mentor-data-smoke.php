@@ -31,10 +31,11 @@ $cols = function ( $table ) use ( $wpdb ) {
 
 wp_set_current_user( 1 );
 $mt = tmmt_table( 'members' );
-// Feature flags may only ever be on for the two test accounts (112036, 155341), so the member that gets
-// flags here uses 155341 and every queued subject starts with "[Test]". Never run this next to a real one.
-if ( $wpdb->get_var( "SELECT COUNT(*) FROM $mt WHERE tm_id = '155341' AND name NOT LIKE 'Mentor smoke%'" ) ) { // phpcs:ignore
-	echo "FAIL a real member with tm_id 155341 exists in this database; this test would change it. Stopping.\n";
+// The member that gets feature flags here has a made-up tm_id ("test-155341") that can never be a real
+// easy-Speak user, so even a bridge running next to this test can't e-mail anyone (SAFE_RECIPIENTS blocks
+// it too), and every queued subject starts with "[Test]". Never change a member this test didn't create.
+if ( $wpdb->get_var( "SELECT COUNT(*) FROM $mt WHERE tm_id = 'test-155341' AND name NOT LIKE 'Mentor smoke%'" ) ) { // phpcs:ignore
+	echo "FAIL a member with tm_id test-155341 not made by this test exists in this database; this test would change it. Stopping.\n";
 	return;
 }
 $wpdb->query( "DELETE FROM $mt WHERE name LIKE 'Mentor smoke%'" ); // phpcs:ignore
@@ -53,7 +54,7 @@ foreach ( array( 'timings', 'filler_counts', 'feedback' ) as $t ) {
 $ok( in_array( 'ratings', $cols( 'feedback' ), true ), 'feedback has ratings' );
 
 // Backfill: a name that matches exactly one member gets linked, a name shared by two stays unlinked.
-$wpdb->insert( $mt, array( 'name' => 'Mentor smoke Unique', 'tm_id' => '155341' ) );
+$wpdb->insert( $mt, array( 'name' => 'Mentor smoke Unique', 'tm_id' => 'test-155341' ) );
 $wpdb->insert( $mt, array( 'name' => 'Mentor smoke Twin', 'tm_id' => 'ms-t1' ) );
 $wpdb->insert( $mt, array( 'name' => 'Mentor smoke Twin', 'tm_id' => 'ms-t2' ) );
 $up_meeting = TMMT_Meetings::create( array( 'date' => '2026-01-05' ) );
@@ -65,11 +66,11 @@ update_option( 'tmmt_db_version', '9' );
 TMMT_Install::maybe_upgrade();
 $ok( '10' === get_option( 'tmmt_db_version' ), 'upgrade from 9 sets version 10' );
 $linked = $wpdb->get_results( $wpdb->prepare( "SELECT person_name, tm_id FROM $fb WHERE meeting_id = %d", $up_meeting['id'] ), OBJECT_K ); // phpcs:ignore
-$ok( '155341' === $linked['Mentor smoke Unique']->tm_id, 'backfill links a unique name' );
+$ok( 'test-155341' === $linked['Mentor smoke Unique']->tm_id, 'backfill links a unique name' );
 $ok( '' === $linked['Mentor smoke Twin']->tm_id, 'backfill leaves an ambiguous name unlinked' );
 TMMT_Meetings::delete( $up_meeting['id'] );
 
-$member = wp_list_filter( TMMT_Members::all(), array( 'tm_id' => '155341' ) );
+$member = wp_list_filter( TMMT_Members::all(), array( 'tm_id' => 'test-155341' ) );
 $member = reset( $member );
 $ok( $member && true === $member['recaps_on'] && true === $member['mentor_mails_on'] && false === $member['consent_feedback'], 'member defaults: recaps on, mentor mails on, no consent' );
 
@@ -95,7 +96,7 @@ $data = array(
 $saved = $run( 'save-speech-evaluation', array( 'meeting_id' => $ev_meeting['id'], 'agenda_item_id' => $speech['id'], 'giver_name' => 'Eva', 'ratings' => $data, 'token' => $token ) );
 $ok( ! is_wp_error( $saved ) && 4 === $saved['feedback']['ratings']['criteria']['clarity'] && 'Pause after the key sentence' === $saved['feedback']['ratings']['tip'], 'speech evaluation saved as JSON ' . $err( $saved ) );
 $ok( ! is_wp_error( $saved ) && false !== strpos( $saved['feedback']['body'], 'Clarity: ★★★★☆ Excels' ) && false !== strpos( $saved['feedback']['body'], 'Speech title: Dots' ), 'readable body generated from the JSON (for e-mails and the e-ink report)' );
-$ok( ! is_wp_error( $saved ) && '155341' === $saved['feedback']['tm_id'], 'evaluation linked to the member by name' );
+$ok( ! is_wp_error( $saved ) && 'test-155341' === $saved['feedback']['tm_id'], 'evaluation linked to the member by name' );
 $listed = $run( 'list-feedback', array( 'meeting_id' => $ev_meeting['id'], 'kind' => 'evaluation' ) );
 $ok( $data['comments'] === $listed['feedback'][0]['ratings']['comments'], 'JSON round trip through list-feedback' );
 $with_body = $run( 'save-speech-evaluation', array( 'meeting_id' => $ev_meeting['id'], 'agenda_item_id' => $speech['id'], 'giver_name' => 'Eva', 'ratings' => $data, 'body' => 'Text from the phone', 'token' => $token ) );
@@ -136,11 +137,11 @@ $ok( 'Clarity' === $opds[1]['heading'] && false !== strpos( $opds[1]['blocks'][0
 
 // ---- 3. Feature flags and settings ----------------------------------------------------------------------
 $uid = (int) $member['id'];
-$ok( array() === $member['feature_flags'] && ! tmmt_member_has_flag( '155341', 'email_recap' ), 'feature flags are all off by default' );
-TMMT_Members::update( $uid, array( 'name' => 'Mentor smoke Unique', 'tm_id' => '155341', 'feature_flags' => array( 'email_recap', 'bogus' ) ) );
-$ok( tmmt_member_has_flag( '155341', 'email_recap' ) && ! tmmt_member_has_flag( '155341', 'take_role' ), 'one flag switches on only its action; unknown flags dropped' );
-TMMT_Members::update( $uid, array( 'name' => 'Mentor smoke Unique', 'tm_id' => '155341' ) );
-$ok( tmmt_member_has_flag( '155341', 'email_recap' ), 'editing a member without flags keeps them' );
+$ok( array() === $member['feature_flags'] && ! tmmt_member_has_flag( 'test-155341', 'email_recap' ), 'feature flags are all off by default' );
+TMMT_Members::update( $uid, array( 'name' => 'Mentor smoke Unique', 'tm_id' => 'test-155341', 'feature_flags' => array( 'email_recap', 'bogus' ) ) );
+$ok( tmmt_member_has_flag( 'test-155341', 'email_recap' ) && ! tmmt_member_has_flag( 'test-155341', 'take_role' ), 'one flag switches on only its action; unknown flags dropped' );
+TMMT_Members::update( $uid, array( 'name' => 'Mentor smoke Unique', 'tm_id' => 'test-155341' ) );
+$ok( tmmt_member_has_flag( 'test-155341', 'email_recap' ), 'editing a member without flags keeps them' );
 delete_option( 'tmmt_email_toggles' );
 $ok( TMMT_Email_Settings::enabled( 'recap_timing' ) && TMMT_Email_Settings::type_allowed( 'goals' ) && TMMT_Email_Settings::type_allowed( 'recap' ), 'e-mail switches are on by default' );
 $ok( 3 === TMMT_Email_Settings::goal_interval_months() && 5 === TMMT_Email_Settings::sync_upcoming_meetings() && 12 === TMMT_Email_Settings::backfill_months() && 365 === tmmt_feedback_keep_days_consent(), 'setting defaults 3 months / 5 meetings / 12 months / 365 days' );
@@ -152,14 +153,14 @@ delete_option( 'tmmt_email_toggles' );
 $wpdb->insert( $mt, array( 'name' => 'Mentor smoke Consent', 'tm_id' => 'ms-c', 'consent_feedback' => 1 ) );
 $purge_meeting = TMMT_Meetings::create( array( 'date' => '2026-01-12' ) );
 $old           = wp_date( 'Y-m-d H:i:s', time() - 30 * DAY_IN_SECONDS );
-foreach ( array( 'ms-c', '155341' ) as $who ) {
+foreach ( array( 'ms-c', 'test-155341' ) as $who ) {
 	$wpdb->insert( $fb, array( 'meeting_id' => $purge_meeting['id'], 'person_name' => $who, 'tm_id' => $who, 'kind' => 'audience', 'went_well' => 'x', 'potential' => '', 'body' => '', 'created_at' => $old ) );
 }
 delete_transient( 'tmmt_purge_feedback' );
 TMMT_Results::purge_old_feedback();
 $left = $wpdb->get_col( $wpdb->prepare( "SELECT tm_id FROM $fb WHERE meeting_id = %d", $purge_meeting['id'] ) ); // phpcs:ignore
 $ok( array( 'ms-c' ) === $left, 'purge keeps 30-day-old feedback only for the consenting member' );
-$ok( 365 === tmmt_feedback_keep_days_for( 'ms-c' ) && tmmt_feedback_keep_days() === tmmt_feedback_keep_days_for( '155341' ), 'retention per member' );
+$ok( 365 === tmmt_feedback_keep_days_for( 'ms-c' ) && tmmt_feedback_keep_days() === tmmt_feedback_keep_days_for( 'test-155341' ), 'retention per member' );
 TMMT_Meetings::delete( $purge_meeting['id'] );
 
 // ---- 4. E-mail queue, log file, bridge abilities ------------------------------------------------------
@@ -176,25 +177,25 @@ $log_lines = function () use ( $today_file ) {
 };
 $before = $log_lines();
 
-$skip = TMMT_Email_Queue::enqueue( '155341', 'goals', '[Test] Mentor smoke goals', '<p>Goals</p>' );
+$skip = TMMT_Email_Queue::enqueue( 'test-155341', 'goals', '[Test] Mentor smoke goals', '<p>Goals</p>' );
 $ok( is_wp_error( $skip ) && 'tmmt_email_skipped' === $skip->get_error_code(), 'no flag: goal e-mail refused (' . $err( $skip ) . ')' );
 $ok( $log_lines() > $before && false !== strpos( file_get_contents( $today_file ), '"skipped"' ), 'skipped e-mail written to the log' );
 $ok( ! file_exists( $old_file ), 'log files older than 30 days deleted on write' );
 $wpdb->update( $mt, array( 'recaps_on' => 0 ), array( 'id' => $uid ) );
-$ok( is_wp_error( TMMT_Email_Queue::enqueue( '155341', 'recap', '[Test] Mentor smoke recap', 'x' ) ), 'member switched recaps off: recap refused' );
+$ok( is_wp_error( TMMT_Email_Queue::enqueue( 'test-155341', 'recap', '[Test] Mentor smoke recap', 'x' ) ), 'member switched recaps off: recap refused' );
 $wpdb->update( $mt, array( 'recaps_on' => 1 ), array( 'id' => $uid ) );
 TMMT_Email_Settings::save_toggles( array() );
-$ok( is_wp_error( TMMT_Email_Queue::enqueue( '155341', 'recap', '[Test] Mentor smoke recap', 'x' ) ), 'admin switch off beats the member flag' );
+$ok( is_wp_error( TMMT_Email_Queue::enqueue( 'test-155341', 'recap', '[Test] Mentor smoke recap', 'x' ) ), 'admin switch off beats the member flag' );
 delete_option( 'tmmt_email_toggles' );
-$q1 = TMMT_Email_Queue::enqueue( '155341', 'recap', '[Test] Mentor smoke recap 1', '<p>Hello <strong>you</strong></p>', 'smoke-recap-1' );
-$q2 = TMMT_Email_Queue::enqueue( '155341', 'personal_link', '[Test] Mentor smoke link', '<p>Link</p>' );
+$q1 = TMMT_Email_Queue::enqueue( 'test-155341', 'recap', '[Test] Mentor smoke recap 1', '<p>Hello <strong>you</strong></p>', 'smoke-recap-1' );
+$q2 = TMMT_Email_Queue::enqueue( 'test-155341', 'personal_link', '[Test] Mentor smoke link', '<p>Link</p>' );
 $ok( is_int( $q1 ) && is_int( $q2 ), 'flagged recap and personal link (no flag needed) queued ' . $err( $q1 ) );
-$ok( is_wp_error( TMMT_Email_Queue::enqueue( '155341', 'recap', '[Test] Mentor smoke recap 1', 'x', 'smoke-recap-1' ) ), 'same dedupe key is not queued twice' );
+$ok( is_wp_error( TMMT_Email_Queue::enqueue( 'test-155341', 'recap', '[Test] Mentor smoke recap 1', 'x', 'smoke-recap-1' ) ), 'same dedupe key is not queued twice' );
 $ok( false !== strpos( file_get_contents( $today_file ), '[Test] Mentor smoke recap 1' ), 'queued e-mail written to the log with its subject' );
 
 $tick = $run( 'tick', array( 'limit' => 50 ) );
 $mine = array_values( array_filter( is_wp_error( $tick ) ? array() : $tick['emails'], static fn( $e ) => in_array( $e['id'], array( $q1, $q2 ), true ) ) );
-$ok( 2 === count( $mine ) && '<p>Hello <strong>you</strong></p>' === $mine[0]['body'] && '155341' === $mine[0]['tm_id'] && 'Mentor smoke Unique' === $mine[0]['name'], 'tick returns the queued e-mails with tm_id, subject and HTML body ' . $err( $tick ) );
+$ok( 2 === count( $mine ) && '<p>Hello <strong>you</strong></p>' === $mine[0]['body'] && 'test-155341' === $mine[0]['tm_id'] && 'Mentor smoke Unique' === $mine[0]['name'], 'tick returns the queued e-mails with tm_id, subject and HTML body ' . $err( $tick ) );
 $ok( 5 === $tick['settings']['sync_upcoming_meetings'], 'tick tells the bridge the sync settings' );
 $again = $run( 'tick', array( 'limit' => 50 ) );
 $ok( ! array_intersect( array( $q1, $q2 ), wp_list_pluck( $again['emails'], 'id' ) ), 'a handed-out e-mail is not handed out again by the next tick' );
@@ -217,11 +218,11 @@ $ok( is_wp_error( $run( 'report-email', array( 'id' => 99999999, 'status' => 'se
 // Requests (forgot-link, take-role).
 $take = array( 'es_meeting_id' => 'smoke-1', 'es_role_item_id' => '42', 'slot' => 1 );
 $ok( is_wp_error( TMMT_Requests::create( 'take_role', 'ms-c', $take ) ), 'take_role request refused without the take_role flag' );
-$flags_before = wp_list_filter( TMMT_Members::all(), array( 'tm_id' => '155341' ) );
+$flags_before = wp_list_filter( TMMT_Members::all(), array( 'tm_id' => 'test-155341' ) );
 $flags_before = reset( $flags_before )['feature_flags'];
-TMMT_Members::update( $uid, array( 'name' => 'Mentor smoke Unique', 'tm_id' => '155341', 'feature_flags' => array_merge( $flags_before, array( 'take_role' ) ) ) );
-$req = TMMT_Requests::create( 'take_role', '155341', $take );
-TMMT_Members::update( $uid, array( 'name' => 'Mentor smoke Unique', 'tm_id' => '155341', 'feature_flags' => $flags_before ) );
+TMMT_Members::update( $uid, array( 'name' => 'Mentor smoke Unique', 'tm_id' => 'test-155341', 'feature_flags' => array_merge( $flags_before, array( 'take_role' ) ) ) );
+$req = TMMT_Requests::create( 'take_role', 'test-155341', $take );
+TMMT_Members::update( $uid, array( 'name' => 'Mentor smoke Unique', 'tm_id' => 'test-155341', 'feature_flags' => $flags_before ) );
 $tick = $run( 'tick', array() );
 $got  = wp_list_filter( $tick['requests'], array( 'id' => $req['id'] ) );
 $got  = reset( $got );
@@ -234,19 +235,19 @@ $wpdb->delete( $rt, array( 'id' => $req['id'] ) );
 $wpdb->query( "DELETE FROM $qt WHERE subject LIKE '[Test] Mentor smoke%'" ); // phpcs:ignore
 
 // tmmt_tick hook: later steps queue due work there.
-add_action( 'tmmt_tick', static function () { TMMT_Email_Queue::enqueue( '155341', 'personal_link', '[Test] Mentor smoke from hook', 'x' ); } );
+add_action( 'tmmt_tick', static function () { TMMT_Email_Queue::enqueue( 'test-155341', 'personal_link', '[Test] Mentor smoke from hook', 'x' ); } );
 $tick = $run( 'tick', array() );
 $ok( in_array( '[Test] Mentor smoke from hook', wp_list_pluck( $tick['emails'], 'subject' ), true ), 'e-mails queued in the tmmt_tick hook come out of the same tick' );
 remove_all_actions( 'tmmt_tick' );
 $wpdb->query( "DELETE FROM $qt WHERE subject LIKE '[Test] Mentor smoke%'" ); // phpcs:ignore
 
 // ---- 5. sync-meetings and sync-members ---------------------------------------------------------------
-$sync_members = $run( 'sync-members', array( 'members' => array( array( 'tm_id' => '155341', 'name' => 'Mentor smoke Unique', 'es_username' => 'smokeuser', 'joined_on' => '2025-03-01' ) ) ) );
-$m_now        = wp_list_filter( $sync_members['members'], array( 'tm_id' => '155341' ) );
+$sync_members = $run( 'sync-members', array( 'members' => array( array( 'tm_id' => 'test-155341', 'name' => 'Mentor smoke Unique', 'es_username' => 'smokeuser', 'joined_on' => '2025-03-01' ) ) ) );
+$m_now        = wp_list_filter( $sync_members['members'], array( 'tm_id' => 'test-155341' ) );
 $m_now        = reset( $m_now );
 $ok( 'smokeuser' === $m_now['es_username'] && '2025-03-01' === $m_now['joined_on'] && in_array( 'email_recap', $m_now['feature_flags'], true ), 'sync-members stores username and joined date, list shows flags ' . $err( $sync_members ) );
-$run( 'sync-members', array( 'members' => array( array( 'tm_id' => '155341', 'name' => 'Mentor smoke Unique' ) ) ) );
-$m_now = wp_list_filter( TMMT_Members::all(), array( 'tm_id' => '155341' ) );
+$run( 'sync-members', array( 'members' => array( array( 'tm_id' => 'test-155341', 'name' => 'Mentor smoke Unique' ) ) ) );
+$m_now = wp_list_filter( TMMT_Members::all(), array( 'tm_id' => 'test-155341' ) );
 $ok( 'smokeuser' === reset( $m_now )['es_username'], 'a sync without username keeps it' );
 
 $es_date = gmdate( 'Y-m-d', strtotime( '+20 days' ) );
@@ -257,13 +258,13 @@ $push    = array(
 	'theme'         => 'Mentor smoke sync',
 	'hash'          => 'h1',
 	'items'         => array(
-		array( 'role' => 'Toastmaster', 'es_role_item_id' => '900', 'slot' => 1, 'tm_id' => '155341', 'person_name' => 'Mentor smoke Unique' ),
-		array( 'role' => 'Speaker', 'es_role_item_id' => '901', 'slot' => 1, 'tm_id' => '155341', 'person_name' => 'Mentor smoke Unique', 'speech_title' => 'Dots', 'path_name' => 'Presentation Mastery', 'level' => 2, 'project' => 'Active Listening' ),
+		array( 'role' => 'Toastmaster', 'es_role_item_id' => '900', 'slot' => 1, 'tm_id' => 'test-155341', 'person_name' => 'Mentor smoke Unique' ),
+		array( 'role' => 'Speaker', 'es_role_item_id' => '901', 'slot' => 1, 'tm_id' => 'test-155341', 'person_name' => 'Mentor smoke Unique', 'speech_title' => 'Dots', 'path_name' => 'Presentation Mastery', 'level' => 2, 'project' => 'Active Listening' ),
 		array( 'role' => 'Speaker', 'es_role_item_id' => '901', 'slot' => 2 ),
 		array( 'role' => 'Speaker', 'es_role_item_id' => '901', 'slot' => 5 ),
 		array( 'role' => 'No such role' ),
 	),
-	'attendance'    => array( array( 'tm_id' => '155341', 'answer' => 'yes' ), array( 'tm_id' => 'ms-c', 'answer' => 'no' ) ),
+	'attendance'    => array( array( 'tm_id' => 'test-155341', 'answer' => 'yes' ), array( 'tm_id' => 'ms-c', 'answer' => 'no' ) ),
 );
 $r1 = $run( 'sync-meetings', array( 'meetings' => array( $push ) ) );
 $s1 = is_wp_error( $r1 ) ? array() : $r1['meetings'][0];
@@ -271,7 +272,7 @@ $ok( $s1 && 'created' === $s1['status'] && 1 === count( $s1['warnings'] ), 'sync
 $sm = TMMT_Meetings::get( $s1['meeting_id'] );
 $speakers = array_values( wp_list_filter( $sm['agenda'], array( 'category' => 'speech' ) ) );
 $ok( 'smoke-es-1' === $sm['es_meeting_id'] && 'live' === $sm['source'] && '17:45' === $sm['time'] && count( $sm['agenda'] ) === 19, 'live meeting from the standard agenda; the 3 easy-Speak speaker slots fill its 4 speaker lines (' . count( $sm['agenda'] ) . ' items)' );
-$ok( '155341' === $speakers[0]['tm_id'] && '901' === $speakers[0]['es_role_item_id'] && 2 === $speakers[0]['level'] && 'Active Listening' === $speakers[0]['project'] && 'Dots' === $speakers[0]['speech_title'], 'speaker slot holds tm_id, role item, path, level, project' );
+$ok( 'test-155341' === $speakers[0]['tm_id'] && '901' === $speakers[0]['es_role_item_id'] && 2 === $speakers[0]['level'] && 'Active Listening' === $speakers[0]['project'] && 'Dots' === $speakers[0]['speech_title'], 'speaker slot holds tm_id, role item, path, level, project' );
 $ok( '' === $speakers[1]['person_name'] && 2 === $speakers[1]['slot'] && 5 === $speakers[2]['slot'] && '' === $speakers[3]['es_role_item_id'], 'open slots are kept as empty agenda items' );
 $ok( 2 === count( TMMT_Sync::get_attendance( $s1['meeting_id'] ) ), 'attendance stored' );
 
@@ -298,7 +299,7 @@ $imp = $run(
 				'es_meeting_id' => 'smoke-speech-77',
 				'date'          => '2022-05-02',
 				'source'        => 'imported',
-				'items'         => array( array( 'role' => 'Speaker', 'tm_id' => '155341', 'person_name' => 'Mentor smoke Unique', 'speech_title' => 'Ice Breaker', 'path_name' => 'Presentation Mastery', 'level' => 1, 'project' => 'Ice Breaker' ) ),
+				'items'         => array( array( 'role' => 'Speaker', 'tm_id' => 'test-155341', 'person_name' => 'Mentor smoke Unique', 'speech_title' => 'Ice Breaker', 'path_name' => 'Presentation Mastery', 'level' => 1, 'project' => 'Ice Breaker' ) ),
 			),
 		),
 	)

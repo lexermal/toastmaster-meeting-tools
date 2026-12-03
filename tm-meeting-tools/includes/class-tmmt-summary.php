@@ -278,6 +278,7 @@ class TMMT_Summary {
 			'evaluations'       => count( array_keys( array_column( $history, 'role' ), 'evaluator', true ) ),
 			'table_topics'      => count( array_filter( $talks, static fn( $t ) => 'table_topics' === $t['kind'] ) ),
 			'attended'          => $attendance['total'],
+			'last_attended'     => $attendance['last_attended'],
 			'role_history'      => $history,
 			'upcoming_mine'     => $upcoming,
 			'open_slots'        => self::open_slots(),

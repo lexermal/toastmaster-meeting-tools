@@ -18,6 +18,9 @@ class TMMT_Recommend {
 	/** Speech pace when the member did not say (6 weeks). */
 	const DEFAULT_PACE_DAYS = 42;
 
+	/** A first-time role older than this is only repeated when no meeting was attended since (plan 6.4b). */
+	const REPEAT_WITHIN_DAYS = 60;
+
 	/** Not repeated after the first time: if they went fine there is little to practise (plan 6.4b). */
 	const NO_REPEAT = array( 'timekeeper', 'ah_counter', 'speaker', 'table_topic' );
 
@@ -38,6 +41,7 @@ class TMMT_Recommend {
 			'evaluations'       => 0,
 			'table_topics'      => 0,
 			'attended'          => 0,
+			'last_attended'     => null,    // Y-m-d of the latest meeting attended (or held a role at).
 			'role_history'      => array(), // date, role (key), meeting_id; past, oldest first.
 			'upcoming_mine'     => array(), // date, role, meeting_id.
 			'open_slots'        => array(), // meeting_id, es_meeting_id, date, role, role_type_id, agenda_item_id, es_role_item_id, slot.
@@ -117,7 +121,7 @@ class TMMT_Recommend {
 		}
 
 		// (a) The role they just did for the first time, once more.
-		$last = self::last_role_meeting( $in['role_history'] );
+		$last = self::fresh_last_roles( $in );
 		foreach ( $last as $role ) {
 			if ( in_array( $role, self::NO_REPEAT, true ) || $role === $avoid ) {
 				continue;
@@ -237,6 +241,25 @@ class TMMT_Recommend {
 			}
 		}
 		return array_values( $out );
+	}
+
+	/**
+	 * Roles of the latest role meeting, only while repeating them still makes sense: it was the most recent
+	 * meeting the member attended, or at most REPEAT_WITHIN_DAYS ago. A Toastmaster from 5 months ago who
+	 * has been to meetings since gets the ladder instead of "do it once more".
+	 *
+	 * @param array $in Input.
+	 * @return string[]
+	 */
+	private static function fresh_last_roles( $in ) {
+		$roles = self::last_role_meeting( $in['role_history'] );
+		if ( ! $roles ) {
+			return array();
+		}
+		$date   = end( $in['role_history'] )['date'];
+		$latest = null === $in['last_attended'] || $date >= $in['last_attended'];
+		$recent = '' === $in['today'] || TMMT_Summary_Parts::days( $date, $in['today'] ) <= self::REPEAT_WITHIN_DAYS;
+		return $latest || $recent ? $roles : array();
 	}
 
 	/**

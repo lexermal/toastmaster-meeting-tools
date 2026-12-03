@@ -204,6 +204,13 @@ $in = array(
 );
 $n = TMMT_Recommend::next_step( $in );
 $ok( 'repeat_role' === $n['type'] && 'grammarian' === $n['role'] && 'r1grammarian' === $n['slot']['es_role_item_id'] && 'role_grammarian' === $n['topic'] && $n['resource'], 'first time Grammarian → Grammarian again, with slot and role resource' );
+$old_first = array( 'today' => '2025-08-01', 'role_history' => array( $h( '2025-03-01', 'timekeeper', 90 ), $h( '2025-04-01', 'grammarian', 91 ) ) ) + $in;
+$n         = TMMT_Recommend::next_step( array( 'last_attended' => '2025-07-15' ) + $old_first );
+$ok( 'repeat_role' !== $n['type'], 'first time 4 months ago, meetings attended since → no "do it once more"' );
+$n = TMMT_Recommend::next_step( array( 'last_attended' => '2025-04-01' ) + $old_first );
+$ok( 'repeat_role' === $n['type'], 'first time long ago but no meeting attended since → still "once more"' );
+$n = TMMT_Recommend::next_step( array( 'today' => '2025-05-25', 'last_attended' => '2025-05-20' ) + $in );
+$ok( 'repeat_role' === $n['type'], 'first time within 60 days → "once more" even with a meeting attended since' );
 $n = TMMT_Recommend::next_step( array( 'role_history' => array( $h( '2025-04-01', 'timekeeper', 91 ) ) ) + $in );
 $ok( 'role' === $n['type'] && 'timekeeper' !== $n['role'], 'first time Timekeeper is not repeated' );
 $n = TMMT_Recommend::next_step( array( 'role_history' => array( $h( '2025-03-01', 'grammarian', 90 ), $h( '2025-04-01', 'grammarian', 91 ) ) ) + $in );

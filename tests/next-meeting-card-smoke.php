@@ -36,4 +36,5 @@ $ok( false === strpos( do_shortcode( '[tm_next_meeting_card button_text="Visit"]
 TMMT_Meetings::delete( $id );
 $ok( '' === do_shortcode( '[tm_next_meeting_card]' ) || false === strpos( do_shortcode( '[tm_next_meeting_card]' ), $date ), 'no card for a deleted meeting' );
 
+echo $fails ? "\n$fails FAILED\n" : "\nALL PASSED\n";
 exit( $fails ? 1 : 0 );

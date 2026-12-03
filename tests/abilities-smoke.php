@@ -417,6 +417,8 @@ $wpdb->update( tmmt_table( 'members' ), array( 'last_attended_on' => '2000-01-01
 $wpdb->insert( tmmt_table( 'meetings' ), array( 'meeting_date' => '2000-02-01', 'status' => 'completed', 'created_at' => current_time( 'mysql' ) ) );
 $old_meeting = (int) $wpdb->insert_id;
 update_option( 'tmmt_member_drifting_meetings', 1 );
+// The synced meetings already in the database count as missed too: keep the inactive limit out of reach here.
+update_option( 'tmmt_member_inactive_meetings', 100000 );
 delete_transient( 'tmmt_memberships' );
 TMMT_Members::refresh_memberships();
 $ok( 'drifting' === $find( $ms )['membership'], 'drifting after missing a few meetings' );
