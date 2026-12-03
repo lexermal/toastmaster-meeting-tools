@@ -65,6 +65,7 @@ if ( is_admin() ) {
 	require_once TMMT_DIR . 'includes/class-tmmt-admin-reports.php';
 	require_once TMMT_DIR . 'includes/class-tmmt-admin-members.php';
 	require_once TMMT_DIR . 'includes/class-tmmt-admin-email.php';
+	require_once TMMT_DIR . 'includes/class-tmmt-admin-resources.php';
 }
 
 register_activation_hook( __FILE__, array( 'TMMT_Install', 'activate' ) );
@@ -88,6 +89,7 @@ if ( is_admin() ) {
 	TMMT_Admin_Reports::init();
 	TMMT_Admin_Members::init();
 	TMMT_Admin_Email::init();
+	TMMT_Admin_Resources::init();
 }
 
 /**
