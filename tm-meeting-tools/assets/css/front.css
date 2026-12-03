@@ -1387,11 +1387,6 @@ html.tmmt-noscroll body {
 	flex-direction: column;
 }
 
-.tmmt-rate-hint {
-	margin: 0 0 0.25rem;
-	font-size: 0.9rem;
-}
-
 .tmmt-rate-row {
 	display: flex;
 	flex-wrap: wrap;
@@ -1457,4 +1452,69 @@ html.tmmt-noscroll body {
 	font-weight: 600;
 	/* Tall enough to tap; display stays list-item so the open/closed marker shows. */
 	padding: 0.7rem 0;
+}
+
+/* Audience form: a list of the speeches first, then the form for the chosen one. */
+.tmmt-fb-pick,
+.tmmt-fb-fields {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+}
+
+.tmmt-fb-pick[hidden],
+.tmmt-fb-fields[hidden] {
+	display: none;
+}
+
+.tmmt-fb-speeches {
+	list-style: none;
+	margin: 0.25rem 0 0.75rem;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+.tmmt-fb-speech {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.15rem;
+	width: 100%;
+	min-height: 44px;
+	padding: 0.75rem 1rem;
+	border: 1px solid var(--tmmt-line);
+	border-radius: var(--tmmt-radius);
+	background: var(--tmmt-surface);
+	color: var(--tmmt-fg);
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+.tmmt-fb-speech:hover,
+.tmmt-fb-speech:focus-visible {
+	border-color: var(--tmmt-fg);
+}
+
+.tmmt-fb-speech-name {
+	font-weight: 600;
+	font-size: 1.05rem;
+}
+
+.tmmt-fb-speech-title,
+.tmmt-fb-title {
+	color: var(--tmmt-muted);
+	font-size: 0.95rem;
+}
+
+.tmmt-fb-head {
+	margin: 0;
+	font-size: var(--wp--preset--font-size--large, 1.3rem);
+	line-height: 1.2;
+}
+
+.tmmt-fb-title {
+	margin: 0 0 0.25rem;
 }

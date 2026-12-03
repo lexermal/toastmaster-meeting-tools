@@ -121,16 +121,8 @@
 			} )
 		);
 		window.addEventListener( 'hashchange', () => show( location.hash.slice( 1 ) ) );
+		// Also wires the agenda's "Give Feedback" buttons to the form (see feedback.js).
 		root.querySelectorAll( '.tmmt-audience-form' ).forEach( T.audience.enhance );
-		// Feedback buttons on the agenda open the form with that speaker already chosen.
-		root.querySelectorAll( '[data-feedback-for]' ).forEach( ( a ) =>
-			a.addEventListener( 'click', () => {
-				const select = panels.audience.querySelector( 'select[name=agenda_item_id]' );
-				if ( select ) {
-					select.value = a.dataset.feedbackFor;
-				}
-			} )
-		);
 
 		const [ meetingRes, rolesRes ] = await Promise.all( [ run( 'get-meeting', { meeting_id: meetingId }, 'read' ), run( 'list-role-types', null, 'read' ), T.loadAccess() ] );
 		if ( meetingRes.error ) {

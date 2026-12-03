@@ -90,10 +90,10 @@ await noEmDash( page, 'agenda' );
 ok( await page.locator( '.tmmt-tabs' ).isHidden(), 'tool tabs hidden before unlocking' );
 ok( ( await page.locator( '[data-feedback-for]' ).count() ) === 3, 'feedback button on each prepared speech with a speaker' );
 await page.getByRole( 'link', { name: 'Give feedback to Erik' } ).click();
-const picked = page.locator( '.tmmt-panel[data-panel=audience] select[name=agenda_item_id]' );
+const picked = page.locator( '.tmmt-panel[data-panel=audience] .tmmt-fb-head' );
 await picked.waitFor();
-ok( ( await picked.locator( 'option:checked' ).innerText() ).includes( 'Erik' ), 'feedback form opens with the speaker selected' );
-await page.getByRole( 'link', { name: 'Back', exact: true } ).click();
+ok( ( await picked.innerText() ).includes( 'Feedback for Erik' ), 'feedback form opens for that speaker' );
+await page.locator( '.tmmt-panel[data-panel=audience] .tmmt-fb-fields' ).getByRole( 'link', { name: 'Back', exact: true } ).click();
 
 // Role tools link, then the timer behind the password.
 await page.getByRole( 'link', { name: 'Role tools' } ).click();
@@ -298,9 +298,9 @@ const aud = await browser.newContext( phone );
 const ap = await aud.newPage();
 const audErrors = watch( ap, 'audience' );
 await ap.goto( BASE + '/feedback/' );
-const options = await ap.locator( 'select[name=agenda_item_id] option' ).allInnerTexts();
-ok( options.length === 4 && ! options.some( ( o ) => o.includes( 'Guest Bo' ) || o.includes( 'Karl' ) ), 'audience list has prepared speakers only' );
-await ap.locator( 'select[name=agenda_item_id]' ).selectOption( { label: 'Speaker 1 - Anna (My first job)' } );
+const options = await ap.locator( '.tmmt-fb-speech' ).allInnerTexts();
+ok( options.length === 3 && ! options.some( ( o ) => o.includes( 'Guest Bo' ) || o.includes( 'Karl' ) ), 'audience list has prepared speakers only' );
+await ap.locator( '.tmmt-fb-speech', { hasText: 'My first job' } ).click();
 await ap.getByLabel( 'What did they do great?' ).fill( 'Lovely energy and eye contact.' );
 await ap.getByLabel( 'Where do they have potential?' ).fill( 'Use the whole stage.' );
 await ap.getByRole( 'button', { name: 'Send feedback' } ).click();

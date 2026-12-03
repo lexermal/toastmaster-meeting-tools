@@ -45,7 +45,8 @@ try {
 
 		// Audience: four rows shown, four more under "More"; tapping the same star again clears the row.
 		await page.goto( `${ BASE }/feedback/?tm_meeting=${ meetingId }` );
-		await page.locator( 'select[name=agenda_item_id]' ).selectOption( { index: 1 } );
+		await page.locator( '.tmmt-fb-speech' ).first().click();
+		ok( ( await page.locator( '.tmmt-fb-head' ).innerText() ) === 'Feedback for Rita Rating', `${ scheme }: form names the chosen speaker` );
 		const visibleRows = await page.locator( '.tmmt-rate-row:visible' ).count();
 		ok( visibleRows === 4, `${ scheme }: 4 star rows shown first (${ visibleRows })` );
 		await star( 'Clarity', 4 );
@@ -60,6 +61,7 @@ try {
 		await page.getByRole( 'button', { name: 'Send feedback' } ).click();
 		await page.getByText( 'Thank you for your feedback!' ).waitFor();
 		ok( ! ( await page.locator( '.tmmt-rate-input:checked' ).count() ), `${ scheme }: stars cleared after sending` );
+		ok( await page.locator( '.tmmt-fb-pick' ).isVisible(), `${ scheme }: back to the list of speeches after sending` );
 
 		if ( scheme === 'light' ) {
 			// Speech Evaluator: one star level and comment per criterion, then the tip.
