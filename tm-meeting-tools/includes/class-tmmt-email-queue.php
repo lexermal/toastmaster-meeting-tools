@@ -61,7 +61,8 @@ class TMMT_Email_Queue {
 		$email = array(
 			'tm_id'   => (string) $tm_id,
 			'type'    => $type,
-			'subject' => tmmt_clean_line( $subject, 255 ),
+			// A prefix such as "[Test] " marks e-mails from a local or test site (option tmmt_email_subject_prefix).
+			'subject' => tmmt_clean_line( (string) get_option( 'tmmt_email_subject_prefix', '' ) . $subject, 255 ),
 			'body'    => wp_kses_post( (string) $body ),
 		);
 		$reason = self::refusal( $email['tm_id'], $type, $rules[ $type ] );
@@ -87,6 +88,33 @@ class TMMT_Email_Queue {
 		$email['id'] = (int) $wpdb->insert_id;
 		TMMT_Email_Log::write( 'queued', $email );
 		return $email['id'];
+	}
+
+	/**
+	 * Whether an e-mail type may go to this member now (admin switch, flag, personal switch), without
+	 * logging anything. The tick checks this before building an e-mail, so a member without the flag
+	 * doesn't fill the log with a "skipped" line every minute.
+	 *
+	 * @param string $tm_id Recipient.
+	 * @param string $type  A key of rules().
+	 * @return bool
+	 */
+	public static function allowed( $tm_id, $type ) {
+		$rules = self::rules();
+		return isset( $rules[ $type ] ) && '' === self::refusal( (string) $tm_id, $type, $rules[ $type ] );
+	}
+
+	/**
+	 * Whether an e-mail with this dedupe key was queued before (whatever happened to it since).
+	 *
+	 * @param string $dedupe_key Key.
+	 * @return bool
+	 */
+	public static function is_queued( $dedupe_key ) {
+		global $wpdb;
+		$table = tmmt_table( 'email_queue' );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name only.
+		return (bool) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $table WHERE dedupe_key = %s", substr( (string) $dedupe_key, 0, 190 ) ) );
 	}
 
 	/**
