@@ -7,6 +7,8 @@
 
 defined( 'ABSPATH' ) || exit;
 
+require_once __DIR__ . '/class-tmmt-admin-test-data.php';
+
 /**
  * Meetings admin.
  */
@@ -148,15 +150,7 @@ class TMMT_Admin_Meetings {
 			<?php submit_button( __( 'Save meeting', 'tm-meeting-tools' ), 'primary', 'submit', false ); ?>
 		</form>
 
-		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="tmmt-inline-form">
-			<input type="hidden" name="action" value="tmmt_reset_meeting">
-			<input type="hidden" name="id" value="<?php echo esc_attr( $m['id'] ); ?>">
-			<?php wp_nonce_field( 'tmmt_reset_meeting_' . $m['id'] ); ?>
-			<?php // Placeholder until the EasySpeak sync exists. ?>
-			<button type="button" class="button" disabled title="<?php esc_attr_e( 'Coming soon', 'tm-meeting-tools' ); ?>"><?php esc_html_e( 'Sync from EasySpeak', 'tm-meeting-tools' ); ?></button>
-			<button type="submit" class="button tmmt-delete" onclick="return confirm(this.dataset.confirm)" data-confirm="<?php esc_attr_e( 'Reset this meeting? All timings, filler word counts, feedback and speech evaluations are deleted, and table topic speakers added in the timer are removed. The agenda stays. This cannot be undone.', 'tm-meeting-tools' ); ?>"><?php esc_html_e( 'Reset meeting data', 'tm-meeting-tools' ); ?></button>
-		</form>
-		<p class="description"><?php esc_html_e( 'The meeting data is also reset automatically 5 minutes before the meeting starts, so test entries are removed.', 'tm-meeting-tools' ); ?></p>
+		<?php TMMT_Admin_Test_Data::section( $m ); ?>
 
 		<?php self::speech_evaluations_in_progress( $m ); ?>
 
@@ -415,13 +409,14 @@ class TMMT_Admin_Meetings {
 	}
 
 	/**
-	 * Deletes everything recorded at a meeting; the agenda stays.
+	 * Removes the test data entered before the meeting; the agenda stays.
 	 */
 	public static function handle_reset_meeting() {
 		$id = isset( $_POST['id'] ) ? absint( $_POST['id'] ) : 0;
 		TMMT_Admin::guard( 'tmmt_reset_meeting_' . $id );
-		$res = TMMT_Meetings::reset_data( $id );
-		TMMT_Admin::back( admin_url( 'admin.php?page=tmmt-meetings&meeting=' . $id ), is_wp_error( $res ) ? $res : __( 'Meeting data reset.', 'tm-meeting-tools' ) );
+		$m   = TMMT_Meetings::get( $id );
+		$res = $m ? TMMT_Admin_Test_Data::remove( $m ) : new WP_Error( 'tmmt_not_found', __( 'Meeting not found.', 'tm-meeting-tools' ) );
+		TMMT_Admin::back( admin_url( 'admin.php?page=tmmt-meetings&meeting=' . $id ), is_wp_error( $res ) ? $res : __( 'Test data removed.', 'tm-meeting-tools' ) );
 	}
 
 	/**
