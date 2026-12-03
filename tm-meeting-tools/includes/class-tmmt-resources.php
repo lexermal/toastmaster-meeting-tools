@@ -108,7 +108,7 @@ class TMMT_Resources {
 		$row = array(
 			'topic'      => $topic,
 			'title'      => tmmt_clean_line( isset( $data['title'] ) ? $data['title'] : '' ),
-			// A text field on purpose: any URL, including a #section link copied from a club page.
+			// A text field on purpose: any URL, including a link to a section of a club page.
 			'link'       => esc_url_raw( trim( isset( $data['link'] ) ? (string) $data['link'] : '' ) ),
 			'note'       => tmmt_clean_line( isset( $data['note'] ) ? $data['note'] : '' ),
 			'sort_order' => isset( $data['sort_order'] ) ? (int) $data['sort_order'] : 0,

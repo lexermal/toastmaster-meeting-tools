@@ -70,7 +70,7 @@ The tools are mobile first and follow the site theme, including dark style varia
   - How many missed meetings make a member drifting or inactive, and how many days members (not seen in a meeting) and feedback are kept before they are deleted.
   - Edit the agenda points: name, category, default green / yellow / red times, whether the timekeeper times them, and their order (drag to change it).
   - **E-mails and member progress**: one switch per recap section and per e-mail type, how often the goal e-mail goes out, how long feedback of members who share it with their mentor is kept, how many upcoming meetings the club manager syncs and how far back it loads past meetings. See [E-mails](#e-mails-and-when-they-go-out).
-- **Recommended resources**: the club's own links behind each topic the tips know (speech skills such as "Vocal variety", the roles, Pathways levels 1 to 5). Per topic any number of resources (title, link, optional note such as "4 min"), in the order you drag them. A link can be any URL: a video, a PDF or a section of a club page copied with the # button. Topics are fixed: none can be added or renamed (no rule would point to them). The plugin ships no content: a topic without resources is never recommended.
+- **Recommended resources**: the club's own links behind each topic the tips know (speech skills such as "Vocal variety", the roles, Pathways levels 1 to 5). Per topic any number of resources (title, link, optional note such as "4 min"), in the order you drag them. A link can be any URL: a video, a PDF or a section of a club page. Topics are fixed: none can be added or renamed (no rule would point to them). The plugin ships no content: a topic without resources is never recommended.
 - **E-mail log**: every e-mail that was queued, skipped, sent, retried or failed, with its full text, per day for the last 30 days.
 
 ### Member progress page
@@ -98,10 +98,6 @@ The plugin never sends e-mail itself: it queues it, and the club manager sends i
 | Personal link | The member | When the VPE clicks "Send new personal link" (no flag needed) or after a forgot-link request. |
 
 **"Yes, I'll take it".** The recap's next step (a role or a speech slot) can carry a "Yes, I'll take it" link; for a speech slot the member fills in the title and description later in easy-Speak. It opens `/?tmmt_take=<code>`, a small page outside the theme. The code is single use, bound to one member, meeting and role slot, and runs out when the meeting starts. The page first checks the synced meeting: already taken → "Sorry, this role was just taken" plus a link to the meeting's easy-Speak sign-up page. Otherwise the member confirms (a plain link click never books anything, because mail apps open links on their own), the club manager assigns the role in easy-Speak and reads the meeting again, and the page shows "Done!", "taken" or "That didn't work, please sign up on easy-Speak". This takes up to a minute while the club manager polls every minute. Without the `take_role` flag there is no link.
-
-### Section links
-
-Every heading and every Details block on posts and pages gets an id from its text when saved ("Vocal variety" → `#vocal-variety`). It is only added when missing, so renaming a heading later keeps the id and old links keep working. A small # button next to the heading copies the link and shows "Link copied" (on hover on a computer, always faintly visible on phones). Opening a link with a #hash opens the collapsed section around it and scrolls there. Use it to link a resource to one section of a club page.
 
 ### Housekeeping
 
@@ -395,9 +391,6 @@ docker compose run --rm -T -v $PWD/tests:/tests:ro cli wp eval-file /tests/recap
 
 # First-time role, goal, mentor and forgot-link e-mails on the tick (made-up members "mm-...")
 docker compose run --rm -T -v $PWD/tests:/tests:ro cli wp eval-file /tests/member-mails-smoke.php
-
-# Section links: ids added on save and kept after a rename
-docker compose run --rm -T -v $PWD/tests:/tests:ro cli wp eval-file /tests/anchors-smoke.php
 
 # Next-meeting card and its .ics
 docker compose run --rm -v $PWD/tests:/tests:ro cli wp eval-file /tests/next-meeting-card-smoke.php

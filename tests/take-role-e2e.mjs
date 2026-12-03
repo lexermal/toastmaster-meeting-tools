@@ -1,10 +1,9 @@
 /**
  * Browser check for step 5: the "Yes, take this role" page (?tmmt_take=CODE) at phone width with all three
  * club manager results (assigned / taken / failed, simulated by reporting the request like the bridge does),
- * the local "already taken" check, single use and a bad code; and the section links: the "#" button copies
- * the link and shows "Link copied", a #hash opens the collapsed section around its target.
- * Creates a made-up member and meeting (tm_id / es_meeting_id "tr-e...") and a page "tr-e-anchors" via
- * WP-CLI in Docker and deletes them again.
+ * the local "already taken" check, single use and a bad code.
+ * Creates a made-up member and meeting (tm_id / es_meeting_id "tr-e...") via WP-CLI in Docker and deletes
+ * them again.
  *   node tests/take-role-e2e.mjs [baseUrl] [screenshotDir]
  */
 import { execFileSync } from 'node:child_process';
@@ -31,8 +30,7 @@ const wp = ( code ) => execFileSync( 'docker', [ 'compose', 'run', '--rm', '-T',
 const cleanup = `global $wpdb; wp_set_current_user(1);
 foreach ( $wpdb->get_col( "SELECT id FROM " . tmmt_table( 'meetings' ) . " WHERE es_meeting_id LIKE 'tr-e%'" ) as $id ) { TMMT_Meetings::delete( (int) $id ); }
 foreach ( array( 'members', 'requests', 'member_summary' ) as $t ) { $wpdb->query( "DELETE FROM " . tmmt_table( $t ) . " WHERE tm_id LIKE 'tr-e%'" ); }
-update_option( 'tmmt_take_codes', array_filter( (array) get_option( 'tmmt_take_codes', array() ), static fn( $c ) => 0 !== strpos( $c['tm_id'], 'tr-e' ) ), false );
-$p = get_page_by_path( 'tr-e-anchors' ); if ( $p ) { wp_delete_post( $p->ID, true ); }`;
+update_option( 'tmmt_take_codes', array_filter( (array) get_option( 'tmmt_take_codes', array() ), static fn( $c ) => 0 !== strpos( $c['tm_id'], 'tr-e' ) ), false );`;
 
 // One member with the take_role flag, one upcoming meeting with open Timekeeper, Grammarian and Speaker
 // slots, one code per scenario. The meeting goes on a day without any meeting: a new synced meeting takes
@@ -53,27 +51,10 @@ foreach ( array( 'assigned', 'taken', 'failed' ) as $k ) { $codes[ $k ] = TMMT_T
 $codes['local'] = TMMT_Take_Role::create( 'tr-e1', $slot( 'grammarian', 'tr2' ) );
 $codes['speech'] = TMMT_Take_Role::create( 'tr-e1', $slot( 'speaker', 'tr3' ) );
 $codes['meeting'] = $m;
-wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_name' => 'tr-e-anchors', 'post_title' => 'Anchor test', 'post_content' => '<!-- wp:heading -->
-<h2 class="wp-block-heading">Vocal variety</h2>
-<!-- /wp:heading -->
-
-<!-- wp:paragraph -->
-<p>' . str_repeat( 'Filler text to make the page long. ', 120 ) . '</p>
-<!-- /wp:paragraph -->
-
-<!-- wp:details -->
-<details class="wp-block-details"><summary>Eye contact</summary><!-- wp:heading {"level":3} -->
-<h3 class="wp-block-heading">Look at one person</h3>
-<!-- /wp:heading -->
-
-<!-- wp:paragraph -->
-<p>Hidden until opened.</p>
-<!-- /wp:paragraph --></details>
-<!-- /wp:details -->' ) );
 echo wp_json_encode( $codes );`;
 
 const codes = JSON.parse( wp( setup ) );
-ok( codes.assigned && codes.taken && codes.failed && codes.local, 'member, meeting, codes and the anchor page created' );
+ok( codes.assigned && codes.taken && codes.failed && codes.local, 'member, meeting and codes created' );
 // Like the bridge: report the request of a code.
 const report = ( code, status, result ) => wp( `$c = TMMT_Take_Role::get( '${ code }' ); $r = TMMT_Requests::get( 'code', $c['request'] ); wp_set_current_user( 1 ); $out = wp_get_ability( 'tm-meeting-tools/report-request' )->execute( array( 'id' => $r['id'], 'status' => '${ status }', 'result' => json_decode( '${ JSON.stringify( result ) }', true ) ) ); echo is_wp_error( $out ) ? 'error' : 'ok';` );
 
@@ -156,43 +137,6 @@ try {
 	ok( bg === 'rgb(18, 20, 23)', 'dark mode background (' + bg + ')' );
 	await dp.screenshot( { path: `${ SHOTS }/take-role-dark.png` } );
 
-	// ---- Section links ----
-	const desk = await browser.newContext( { viewport: { width: 1200, height: 800 } } );
-	await desk.grantPermissions( [ 'clipboard-read', 'clipboard-write' ], { origin: BASE } );
-	const ap = await desk.newPage();
-	ap.errors = [];
-	ap.on( 'pageerror', ( e ) => ap.errors.push( e.message ) );
-	await ap.goto( `${ BASE }/tr-e-anchors/` );
-	const h2 = ap.locator( 'h2#vocal-variety' );
-	ok( await h2.count() === 1, 'heading has its saved id #vocal-variety' );
-	const btn = h2.locator( '.tmmt-anchor' );
-	const op = async ( loc ) => Number( await loc.evaluate( ( e ) => getComputedStyle( e ).opacity ) );
-	ok( await op( btn ) === 0, 'desktop: "#" hidden until hover' );
-	await h2.hover();
-	await ap.waitForTimeout( 300 );
-	ok( await op( btn ) > 0.5, 'desktop: "#" shown on hover' );
-	await btn.click();
-	ok( await h2.locator( '.tmmt-anchor-msg' ).textContent() === 'Link copied', '"Link copied" shown' );
-	const clip = await ap.evaluate( () => navigator.clipboard.readText() );
-	ok( clip === `${ BASE }/tr-e-anchors/#vocal-variety`, 'clipboard holds the section link: ' + clip );
-	await ap.screenshot( { path: `${ SHOTS }/anchors-copied.png`, clip: { x: 0, y: 0, width: 1200, height: 400 } } );
-	const det = ap.locator( 'details#eye-contact' );
-	await det.locator( 'summary .tmmt-anchor' ).click( { force: true } );
-	ok( ! await det.evaluate( ( d ) => d.open ), '"#" in a section title copies without opening the section' );
-	ok( ( await ap.evaluate( () => navigator.clipboard.readText() ) ).endsWith( '#eye-contact' ), 'section link copied' );
-
-	await ap.goto( `${ BASE }/tr-e-anchors/#look-at-one-person` );
-	await ap.waitForTimeout( 500 );
-	ok( await det.evaluate( ( d ) => d.open ), 'link to a heading inside a collapsed section opens it' );
-	const top = await ap.locator( '#look-at-one-person' ).evaluate( ( e ) => e.getBoundingClientRect().top );
-	ok( top >= 0 && top < 800, 'and scrolls there (' + Math.round( top ) + ' px from the top)' );
-	ok( ! ap.errors.length, 'no JavaScript errors on the anchor page: ' + ap.errors.join( '; ' ) );
-
-	const mp = await phone();
-	await mp.goto( `${ BASE }/tr-e-anchors/` );
-	const mop = await op( mp.locator( 'h2#vocal-variety .tmmt-anchor' ) );
-	ok( mop > 0 && mop < 0.6, 'phone: "#" faintly visible (' + mop + ')' );
-	await mp.screenshot( { path: `${ SHOTS }/anchors-phone.png` } );
 } finally {
 	await browser.close();
 	wp( cleanup );
