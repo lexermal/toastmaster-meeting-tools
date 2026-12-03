@@ -40,8 +40,9 @@
 					cut = n;
 				}
 			} );
-			// Guests are not rated, so the Ah-Counter does not count them.
-			return agenda.slice( 0, cut ).filter( ( i ) => i.person_name && i.red_sec > 0 && ! i.is_guest );
+			// Guests are not rated, so the Ah-Counter does not count them. Untimed "other" points such as
+			// Meet and Greet got a time window too (15 min), but nobody speaks to the room there.
+			return agenda.slice( 0, cut ).filter( ( i ) => i.person_name && i.red_sec > 0 && ! i.is_guest && ! ( i.category === 'other' && ! i.timed ) );
 		}
 
 		const savedFor = ( id ) => history.find( ( x ) => x.agenda_item_id === id );
