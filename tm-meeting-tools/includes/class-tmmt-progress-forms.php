@@ -1,7 +1,7 @@
 <?php
 /**
- * Forms of the progress page: forgot link (no valid link), the survey (plan section 3, pre-filled with the
- * last answers), the goal form (also used by the mentor for a mentee), busy periods and settings.
+ * Forms of the progress page: forgot link (no valid link), the goal form (also used by the mentor for a
+ * mentee and by the survey), busy periods and settings. The survey itself: TMMT_Progress_Survey.
  *
  * @package TM_Meeting_Tools
  */
@@ -23,6 +23,7 @@ class TMMT_Progress_Forms {
 	 * @return string
 	 */
 	public static function open( $action, $viewer, $extra = array(), $class = 'tmmt-form' ) {
+		// The current address minus the message: it carries the personal code, tab and path back after the post.
 		$out = '<form method="post" class="' . esc_attr( $class ) . '" action="' . esc_url( remove_query_arg( array( 'tmmt_msg' ) ) ) . '"><input type="hidden" name="tmmt_action" value="' . esc_attr( $action ) . '">';
 		if ( $viewer ) {
 			$out .= '<input type="hidden" name="token" value="' . esc_attr( TMMT_Progress_Page::token( $viewer ) ) . '">';
@@ -42,7 +43,7 @@ class TMMT_Progress_Forms {
 	 * @param string $class Extra class.
 	 * @return string
 	 */
-	private static function field( $id, $label, $input, $class = '' ) {
+	public static function field( $id, $label, $input, $class = '' ) {
 		return '<p class="tmmt-field ' . esc_attr( $class ) . '"><label for="' . esc_attr( $id ) . '">' . esc_html( $label ) . '</label>' . $input . '</p>';
 	}
 
@@ -87,17 +88,20 @@ class TMMT_Progress_Forms {
 	}
 
 	/**
-	 * Goal fields (type, target, deadline, notes), pre-filled.
+	 * Goal fields (type, target, deadline, notes), pre-filled. The deadline can't be earlier than the goal
+	 * allows (TMMT_Goals::earliest_deadlines()): the date field's min and the note below it follow the
+	 * chosen goal (progress.js, from data-earliest); the server checks it again on save.
 	 *
-	 * @param string     $prefix ID prefix.
-	 * @param array|null $goal   Current goal.
+	 * @param string     $prefix   ID prefix.
+	 * @param array|null $goal     Current goal.
+	 * @param array      $earliest TMMT_Goals::earliest_deadlines() for the member and path.
 	 * @return string
 	 */
-	public static function goal_fields( $prefix, $goal ) {
+	public static function goal_fields( $prefix, $goal, $earliest ) {
 		$goal  = $goal ? $goal : array(
 			'goal_type' => 'complete_level',
 			'target'    => '1',
-			'deadline'  => wp_date( 'Y-m-d', strtotime( '+3 months' ) ),
+			'deadline'  => '',
 			'notes'     => '',
 		);
 		$type  = $goal['goal_type'];
@@ -108,14 +112,23 @@ class TMMT_Progress_Forms {
 			/* translators: %d: level. */
 			$levels[ $i ] = sprintf( __( 'Level %d', 'tm-meeting-tools' ), $i );
 		}
+		$min      = TMMT_Goals::earliest_deadline( $type, $goal['target'], $earliest );
+		$deadline = '' !== (string) $goal['deadline'] ? $goal['deadline'] : max( $min, wp_date( 'Y-m-d', strtotime( '+3 months' ) ) );
+		$note     = in_array( $type, array( 'event', 'contest' ), true ) ? '' : sprintf(
+			/* translators: %s: date. */
+			'first_role' === $type ? __( 'The earliest date to reach this goal is %s, the next meeting where this role is free (or in 2 weeks).', 'tm-meeting-tools' ) : __( 'The earliest date to reach this goal is %s, because meetings happen every 2 weeks.', 'tm-meeting-tools' ),
+			TMMT_Recommend_Text::date( $min ) . ' ' . wp_date( 'Y', strtotime( $min . ' 12:00' ) )
+		);
 		// progress.js sets data-goal-type, which hides the other target fields; without JS all show.
-		$out  = '<div class="tmmt-goal-fields">';
+		$out  = '<div class="tmmt-goal-fields" data-earliest="' . esc_attr( wp_json_encode( $earliest ) ) . '">';
 		$out .= self::field( $prefix . '-type', __( 'Goal for this path', 'tm-meeting-tools' ), self::select( $prefix . '-type', 'goal_type', TMMT_Goals::type_labels(), $type ) );
 		$out .= self::field( $prefix . '-level', __( 'Which level?', 'tm-meeting-tools' ), self::select( $prefix . '-level', 'target_level', $levels, 'complete_level' === $type ? $goal['target'] : '1' ), 'tmmt-for-complete_level' );
 		$out .= self::field( $prefix . '-count', __( 'How many speeches?', 'tm-meeting-tools' ), '<input class="tmmt-input" type="number" min="1" max="50" id="' . esc_attr( $prefix ) . '-count" name="target_count" value="' . esc_attr( 'speeches' === $type ? $goal['target'] : '3' ) . '">', 'tmmt-for-speeches' );
 		$out .= self::field( $prefix . '-role', __( 'Which role?', 'tm-meeting-tools' ), self::select( $prefix . '-role', 'target_role', $roles, 'first_role' === $type ? $goal['target'] : 'toastmaster' ), 'tmmt-for-first_role' );
 		$out .= self::field( $prefix . '-text', __( 'Which event or contest?', 'tm-meeting-tools' ), '<input class="tmmt-input" id="' . esc_attr( $prefix ) . '-text" name="target_text" maxlength="190" value="' . esc_attr( in_array( $type, array( 'event', 'contest' ), true ) ? $goal['target'] : '' ) . '" placeholder="' . esc_attr__( 'e.g. job interview, wedding speech', 'tm-meeting-tools' ) . '">', 'tmmt-for-event tmmt-for-contest' );
-		$out .= self::field( $prefix . '-deadline', __( 'By when?', 'tm-meeting-tools' ), '<input class="tmmt-input" type="date" required id="' . esc_attr( $prefix ) . '-deadline" name="deadline" value="' . esc_attr( (string) $goal['deadline'] ) . '">' );
+		$date = '<input class="tmmt-input" type="date" required id="' . esc_attr( $prefix ) . '-deadline" name="deadline" min="' . esc_attr( $min ) . '" value="' . esc_attr( (string) $deadline ) . '" aria-describedby="' . esc_attr( $prefix ) . '-earliest">';
+		$date .= '<span class="tmmt-muted tmmt-earliest" id="' . esc_attr( $prefix ) . '-earliest" aria-live="polite">' . esc_html( $note ) . '</span>';
+		$out .= self::field( $prefix . '-deadline', __( 'By when?', 'tm-meeting-tools' ), $date );
 		$out .= self::field( $prefix . '-notes', __( 'Notes for your mentor (the real goal behind it)', 'tm-meeting-tools' ), '<textarea class="tmmt-input" rows="3" id="' . esc_attr( $prefix ) . '-notes" name="notes" maxlength="2000">' . esc_textarea( $goal['notes'] ) . '</textarea>' );
 		return $out . '</div>';
 	}
@@ -133,72 +146,8 @@ class TMMT_Progress_Forms {
 		$prefix = 'tmmt-goal-' . ( $mentee ? $mentee : 'me' );
 		$extra  = array( 'path' => $path_id ) + ( $mentee ? array( 'mentee' => $mentee ) : array() );
 		$out    = '<details class="tmmt-fold"><summary class="tmmt-btn">' . esc_html( $goal ? __( 'Change goal', 'tm-meeting-tools' ) : __( 'Set a goal', 'tm-meeting-tools' ) ) . '</summary>';
-		$out   .= self::open( 'goal', $viewer, $extra ) . self::goal_fields( $prefix, $goal );
+		$out   .= self::open( 'goal', $viewer, $extra ) . self::goal_fields( $prefix, $goal, TMMT_Progress_Page::earliest( $mentee ? $mentee : $viewer['tm_id'], $path_id ) );
 		return $out . '<button type="submit" class="tmmt-btn tmmt-btn--primary">' . esc_html__( 'Save goal', 'tm-meeting-tools' ) . '</button></form></details>';
-	}
-
-	/**
-	 * The survey: the member part always, the path part for the chosen path. "Which path are you on?"
-	 * only while there is no speech in any path yet.
-	 *
-	 * @param array  $viewer Member.
-	 * @param string $which  Path id, or '1' for "no path chosen".
-	 * @return string
-	 */
-	public static function survey( $viewer, $which ) {
-		$summary  = TMMT_Summary::get( $viewer['tm_id'] );
-		$summary  = $summary ? $summary : TMMT_Summary::rebuild( $viewer['tm_id'] );
-		$paths    = TMMT_Pathways::paths();
-		$path_id  = isset( $paths[ $which ] ) ? $which : (string) $summary['default_path'];
-		$no_path  = ! array_filter( array_column( $summary['paths'], 'speeches' ) );
-		$member   = TMMT_Survey::get( $viewer['tm_id'] );
-		$answers  = '' !== $path_id ? TMMT_Survey::get( $viewer['tm_id'], $path_id ) : array();
-		$roles    = array( '' => __( '(none)', 'tm-meeting-tools' ) ) + TMMT_Role_Ladder::labels();
-		unset( $roles['speaker'], $roles['table_topic'] );
-		$out  = '<p><a class="tmmt-link" href="' . esc_url( remove_query_arg( array( 'survey', 'tmmt_msg' ) ) ) . '">' . esc_html__( '← Back to your progress', 'tm-meeting-tools' ) . '</a></p>';
-		$out .= '<h2 class="tmmt-h">' . esc_html__( 'Your goals and wishes', 'tm-meeting-tools' ) . '</h2>';
-		$out .= self::open( 'survey', $viewer, $no_path ? array() : array( 'path' => $path_id ) );
-		$out .= '<fieldset class="tmmt-card"><legend>' . esc_html__( 'About you', 'tm-meeting-tools' ) . '</legend>';
-		$out .= self::field(
-			'tmmt-rpm',
-			__( 'How many roles per month is fine for you?', 'tm-meeting-tools' ),
-			self::select(
-				'tmmt-rpm',
-				'roles_per_month',
-				array(
-					'1'     => __( '1', 'tm-meeting-tools' ),
-					'2'     => __( '2', 'tm-meeting-tools' ),
-					'every' => __( 'Every meeting', 'tm-meeting-tools' ),
-				),
-				isset( $member['roles_per_month'] ) ? $member['roles_per_month'] : 'every'
-			)
-		);
-		$out .= '</fieldset>';
-		$out .= '<fieldset class="tmmt-card"><legend>' . esc_html( '' !== $path_id && ! $no_path ? $paths[ $path_id ] : __( 'Your path', 'tm-meeting-tools' ) ) . '</legend>';
-		if ( $no_path ) {
-			$out .= self::field( 'tmmt-path', __( 'Which path are you on?', 'tm-meeting-tools' ), self::select( 'tmmt-path', 'path', $paths, $path_id ) );
-		}
-		$goal = '' !== $path_id ? TMMT_Goals::get( $viewer['tm_id'], $path_id ) : null;
-		$out .= self::goal_fields( 'tmmt-survey-goal', $goal );
-		$out .= self::field(
-			'tmmt-freq',
-			__( 'How often do you want to give a speech?', 'tm-meeting-tools' ),
-			self::select(
-				'tmmt-freq',
-				'speech_frequency',
-				array(
-					'month'   => __( 'Every month', 'tm-meeting-tools' ),
-					'6weeks'  => __( 'Every 6 weeks', 'tm-meeting-tools' ),
-					'2months' => __( 'Every 2 months', 'tm-meeting-tools' ),
-					'ready'   => __( 'When I\'m ready', 'tm-meeting-tools' ),
-				),
-				isset( $answers['speech_frequency'] ) ? $answers['speech_frequency'] : '6weeks'
-			)
-		);
-		$out .= self::field( 'tmmt-try', __( 'A role you\'d like to try next? (optional)', 'tm-meeting-tools' ), self::select( 'tmmt-try', 'role_try', $roles, isset( $answers['role_try'] ) ? $answers['role_try'] : '' ) );
-		$out .= self::field( 'tmmt-avoid', __( 'One you\'d rather avoid for now? (optional)', 'tm-meeting-tools' ), self::select( 'tmmt-avoid', 'role_avoid', $roles, isset( $answers['role_avoid'] ) ? $answers['role_avoid'] : '' ) );
-		$out .= '</fieldset>';
-		return $out . '<button type="submit" class="tmmt-btn tmmt-btn--primary">' . esc_html__( 'Save', 'tm-meeting-tools' ) . '</button></form>';
 	}
 
 	/**

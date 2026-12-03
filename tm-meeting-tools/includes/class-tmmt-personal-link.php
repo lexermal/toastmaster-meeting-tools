@@ -1,9 +1,12 @@
 <?php
 /**
  * Personal links to the progress page (plan section 10): a short random code per member, e.g.
- * …/progress/?k=7fQ2xK9mPa4tLw (14 characters from 62, ~83 bits, can't be guessed). "Send new personal
- * link" replaces the code, so the old link stops working. Lookups are rate-limited per IP. After a good
- * lookup the code moves into a cookie and the address bar loses it, so it doesn't end up in shared links.
+ * …/progress/7fQ2xK9mPa4tLw (14 characters from 62, ~83 bits, can't be guessed). "Send new personal
+ * link" replaces the code, so the old link stops working. Lookups are rate-limited per IP.
+ *
+ * The code stays in the address and no cookie is set: two personal links (a mentor testing a mentee's
+ * view, two people on one computer) open side by side in one browser, each showing its own member. Every
+ * link and form on the page carries the code. Older links in the form …/progress/?k=CODE keep working.
  *
  * Forgot link: a member types their easy-Speak username; a forgot_link request goes to the club manager,
  * which e-mails the link to their easy-Speak address. Same answer for known and unknown usernames.
@@ -19,7 +22,12 @@ defined( 'ABSPATH' ) || exit;
 class TMMT_Personal_Link {
 
 	const CODE_LENGTH = 14;
-	const COOKIE      = 'tmmt_progress';
+
+	/** Query var of the code in …/progress/CODE (set by the rewrite rule). */
+	const QUERY_VAR = 'tmmt_k';
+
+	/** Bump to flush the rewrite rules again after a change to them (plugin upgrade). */
+	const REWRITE_VERSION = '1';
 
 	/** Wrong codes one IP may try per window before it is blocked for the rest of it. */
 	const MAX_BAD_LOOKUPS = 10;
@@ -29,6 +37,36 @@ class TMMT_Personal_Link {
 	const FORGOT_PER_USER_DAY = 3;
 	const FORGOT_PER_IP_DAY   = 5;
 	const FORGOT_GLOBAL_DAY   = 30;
+
+	/**
+	 * Hooks: the …/progress/CODE address.
+	 */
+	public static function init() {
+		add_filter( 'query_vars', static fn( $vars ) => array_merge( $vars, array( self::QUERY_VAR ) ) );
+		add_action( 'init', array( __CLASS__, 'rewrite' ) );
+	}
+
+	/**
+	 * Rewrite rule for the progress page with a code as the last path segment. The rules are flushed once
+	 * when the page's address or the rule changes (activation, upgrade, page renamed or moved), not on
+	 * every request: flushing is slow.
+	 */
+	public static function rewrite() {
+		$url = self::page_url();
+		if ( '' === $url || ! get_option( 'permalink_structure' ) ) {
+			return;
+		}
+		$uri = get_page_uri( (int) get_option( 'tmmt_progress_page_id' ) );
+		if ( ! $uri ) {
+			return;
+		}
+		add_rewrite_rule( '^' . preg_quote( $uri, '#' ) . '/([A-Za-z0-9]{' . self::CODE_LENGTH . '})/?$', 'index.php?pagename=' . $uri . '&' . self::QUERY_VAR . '=$matches[1]', 'top' );
+		$stamp = $uri . '|' . self::REWRITE_VERSION;
+		if ( get_option( 'tmmt_progress_rewrite' ) !== $stamp ) {
+			flush_rewrite_rules( false );
+			update_option( 'tmmt_progress_rewrite', $stamp, false );
+		}
+	}
 
 	/**
 	 * A new random code.
@@ -121,11 +159,27 @@ class TMMT_Personal_Link {
 	 * @return string
 	 */
 	public static function url( $code, $path_id = '' ) {
-		$args = array( 'k' => $code );
-		if ( '' !== $path_id ) {
-			$args['path'] = $path_id;
+		$page = self::page_url();
+		$args = '' !== $path_id ? array( 'path' => $path_id ) : array();
+		// Pretty permalinks: the code is the last path segment (rewrite()). Plain permalinks: ?k=CODE.
+		if ( '' !== $page && get_option( 'permalink_structure' ) && false === strpos( $page, '?' ) ) {
+			return add_query_arg( $args, trailingslashit( $page ) . rawurlencode( $code ) . '/' );
 		}
-		return add_query_arg( $args, self::page_url() ? self::page_url() : home_url( '/' ) );
+		return add_query_arg( array( 'k' => $code ) + $args, '' !== $page ? $page : home_url( '/' ) );
+	}
+
+	/**
+	 * Code of the current request: from …/progress/CODE, or the older ?k=CODE. '' when none.
+	 *
+	 * @return string
+	 */
+	public static function request_code() {
+		$code = (string) get_query_var( self::QUERY_VAR );
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the code is the credential itself.
+		if ( '' === $code && isset( $_GET['k'] ) ) {
+			$code = sanitize_text_field( wp_unslash( $_GET['k'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		}
+		return preg_match( '/^[A-Za-z0-9]{1,64}$/', $code ) ? $code : '';
 	}
 
 	/**
@@ -164,38 +218,6 @@ class TMMT_Personal_Link {
 		}
 		$member = wp_list_filter( TMMT_Members::all(), array( 'tm_id' => (string) $tm_id ) );
 		return reset( $member );
-	}
-
-	/**
-	 * Stores the code in a cookie (HTTP only, this site only).
-	 *
-	 * @param string $code Code.
-	 */
-	public static function set_cookie( $code ) {
-		if ( headers_sent() ) {
-			return;
-		}
-		setcookie(
-			self::COOKIE,
-			$code,
-			array(
-				'expires'  => time() + 180 * DAY_IN_SECONDS,
-				'path'     => COOKIEPATH ? COOKIEPATH : '/',
-				'secure'   => is_ssl(),
-				'httponly' => true,
-				'samesite' => 'Lax',
-			)
-		);
-		$_COOKIE[ self::COOKIE ] = $code;
-	}
-
-	/**
-	 * Code from the cookie, '' when none.
-	 *
-	 * @return string
-	 */
-	public static function cookie_code() {
-		return isset( $_COOKIE[ self::COOKIE ] ) ? sanitize_text_field( wp_unslash( $_COOKIE[ self::COOKIE ] ) ) : '';
 	}
 
 	/**

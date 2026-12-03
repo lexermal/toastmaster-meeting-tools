@@ -1,9 +1,11 @@
 <?php
 /**
  * The member progress page, shortcode [tm_progress] (plan section 2): opened with the personal link
- * (?k=CODE, then a cookie), path chosen with &path=<id>. Handles the page's own forms (goal, survey, busy
- * periods, settings, forgot link) with a redirect after each post. Reading the page only reads the
- * database (mostly member_summary); nothing external is called.
+ * (…/progress/CODE, older links …/progress/?k=CODE). The code stays in the address and every link and
+ * form on the page carries it (no cookie), so two personal links work side by side in one browser.
+ * Tabs: ?tab=overview|meetings|goals|busy|settings|mentees; path chosen with &path=<id>. Handles the
+ * page's own forms (goal, survey, busy periods, settings, forgot link) with a redirect after each post.
+ * Reading the page only reads the database; nothing external is called.
  *
  * @package TM_Meeting_Tools
  */
@@ -15,6 +17,8 @@ defined( 'ABSPATH' ) || exit;
  */
 class TMMT_Progress_Page {
 
+	const TABS = array( 'overview', 'meetings', 'goals', 'busy', 'settings', 'mentees' );
+
 	/** @var array|null|false Member viewing the page; false until resolved. */
 	private static $viewer = false;
 
@@ -25,8 +29,13 @@ class TMMT_Progress_Page {
 	 * Hooks.
 	 */
 	public static function init() {
+		TMMT_Personal_Link::init();
 		add_action( 'init', static fn() => add_shortcode( 'tm_progress', array( __CLASS__, 'shortcode' ) ) );
 		add_action( 'template_redirect', array( __CLASS__, 'route' ) );
+		// WordPress would otherwise "correct" …/progress/CODE/ to …/progress/ and lose the code.
+		add_filter( 'redirect_canonical', static fn( $to ) => '' !== TMMT_Personal_Link::request_code() && self::is_page() ? false : $to );
+		add_filter( 'the_title', array( __CLASS__, 'title' ), 10, 2 );
+		add_filter( 'document_title_parts', array( __CLASS__, 'document_title' ) );
 	}
 
 	/**
@@ -40,7 +49,43 @@ class TMMT_Progress_Page {
 	}
 
 	/**
-	 * Link in the address bar → cookie + clean URL; form posts → action + redirect.
+	 * Whether the survey is open (it has its own big heading).
+	 *
+	 * @return bool
+	 */
+	private static function is_survey() {
+		return isset( $_GET['survey'] ) && null !== self::viewer(); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	}
+
+	/**
+	 * The page heading while the survey is open: "My goals and wishes".
+	 *
+	 * @param string $title   Title.
+	 * @param int    $post_id Post.
+	 * @return string
+	 */
+	public static function title( $title, $post_id = 0 ) {
+		if ( ! is_admin() && self::is_page() && get_queried_object_id() === (int) $post_id && self::is_survey() ) {
+			return __( 'My goals and wishes', 'tm-meeting-tools' );
+		}
+		return $title;
+	}
+
+	/**
+	 * The browser tab title while the survey is open.
+	 *
+	 * @param array $parts Title parts.
+	 * @return array
+	 */
+	public static function document_title( $parts ) {
+		if ( self::is_page() && self::is_survey() ) {
+			$parts['title'] = __( 'My goals and wishes', 'tm-meeting-tools' );
+		}
+		return $parts;
+	}
+
+	/**
+	 * No caching, no referrer; form posts → action + redirect.
 	 */
 	public static function route() {
 		if ( ! self::is_page() ) {
@@ -51,19 +96,9 @@ class TMMT_Progress_Page {
 			define( 'DONOTCACHEPAGE', true );
 		}
 		nocache_headers();
+		// The code is in the address: never send it to other sites as a referrer.
 		header( 'Referrer-Policy: no-referrer' );
 		// phpcs:disable WordPress.Security.NonceVerification -- the personal code and the per-member token protect these.
-		if ( isset( $_GET['k'] ) ) {
-			$code   = sanitize_text_field( wp_unslash( $_GET['k'] ) );
-			$member = TMMT_Personal_Link::lookup( $code );
-			if ( ! is_wp_error( $member ) ) {
-				TMMT_Personal_Link::set_cookie( $code );
-				wp_safe_redirect( remove_query_arg( 'k' ) );
-				exit;
-			}
-			self::$error  = $member;
-			self::$viewer = null;
-		}
 		if ( 'POST' === ( isset( $_SERVER['REQUEST_METHOD'] ) ? $_SERVER['REQUEST_METHOD'] : '' ) && isset( $_POST['tmmt_action'] ) ) {
 			self::handle_post( wp_unslash( $_POST ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- cleaned per field.
 		}
@@ -71,14 +106,23 @@ class TMMT_Progress_Page {
 	}
 
 	/**
-	 * Member viewing the page (from the cookie), or null.
+	 * Code in the address, '' when none.
+	 *
+	 * @return string
+	 */
+	public static function code() {
+		return TMMT_Personal_Link::request_code();
+	}
+
+	/**
+	 * Member viewing the page (from the code in the address), or null.
 	 *
 	 * @return array|null
 	 */
 	public static function viewer() {
 		if ( false === self::$viewer ) {
 			self::$viewer = null;
-			$code         = TMMT_Personal_Link::cookie_code();
+			$code         = self::code();
 			if ( '' !== $code ) {
 				$member = TMMT_Personal_Link::lookup( $code );
 				if ( is_wp_error( $member ) ) {
@@ -92,13 +136,27 @@ class TMMT_Progress_Page {
 	}
 
 	/**
+	 * Link within the page, always with the viewer's code. The current path is kept unless $args sets
+	 * 'path' ('' drops it).
+	 *
+	 * @param array $args Query args (tab, path, meeting, mentee, survey).
+	 * @return string
+	 */
+	public static function link( $args = array() ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only view selection.
+		$keep = isset( $_GET['path'] ) && ! isset( $_GET['mentee'] ) ? array( 'path' => sanitize_key( $_GET['path'] ) ) : array();
+		$args = array_filter( array_merge( $keep, $args ), static fn( $v ) => '' !== (string) $v );
+		return add_query_arg( array_map( 'rawurlencode', $args ), TMMT_Personal_Link::url( self::code() ) );
+	}
+
+	/**
 	 * Per-member form token. Bound to the current link code, so a new link also ends old open forms.
 	 *
 	 * @param array $member Member.
 	 * @return string
 	 */
 	public static function token( $member ) {
-		return substr( hash_hmac( 'sha256', 'tmmt-progress|' . $member['tm_id'], wp_salt( 'nonce' ) . TMMT_Personal_Link::cookie_code() ), 0, 32 );
+		return substr( hash_hmac( 'sha256', 'tmmt-progress|' . $member['tm_id'], wp_salt( 'nonce' ) . self::code() ), 0, 32 );
 	}
 
 	/**
@@ -109,6 +167,50 @@ class TMMT_Progress_Page {
 	 */
 	public static function mentees( $member ) {
 		return array_values( wp_list_filter( TMMT_Members::all(), array( 'mentor_tm_id' => $member['tm_id'] ) ) );
+	}
+
+	/**
+	 * A member by easy-Speak id.
+	 *
+	 * @param string $tm_id Member.
+	 * @return array|null
+	 */
+	public static function member( $tm_id ) {
+		if ( '' === (string) $tm_id ) {
+			return null;
+		}
+		$m = wp_list_filter( TMMT_Members::all(), array( 'tm_id' => (string) $tm_id ) );
+		return $m ? reset( $m ) : null;
+	}
+
+	/**
+	 * Whether a path is a legacy path (offered only where the member already has data in it).
+	 *
+	 * @param string $path_id Path.
+	 * @return bool
+	 */
+	public static function is_legacy( $path_id ) {
+		$name = isset( TMMT_Pathways::paths()[ $path_id ] ) ? TMMT_Pathways::paths()[ $path_id ] : '';
+		// TMMT_Pathways::paths() marks legacy paths with this suffix; it has no other public flag.
+		$mark = ' ' . __( '(legacy)', 'tm-meeting-tools' );
+		return '' !== $name && substr( $name, -strlen( $mark ) ) === $mark;
+	}
+
+	/**
+	 * Earliest goal deadlines of a member for a path (survey date rule).
+	 *
+	 * @param string $tm_id   Member.
+	 * @param string $path_id Path ('' = none).
+	 * @return array TMMT_Goals::earliest_deadlines().
+	 */
+	public static function earliest( $tm_id, $path_id ) {
+		$progress = null;
+		if ( '' !== $path_id && isset( TMMT_Pathways::paths()[ $path_id ] ) ) {
+			$row      = TMMT_Summary::get( $tm_id, $path_id );
+			$progress = $row ? $row['progress'] : TMMT_Path_Progress::calculate( $path_id, array() );
+		}
+		$s = TMMT_Summary::get( $tm_id );
+		return TMMT_Goals::earliest_deadlines( $progress, $s ? array_keys( $s['roles'] ) : array(), TMMT_Member_Data::open_slots(), current_time( 'Y-m-d' ) );
 	}
 
 	/**
@@ -133,6 +235,28 @@ class TMMT_Progress_Page {
 			'deadline'  => isset( $post['deadline'] ) ? (string) $post['deadline'] : '',
 			'notes'     => isset( $post['notes'] ) ? (string) $post['notes'] : '',
 		);
+	}
+
+	/**
+	 * Saves a goal after checking the deadline against the earliest possible date (the browser checks it
+	 * too, but a form can be sent without the browser's check).
+	 *
+	 * @param string $tm_id   Member.
+	 * @param string $path_id Path.
+	 * @param array  $post    Posted data.
+	 * @param string $by      member|mentor.
+	 * @return array|WP_Error
+	 */
+	private static function save_goal( $tm_id, $path_id, $post, $by ) {
+		$data = self::goal_fields( $post );
+		if ( isset( TMMT_Pathways::paths()[ $path_id ] ) && in_array( $data['goal_type'], TMMT_Goals::TYPES, true ) && '' !== $data['deadline'] ) {
+			$min = TMMT_Goals::earliest_deadline( $data['goal_type'], $data['target'], self::earliest( $tm_id, $path_id ) );
+			if ( $data['deadline'] < $min ) {
+				/* translators: %s: date. */
+				return new WP_Error( 'tmmt_invalid', sprintf( __( 'The earliest date to reach this goal is %s, because meetings happen every 2 weeks.', 'tm-meeting-tools' ), TMMT_Recommend_Text::date( $min ) ) );
+			}
+		}
+		return TMMT_Goals::save( $tm_id, $path_id, $data, $by );
 	}
 
 	/**
@@ -169,19 +293,22 @@ class TMMT_Progress_Page {
 		$result = true;
 		switch ( $action ) {
 			case 'goal':
-				$result = TMMT_Goals::save( $target['tm_id'], $path, self::goal_fields( $post ), $by );
+				$result = self::save_goal( $target['tm_id'], $path, $post, $by );
 				break;
 			case 'goal_done':
 				TMMT_Goals::mark_done( $target['tm_id'], $path );
 				break;
 			case 'survey':
-				TMMT_Survey::save( $target['tm_id'], '', $post );
 				if ( '' !== $path ) {
-					$result = TMMT_Goals::save( $target['tm_id'], $path, self::goal_fields( $post ), 'member' );
+					$result = self::save_goal( $target['tm_id'], $path, $post, 'member' );
 					if ( ! is_wp_error( $result ) ) {
+						TMMT_Survey::save( $target['tm_id'], '', $post );
 						TMMT_Survey::save( $target['tm_id'], $path, $post );
 					}
+				} else {
+					$result = new WP_Error( 'tmmt_invalid', __( 'Please choose a path.', 'tm-meeting-tools' ) );
 				}
+				$back = add_query_arg( 'tab', 'goals', $back );
 				break;
 			case 'busy_add':
 				$result = TMMT_Survey::add_busy( $target['tm_id'], isset( $post['from'] ) ? (string) $post['from'] : '', isset( $post['to'] ) ? (string) $post['to'] : '', isset( $post['note'] ) ? (string) $post['note'] : '' );
@@ -203,7 +330,7 @@ class TMMT_Progress_Page {
 		}
 		if ( is_wp_error( $result ) ) {
 			// Shown once on the page after the redirect.
-			set_transient( 'tmmt_pe_' . md5( TMMT_Personal_Link::cookie_code() ), $result->get_error_message(), MINUTE_IN_SECONDS );
+			set_transient( 'tmmt_pe_' . md5( self::code() ), $result->get_error_message(), MINUTE_IN_SECONDS );
 			$args = array( 'tmmt_msg' => 'error' );
 			if ( 'survey' === $action ) {
 				$args['survey'] = '' === $path ? '1' : $path;
@@ -212,10 +339,10 @@ class TMMT_Progress_Page {
 			exit;
 		}
 		TMMT_Summary::rebuild( $target['tm_id'] );
-		if ( '' !== $path ) {
+		if ( '' !== $path && 'mentor' !== $by ) {
 			$back = add_query_arg( 'path', $path, $back );
 		}
-		wp_safe_redirect( add_query_arg( 'tmmt_msg', 'saved', $back ) . ( 'busy_add' === $action || 'busy_remove' === $action ? '#tmmt-busy' : '' ) );
+		wp_safe_redirect( add_query_arg( 'tmmt_msg', 'saved', $back ) );
 		exit;
 	}
 
@@ -227,7 +354,21 @@ class TMMT_Progress_Page {
 	public static function shortcode() {
 		wp_enqueue_style( 'tmmt-front' );
 		wp_enqueue_style( 'tmmt-progress', TMMT_URL . 'assets/css/progress.css', array( 'tmmt-front' ), TMMT_VERSION . '.' . (int) filemtime( TMMT_DIR . 'assets/css/progress.css' ) );
+		wp_enqueue_style( 'tmmt-progress-charts', TMMT_URL . 'assets/css/progress-charts.css', array( 'tmmt-progress' ), TMMT_VERSION . '.' . (int) filemtime( TMMT_DIR . 'assets/css/progress-charts.css' ) );
 		wp_enqueue_script( 'tmmt-progress', TMMT_URL . 'assets/js/progress.js', array(), TMMT_VERSION . '.' . (int) filemtime( TMMT_DIR . 'assets/js/progress.js' ), true );
+		wp_add_inline_script(
+			'tmmt-progress',
+			'window.tmmtProgress = ' . wp_json_encode(
+				array(
+					/* translators: %s: date. */
+					'earliest'     => __( 'The earliest date to reach this goal is %s, because meetings happen every 2 weeks.', 'tm-meeting-tools' ),
+					/* translators: %s: date. */
+					'earliestRole' => __( 'The earliest date to reach this goal is %s, the next meeting where this role is free (or in 2 weeks).', 'tm-meeting-tools' ),
+					'locale'       => str_replace( '_', '-', get_locale() ),
+				)
+			) . ';',
+			'before'
+		);
 		$viewer = self::viewer();
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only view selection.
 		$msg = isset( $_GET['tmmt_msg'] ) ? sanitize_key( $_GET['tmmt_msg'] ) : '';
@@ -237,11 +378,19 @@ class TMMT_Progress_Page {
 			return $out . '</div>';
 		}
 		if ( isset( $_GET['survey'] ) ) {
-			$out .= TMMT_Progress_Forms::survey( $viewer, sanitize_key( $_GET['survey'] ) );
+			$out .= TMMT_Progress_Survey::render( $viewer, sanitize_key( $_GET['survey'] ) );
 			return $out . '</div>';
 		}
-		$path = isset( $_GET['path'] ) ? sanitize_key( $_GET['path'] ) : '';
-		$out .= TMMT_Progress_View::page( $viewer, $path, isset( $_GET['mpath'] ) && is_array( $_GET['mpath'] ) ? array_map( 'sanitize_key', wp_unslash( $_GET['mpath'] ) ) : array() );
+		$tab = isset( $_GET['tab'] ) ? sanitize_key( $_GET['tab'] ) : 'overview';
+		$out .= TMMT_Progress_View::page(
+			$viewer,
+			array(
+				'tab'     => in_array( $tab, self::TABS, true ) ? $tab : 'overview',
+				'path'    => isset( $_GET['path'] ) ? sanitize_key( $_GET['path'] ) : '',
+				'meeting' => isset( $_GET['meeting'] ) ? absint( $_GET['meeting'] ) : 0,
+				'mentee'  => isset( $_GET['mentee'] ) ? sanitize_text_field( wp_unslash( $_GET['mentee'] ) ) : '',
+			)
+		);
 		// phpcs:enable
 		return $out . '</div>';
 	}
@@ -258,7 +407,7 @@ class TMMT_Progress_Page {
 			'expired' => __( 'That didn\'t work: the page was out of date. Please try again.', 'tm-meeting-tools' ),
 		);
 		if ( 'error' === $msg ) {
-			$key  = 'tmmt_pe_' . md5( TMMT_Personal_Link::cookie_code() );
+			$key  = 'tmmt_pe_' . md5( self::code() );
 			$text = get_transient( $key );
 			delete_transient( $key );
 			return $text ? '<p class="tmmt-notice tmmt-notice-error" role="alert">' . esc_html( $text ) . '</p>' : '';

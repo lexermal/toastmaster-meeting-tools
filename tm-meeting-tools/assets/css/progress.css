@@ -291,120 +291,6 @@
 	border-style: dashed;
 }
 
-.tmmt-mentee > summary {
-	display: flex;
-	justify-content: space-between;
-	align-items: center;
-	gap: 0.5rem;
-	cursor: pointer;
-	min-height: 44px;
-	font-weight: 700;
-}
-
-.tmmt-mentee[open] > summary {
-	margin-bottom: 0.75rem;
-}
-
-.tmmt-mentee .tmmt-card {
-	background: var(--tmmt-bg);
-}
-
-/* Filler chart */
-.tmmt-chart-wrap {
-	margin: 0;
-}
-
-.tmmt-chart {
-	width: 100%;
-	height: auto;
-	display: block;
-	overflow: visible;
-}
-
-.tmmt-chart-grid {
-	stroke: var(--tmmt-line);
-	stroke-width: 1;
-}
-
-.tmmt-chart-axis {
-	fill: var(--tmmt-muted);
-	font-size: 11px;
-}
-
-.tmmt-chart-line {
-	fill: none;
-	stroke-width: 2;
-	stroke-linejoin: round;
-	stroke-linecap: round;
-}
-
-.tmmt-chart-total {
-	stroke: var(--tmmt-fg);
-	stroke-width: 2.5;
-}
-
-.tmmt-chart-dot {
-	fill: var(--tmmt-fg);
-	stroke: var(--tmmt-surface);
-	stroke-width: 2;
-}
-
-.tmmt-chart-legend {
-	list-style: none;
-	padding: 0;
-	margin: 0.5rem 0;
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.4rem 1rem;
-	font-size: 0.9rem;
-}
-
-.tmmt-chart-legend li {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.35rem;
-}
-
-.tmmt-key {
-	width: 1rem;
-	height: 3px;
-	border-radius: 2px;
-	display: inline-block;
-}
-
-.tmmt-key-total {
-	background: var(--tmmt-fg);
-	height: 4px;
-}
-
-.tmmt-key-dot,
-.tmmt-key-square {
-	width: 0.6rem;
-	height: 0.6rem;
-	background: var(--tmmt-fg);
-	display: inline-block;
-	border-radius: 50%;
-}
-
-.tmmt-key-square {
-	border-radius: 2px;
-}
-
-.tmmt-table-scroll {
-	overflow-x: auto;
-}
-
-.tmmt-chart-table table {
-	border-collapse: collapse;
-	font-size: 0.9rem;
-}
-
-.tmmt-chart-table th,
-.tmmt-chart-table td {
-	padding: 0.25rem 0.6rem 0.25rem 0;
-	text-align: left;
-}
-
 .tmmt-progress .screen-reader-text {
 	position: absolute;
 	width: 1px;
@@ -414,10 +300,224 @@
 	white-space: nowrap;
 }
 
-.tmmt-updated {
-	font-size: 0.85rem;
-}
-
 .tmmt-next-step {
 	font-weight: 600;
+}
+
+/* Who is who: the member, their mentor, their mentees. */
+.tmmt-who {
+	margin: 0 0 1rem;
+}
+
+.tmmt-people {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin: 0;
+}
+
+.tmmt-person {
+	flex: 1 1 10rem;
+	padding: 0.6rem 0.8rem;
+	border: 1px solid var(--tmmt-line);
+	border-radius: var(--tmmt-radius);
+}
+
+.tmmt-person dt,
+.tmmt-badge {
+	font-size: 0.75rem;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	color: var(--tmmt-muted);
+	margin: 0;
+}
+
+.tmmt-person dd {
+	margin: 0.1rem 0 0;
+	font-weight: 600;
+}
+
+/* Tabs: links, so they work without JavaScript. Two rows of three on a phone, one row on wider screens. */
+.tmmt-tabs ul,
+.tmmt-subtabs ul {
+	box-sizing: border-box;
+	width: 100%;
+	list-style: none;
+	margin: 0 0 1rem;
+	padding: 0.25rem;
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 0.25rem;
+	border: 1px solid var(--tmmt-line);
+	border-radius: var(--tmmt-radius);
+	background: var(--tmmt-surface);
+}
+
+.tmmt-subtabs ul {
+	grid-template-columns: repeat(2, 1fr);
+}
+
+.tmmt-tabs a,
+.tmmt-subtabs a {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 44px;
+	padding: 0.3rem 0.4rem;
+	border-radius: 9px;
+	text-align: center;
+	line-height: 1.15;
+	font-size: 0.9rem;
+	font-weight: 600;
+	color: inherit;
+	text-decoration: none;
+}
+
+.tmmt-tabs a:hover,
+.tmmt-subtabs a:hover {
+	background: var(--tmmt-line);
+}
+
+.tmmt-tabs a[aria-current="page"],
+.tmmt-subtabs a[aria-current="page"] {
+	background: var(--tmmt-btn-bg);
+	color: var(--tmmt-btn-fg);
+}
+
+@media (min-width: 720px) {
+	.tmmt-tabs ul {
+		display: flex;
+	}
+
+	.tmmt-tabs li {
+		flex: 1 1 0;
+	}
+}
+
+/* The path dropdown sits on top of the path-specific tabs, framed so it is easy to find. */
+.tmmt-progress .tmmt-path-form {
+	padding: 0.75rem 1rem;
+	border: 2px solid var(--tmmt-fg);
+	border-radius: var(--tmmt-radius);
+}
+
+.tmmt-card-accent {
+	border-left: 4px solid var(--tmmt-fg);
+}
+
+
+.tmmt-banner {
+	padding: 0.75rem 1rem;
+	margin: 0 0 1rem;
+	border-radius: var(--tmmt-radius);
+	background: var(--tmmt-surface);
+	border: 1px solid var(--tmmt-line);
+}
+
+.tmmt-banner .tmmt-badge {
+	display: inline;
+}
+
+.tmmt-banner .tmmt-muted {
+	margin: 0.25rem 0 0;
+}
+
+.tmmt-mentee .tmmt-badge {
+	margin-bottom: 0.25rem;
+}
+
+/* Meetings list. */
+.tmmt-meetings {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.tmmt-meetings a {
+	display: grid;
+	grid-template-columns: 6.5rem 1fr auto;
+	gap: 0.5rem;
+	align-items: center;
+	min-height: 44px;
+	padding: 0.45rem 0;
+	border-bottom: 1px solid var(--tmmt-line);
+	color: inherit;
+	text-decoration: none;
+}
+
+.tmmt-meetings li:last-child a {
+	border-bottom: 0;
+}
+
+.tmmt-meetings a:hover .tmmt-meeting-what {
+	text-decoration: underline;
+}
+
+.tmmt-meeting-date {
+	color: var(--tmmt-muted);
+	font-variant-numeric: tabular-nums;
+}
+
+.tmmt-meeting-what {
+	font-weight: 600;
+}
+
+.tmmt-chevron {
+	font-size: 1.3rem;
+	color: var(--tmmt-muted);
+}
+
+.tmmt-timing-row {
+	display: flex;
+	gap: 0.5rem;
+	align-items: baseline;
+	flex-wrap: wrap;
+}
+
+.tmmt-timing-row .tmmt-timing {
+	display: inline;
+	margin: 0;
+}
+
+.tmmt-tips {
+	margin-top: 0.75rem;
+	padding-top: 0.5rem;
+	border-top: 1px solid var(--tmmt-line);
+}
+
+.tmmt-answers {
+	margin: 0 0 0.5rem;
+}
+
+.tmmt-answers .tmmt-row {
+	justify-content: space-between;
+	border-bottom: 1px solid var(--tmmt-line);
+	padding-bottom: 0.4rem;
+}
+
+.tmmt-answers dt {
+	color: var(--tmmt-muted);
+}
+
+.tmmt-answers dd {
+	margin: 0;
+	font-weight: 600;
+}
+
+.tmmt-earliest {
+	font-size: 0.9rem;
+	margin: 0;
+}
+
+.tmmt-survey .tmmt-field {
+	margin-bottom: 0.9rem;
+}
+
+.tmmt-form-end {
+	margin-top: 0;
+}
+
+.tmmt-form-end .tmmt-btn {
+	margin-top: 0;
 }

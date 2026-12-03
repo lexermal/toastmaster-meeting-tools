@@ -23,6 +23,9 @@ class TMMT_Goals {
 	/** Amber ends here: more than 2 speeches a month is not realistic (decision tree section 7). */
 	const RED_INTERVAL_DAYS = 15;
 
+	/** The club meets every 2 weeks: the step for the earliest possible deadline of a goal. */
+	const MEETING_INTERVAL_DAYS = 14;
+
 	/** Status order for "worse": done and '' (not calculated) never count as a step down. */
 	const RANK = array(
 		'green' => 1,
@@ -366,6 +369,66 @@ class TMMT_Goals {
 		}
 		/* translators: %d: number of days. */
 		return sprintf( _n( '1 speech every %d day', '1 speech every %d days', max( 1, (int) floor( $eval['interval_days'] ) ), 'tm-meeting-tools' ), max( 1, (int) floor( $eval['interval_days'] ) ) );
+	}
+
+	/**
+	 * The earliest deadline per goal type, for the survey's date field and its server check. The club meets
+	 * every 2 weeks and a member gives at most one speech per meeting, so N projects or speeches need N × 2
+	 * weeks. A first-time role: the next synced meeting where that role is free, else 2 weeks. Event and
+	 * contest: any date from today.
+	 *
+	 * @param array|null $progress   Path progress (TMMT_Path_Progress::calculate()), null without a path.
+	 * @param string[]   $roles_held Role keys the member held.
+	 * @param array[]    $open_slots TMMT_Member_Data::open_slots().
+	 * @param string     $today      Y-m-d.
+	 * @return array today, step_days, complete_level (level => Y-m-d), complete_path, first_role (role => Y-m-d).
+	 */
+	public static function earliest_deadlines( $progress, $roles_held, $open_slots, $today ) {
+		$after = static fn( $n ) => wp_date( 'Y-m-d', strtotime( $today . ' 12:00' ) + $n * self::MEETING_INTERVAL_DAYS * DAY_IN_SECONDS );
+		$out   = array(
+			'today'          => $today,
+			'step_days'      => self::MEETING_INTERVAL_DAYS,
+			'complete_level' => array(),
+			'complete_path'  => $today,
+			'first_role'     => array(),
+		);
+		for ( $level = 1; $level <= 5; $level++ ) {
+			$out['complete_level'][ $level ] = $after( $progress ? TMMT_Path_Progress::items_left( $progress, $level ) : 0 );
+		}
+		$out['complete_path'] = $out['complete_level'][5];
+		foreach ( array_keys( TMMT_Role_Ladder::labels() ) as $role ) {
+			$date = in_array( $role, (array) $roles_held, true ) ? $today : $after( 1 );
+			foreach ( (array) $open_slots as $slot ) {
+				if ( $slot['role'] === $role && $slot['date'] >= $today && $slot['date'] < $date ) {
+					$date = $slot['date'];
+				}
+			}
+			$out['first_role'][ $role ] = $date;
+		}
+		return $out;
+	}
+
+	/**
+	 * Earliest deadline of one goal (see earliest_deadlines()).
+	 *
+	 * @param string $type   Goal type.
+	 * @param string $target Target.
+	 * @param array  $map    From earliest_deadlines().
+	 * @return string Y-m-d.
+	 */
+	public static function earliest_deadline( $type, $target, $map ) {
+		switch ( $type ) {
+			case 'complete_level':
+				$level = max( 1, min( 5, (int) $target ) );
+				return $map['complete_level'][ $level ];
+			case 'complete_path':
+				return $map['complete_path'];
+			case 'speeches':
+				return wp_date( 'Y-m-d', strtotime( $map['today'] . ' 12:00' ) + max( 1, min( 50, (int) $target ) ) * $map['step_days'] * DAY_IN_SECONDS );
+			case 'first_role':
+				return isset( $map['first_role'][ $target ] ) ? $map['first_role'][ $target ] : $map['today'];
+		}
+		return $map['today'];
 	}
 
 	/**

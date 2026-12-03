@@ -306,7 +306,11 @@ $ok( 'tmmt_rate_limited' === TMMT_Personal_Link::lookup( $c2 )->get_error_code()
 delete_transient( 'tmmt_lk_' . md5( '203.0.113.77' ) );
 $sent = TMMT_Personal_Link::send_new( 'pg-m1' );
 $q    = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . tmmt_table( 'email_queue' ) . ' WHERE id = %d', $sent['queue_id'] ), ARRAY_A ); // phpcs:ignore
-$ok( $q && 'personal_link' === $q['type'] && false !== strpos( $q['body'], 'older links no longer work' ) && false !== strpos( $q['body'], 'k=' ), 'Send new personal link queues the e-mail with the new link' );
+$ok( $q && 'personal_link' === $q['type'] && false !== strpos( $q['body'], 'older links no longer work' ) && false !== strpos( $q['body'], esc_url( $sent['url'] ) ), 'Send new personal link queues the e-mail with the new link' );
+// Pretty permalinks: the code is a path segment (…/progress/CODE/); plain ones keep ?k=CODE.
+$code = (string) $wpdb->get_var( "SELECT link_code FROM " . tmmt_table( 'members' ) . " WHERE tm_id = 'pg-m1'" ); // phpcs:ignore
+$ok( get_option( 'permalink_structure' ) ? 1 === preg_match( '#/' . $code . '/$#', $sent['url'] ) : false !== strpos( $sent['url'], 'k=' . $code ), 'personal link format: ' . $sent['url'] );
+delete_transient( 'tmmt_lk_' . md5( '203.0.113.77' ) );
 $wpdb->update( tmmt_table( 'members' ), array( 'es_username' => 'pguser' ), array( 'tm_id' => 'pg-m1' ) );
 $rt = tmmt_table( 'requests' );
 $_SERVER['REMOTE_ADDR'] = '203.0.113.78';

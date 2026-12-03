@@ -1,8 +1,9 @@
 <?php
 /**
- * Renders the progress page from the member summary (plan section 2): the path part (goal, level,
- * speeches) follows the path dropdown, the rest is per member. The mentor view shows one card per mentee
- * with the same content; WP feedback (ratings, notes, filler words) only when the mentee consented.
+ * Renders the progress page (plan section 2): a header that says who is who (you, your mentor, your
+ * mentees), tabs (Overview, Meetings, Goals & wishes, Busy periods, Settings, and My mentees for mentors)
+ * and the selected tab. The path dropdown sits on top of the path-specific tabs. A mentor opens one mentee
+ * at a time; WP feedback (ratings, notes, filler words) only when that mentee consented.
  *
  * @package TM_Meeting_Tools
  */
@@ -17,31 +18,85 @@ class TMMT_Progress_View {
 	/**
 	 * The whole page for a member.
 	 *
-	 * @param array    $viewer Member.
-	 * @param string   $path   Selected path ('' = default).
-	 * @param string[] $mpaths Selected path per mentee (tm_id => path).
+	 * @param array $viewer Member.
+	 * @param array $q      tab, path, meeting, mentee.
 	 * @return string
 	 */
-	public static function page( $viewer, $path, $mpaths ) {
-		$s       = self::summary( $viewer['tm_id'] );
+	public static function page( $viewer, $q ) {
 		$mentees = TMMT_Progress_Page::mentees( $viewer );
-		/* translators: %s: first name. */
-		$out  = '<h2 class="tmmt-h">' . esc_html( sprintf( __( 'Hi %s!', 'tm-meeting-tools' ), strtok( $viewer['name'], ' ' ) ) ) . '</h2>';
-		$out .= self::content( $viewer, $s, $path, 'path', $viewer, false, $mpaths, $path );
-		$out .= self::section( 'tmmt-busy', __( 'Busy periods', 'tm-meeting-tools' ), TMMT_Progress_Forms::busy( $viewer ) );
-		$out .= self::section( 'tmmt-settings', __( 'Settings', 'tm-meeting-tools' ), TMMT_Progress_Forms::settings( $viewer, (bool) $mentees ) . '<p><a class="tmmt-link" href="' . esc_url( add_query_arg( 'survey', '1', remove_query_arg( 'tmmt_msg' ) ) ) . '">' . esc_html__( 'Redo the survey', 'tm-meeting-tools' ) . '</a></p>' );
-		if ( $mentees ) {
-			$cards = '';
-			foreach ( $mentees as $m ) {
-				$ms     = self::summary( $m['tm_id'] );
-				$cards .= '<details class="tmmt-card tmmt-mentee"' . ( isset( $mpaths[ $m['tm_id'] ] ) ? ' open' : '' ) . '><summary><span class="tmmt-mentee-name">' . esc_html( $m['name'] ) . '</span>' . self::status_pill( $ms['goal_status'] ) . '</summary>';
-				$cards .= self::content( $m, $ms, isset( $mpaths[ $m['tm_id'] ] ) ? $mpaths[ $m['tm_id'] ] : '', 'mpath[' . $m['tm_id'] . ']', $viewer, true, $mpaths, $path ) . '</details>';
-			}
-			$out .= self::section( 'tmmt-mentees', __( 'Your mentees', 'tm-meeting-tools' ), $cards );
+		$tab     = 'mentees' === $q['tab'] && ! $mentees ? 'overview' : $q['tab'];
+		$out     = self::header( $viewer, $mentees ) . self::nav( $tab, (bool) $mentees );
+		$out    .= '<div class="tmmt-progress-body" id="tmmt-tab">';
+		switch ( $tab ) {
+			case 'meetings':
+				$out .= TMMT_Progress_Meetings::render( $viewer, $viewer, $q['meeting'], array( 'tab' => 'meetings' ) );
+				break;
+			case 'goals':
+				$out .= self::goals( $viewer, $q['path'] );
+				break;
+			case 'busy':
+				$out .= self::section( 'tmmt-busy', __( 'Busy periods', 'tm-meeting-tools' ), '<p class="tmmt-muted">' . esc_html__( 'While you are busy, we don\'t suggest roles or speeches to you.', 'tm-meeting-tools' ) . '</p>' . TMMT_Progress_Forms::busy( $viewer ) );
+				break;
+			case 'settings':
+				$out .= self::section( 'tmmt-settings', __( 'Settings', 'tm-meeting-tools' ), TMMT_Progress_Forms::settings( $viewer, (bool) $mentees ) );
+				break;
+			case 'mentees':
+				$out .= TMMT_Progress_Mentees::render( $viewer, $mentees, $q );
+				break;
+			default:
+				$out .= self::overview( $viewer, $viewer, $q['path'], array( 'tab' => 'overview' ) );
 		}
-		/* translators: %s: date and time. */
-		$out .= '<p class="tmmt-muted tmmt-updated">' . esc_html( sprintf( __( 'Last updated: %s', 'tm-meeting-tools' ), mysql2date( get_option( 'date_format' ) . ' H:i', $s['computed_at'] ) ) ) . '</p>';
-		return $out;
+		return $out . '</div>';
+	}
+
+	/**
+	 * Greeting and who is who: the member, their mentor, their mentees.
+	 *
+	 * @param array   $viewer  Member.
+	 * @param array[] $mentees Mentees.
+	 * @return string
+	 */
+	private static function header( $viewer, $mentees ) {
+		$mentor = TMMT_Progress_Page::member( $viewer['mentor_tm_id'] );
+		$name   = $mentor ? $mentor['name'] : (string) $viewer['mentor_name'];
+		/* translators: %s: first name. */
+		$out  = '<header class="tmmt-who"><h2 class="tmmt-h">' . esc_html( sprintf( __( 'Hi %s!', 'tm-meeting-tools' ), strtok( $viewer['name'], ' ' ) ) ) . '</h2>';
+		$out .= '<dl class="tmmt-people"><div class="tmmt-person"><dt>' . esc_html__( 'You', 'tm-meeting-tools' ) . '</dt><dd>' . esc_html( $viewer['name'] ) . '</dd></div>';
+		$out .= '<div class="tmmt-person"><dt>' . esc_html__( 'Your mentor', 'tm-meeting-tools' ) . '</dt><dd>' . ( '' !== $name ? esc_html( $name ) : '<span class="tmmt-muted">' . esc_html__( 'None yet. The VPE assigns mentors.', 'tm-meeting-tools' ) . '</span>' ) . '</dd></div>';
+		if ( $mentees ) {
+			$links = array_map( static fn( $m ) => '<a class="tmmt-link" href="' . esc_url( TMMT_Progress_Page::link( array( 'tab' => 'mentees', 'mentee' => $m['tm_id'], 'path' => '' ) ) ) . '">' . esc_html( $m['name'] ) . '</a>', $mentees );
+			$out  .= '<div class="tmmt-person"><dt>' . esc_html( _n( 'Your mentee', 'Your mentees', count( $mentees ), 'tm-meeting-tools' ) ) . '</dt><dd>' . implode( ', ', $links ) . '</dd></div>';
+		}
+		return $out . '</dl></header>';
+	}
+
+	/**
+	 * Tabs as links (they work without JavaScript and can be bookmarked).
+	 *
+	 * @param string $tab       Current tab.
+	 * @param bool   $is_mentor Has mentees.
+	 * @return string
+	 */
+	private static function nav( $tab, $is_mentor ) {
+		$tabs = array(
+			'overview' => __( 'Overview', 'tm-meeting-tools' ),
+			'meetings' => __( 'Meetings', 'tm-meeting-tools' ),
+			'goals'    => __( 'Goals & wishes', 'tm-meeting-tools' ),
+			'busy'     => __( 'Busy periods', 'tm-meeting-tools' ),
+			'settings' => __( 'Settings', 'tm-meeting-tools' ),
+		);
+		if ( $is_mentor ) {
+			$tabs['mentees'] = __( 'My mentees', 'tm-meeting-tools' );
+		}
+		$out = '<nav class="tmmt-tabs" aria-label="' . esc_attr__( 'Progress page sections', 'tm-meeting-tools' ) . '"><ul>';
+		foreach ( $tabs as $key => $label ) {
+			$args = array( 'tab' => 'overview' === $key ? '' : $key );
+			if ( 'mentees' === $key ) {
+				$args['path'] = '';
+			}
+			$out .= '<li><a href="' . esc_url( TMMT_Progress_Page::link( $args ) ) . '"' . ( $key === $tab ? ' aria-current="page"' : '' ) . '>' . esc_html( $label ) . '</a></li>';
+		}
+		return $out . '</ul></nav>';
 	}
 
 	/**
@@ -50,7 +105,7 @@ class TMMT_Progress_View {
 	 * @param string $tm_id Member.
 	 * @return array
 	 */
-	private static function summary( $tm_id ) {
+	public static function summary( $tm_id ) {
 		$s = TMMT_Summary::get( $tm_id );
 		return $s ? $s : TMMT_Summary::rebuild( $tm_id );
 	}
@@ -61,10 +116,11 @@ class TMMT_Progress_View {
 	 * @param string $id    Anchor.
 	 * @param string $title Heading.
 	 * @param string $body  HTML.
+	 * @param string $class Extra class.
 	 * @return string
 	 */
-	private static function section( $id, $title, $body ) {
-		return '<section class="tmmt-card" id="' . esc_attr( $id ) . '" aria-labelledby="' . esc_attr( $id ) . '-h"><h3 class="tmmt-h3" id="' . esc_attr( $id ) . '-h">' . esc_html( $title ) . '</h3>' . $body . '</section>';
+	public static function section( $id, $title, $body, $class = '' ) {
+		return '<section class="tmmt-card ' . esc_attr( $class ) . '" id="' . esc_attr( $id ) . '" aria-labelledby="' . esc_attr( $id ) . '-h"><h3 class="tmmt-h3" id="' . esc_attr( $id ) . '-h">' . esc_html( $title ) . '</h3>' . $body . '</section>';
 	}
 
 	/**
@@ -73,7 +129,7 @@ class TMMT_Progress_View {
 	 * @param string $status Status.
 	 * @return string
 	 */
-	private static function status_pill( $status ) {
+	public static function status_pill( $status ) {
 		$labels = array(
 			'green' => __( 'On track', 'tm-meeting-tools' ),
 			'amber' => __( 'Needs a push', 'tm-meeting-tools' ),
@@ -84,56 +140,194 @@ class TMMT_Progress_View {
 	}
 
 	/**
-	 * Everything about one member (own page or a mentee card).
+	 * The path selected for a member: the requested one when valid, else the default (latest speech).
 	 *
-	 * @param array  $member    Member shown.
-	 * @param array  $s         Their summary.
-	 * @param string $path      Selected path.
-	 * @param string $param     URL parameter of the path dropdown.
-	 * @param array  $viewer    Member viewing.
-	 * @param bool   $as_mentor Mentor view.
-	 * @param array  $mpaths    Mentee path selections (kept in the dropdown forms).
-	 * @param string $own_path  The viewer's own path selection (kept too).
+	 * @param array  $s    Summary.
+	 * @param string $path Requested path.
+	 * @return string '' when the member has no path yet.
+	 */
+	public static function selected_path( $s, $path ) {
+		if ( '' !== $path && isset( TMMT_Pathways::paths()[ $path ] ) && ( ! TMMT_Progress_Page::is_legacy( $path ) || in_array( $path, array_column( $s['paths'], 'id' ), true ) ) ) {
+			return $path;
+		}
+		return (string) $s['default_path'];
+	}
+
+	/**
+	 * Summary row of a path; an empty one for a path without speeches, goal or survey yet.
+	 *
+	 * @param string $tm_id   Member.
+	 * @param string $path_id Path.
+	 * @return array path, name, progress, speeches, goal, goal_eval, survey.
+	 */
+	public static function path_row( $tm_id, $path_id ) {
+		$row = TMMT_Summary::get( $tm_id, $path_id );
+		return $row ? $row : array(
+			'path'      => $path_id,
+			'name'      => TMMT_Pathways::paths()[ $path_id ],
+			'progress'  => TMMT_Path_Progress::calculate( $path_id, array() ),
+			'speeches'  => array(),
+			'goal'      => null,
+			'goal_eval' => null,
+			'survey'    => array(),
+		);
+	}
+
+	/**
+	 * A GET form to a page link: the link's query args become hidden fields (a GET form drops the query
+	 * part of its action).
+	 *
+	 * @param string $url Link.
+	 * @param string $class Class.
+	 * @return string Opening tag + hidden fields.
+	 */
+	public static function get_form( $url, $class ) {
+		$parts = wp_parse_url( $url );
+		$args  = array();
+		if ( ! empty( $parts['query'] ) ) {
+			wp_parse_str( $parts['query'], $args );
+		}
+		$out = '<form method="get" class="' . esc_attr( $class ) . '" action="' . esc_url( strtok( $url, '?' ) ) . '">';
+		foreach ( $args as $k => $v ) {
+			$out .= is_string( $v ) ? '<input type="hidden" name="' . esc_attr( $k ) . '" value="' . esc_attr( $v ) . '">' : '';
+		}
+		return $out;
+	}
+
+	/**
+	 * The path dropdown: the member's paths first, then the other current paths (to set a goal there).
+	 *
+	 * @param array  $member Member shown.
+	 * @param array  $s      Their summary.
+	 * @param string $path   Selected path ('' = none yet).
+	 * @param array  $args   Link args of the current view (tab, mentee).
 	 * @return string
 	 */
-	private static function content( $member, $s, $path, $param, $viewer, $as_mentor, $mpaths, $own_path ) {
-		$ids    = array_column( $s['paths'], 'id' );
-		$path   = in_array( $path, $ids, true ) ? $path : (string) $s['default_path'];
-		$shared = ! $as_mentor || $member['consent_feedback'];
-		$out    = '';
-		if ( count( $ids ) > 1 ) {
-			$id   = 'tmmt-path-' . sanitize_key( $member['tm_id'] );
-			$keep = '';
-			if ( $as_mentor && '' !== $own_path ) {
-				$keep .= '<input type="hidden" name="path" value="' . esc_attr( $own_path ) . '">';
-			}
-			foreach ( $mpaths as $tm => $p ) {
-				if ( 'mpath[' . $tm . ']' !== $param ) {
-					$keep .= '<input type="hidden" name="mpath[' . esc_attr( $tm ) . ']" value="' . esc_attr( $p ) . '">';
-				}
-			}
-			$out .= '<form method="get" class="tmmt-path-form">' . $keep . '<label for="' . esc_attr( $id ) . '">' . esc_html__( 'Path', 'tm-meeting-tools' ) . '</label>';
-			$out .= TMMT_Progress_Forms::select( $id, $param, array_combine( $ids, array_column( $s['paths'], 'name' ) ), $path );
-			$out .= '<noscript><button type="submit" class="tmmt-btn tmmt-btn-small">' . esc_html__( 'Show', 'tm-meeting-tools' ) . '</button></noscript></form>';
+	public static function path_bar( $member, $s, $path, $args ) {
+		$id   = 'tmmt-path-' . sanitize_key( $member['tm_id'] );
+		$mine = array_column( $s['paths'], 'name', 'id' );
+		$out  = self::get_form( TMMT_Progress_Page::link( array_merge( $args, array( 'path' => '' ) ) ), 'tmmt-path-form' );
+		$out .= '<label for="' . esc_attr( $id ) . '">' . esc_html__( 'Pathways path', 'tm-meeting-tools' ) . '</label><select class="tmmt-input" id="' . esc_attr( $id ) . '" name="path">';
+		if ( '' === $path ) {
+			$out .= '<option value="" selected>' . esc_html__( 'Choose a path', 'tm-meeting-tools' ) . '</option>';
 		}
-		if ( '' !== $path ) {
-			$row  = TMMT_Summary::get( $member['tm_id'], $path );
-			$out .= $row ? self::path_part( $row, $viewer, $as_mentor ? $member['tm_id'] : '', $shared ) : '';
+		$opt  = static fn( $pid, $name ) => '<option value="' . esc_attr( $pid ) . '"' . selected( $path, $pid, false ) . '>' . esc_html( $name ) . '</option>';
+		$rest = '';
+		foreach ( TMMT_Pathways::paths() as $pid => $name ) {
+			if ( ! isset( $mine[ $pid ] ) && ! TMMT_Progress_Page::is_legacy( $pid ) ) {
+				$rest .= $opt( $pid, $name );
+			}
+		}
+		if ( $mine ) {
+			$out .= '<optgroup label="' . esc_attr__( 'Your paths', 'tm-meeting-tools' ) . '">';
+			foreach ( $mine as $pid => $name ) {
+				$out .= $opt( $pid, $name );
+			}
+			$out .= '</optgroup><optgroup label="' . esc_attr__( 'Other paths', 'tm-meeting-tools' ) . '">' . $rest . '</optgroup>';
 		} else {
-			$out .= self::section(
-				'tmmt-nopath-' . sanitize_key( $member['tm_id'] ),
-				__( 'Pathways', 'tm-meeting-tools' ),
-				'<p class="tmmt-muted">' . esc_html__( 'No speech in a Pathways path yet.', 'tm-meeting-tools' ) . '</p>' . ( $as_mentor ? '' : '<p><a class="tmmt-btn tmmt-btn--primary" href="' . esc_url( add_query_arg( 'survey', '1', remove_query_arg( 'tmmt_msg' ) ) ) . '">' . esc_html__( 'Tell us your path and goal', 'tm-meeting-tools' ) . '</a></p>' )
-			);
+			$out .= $rest;
+		}
+		return $out . '</select><noscript><button type="submit" class="tmmt-btn tmmt-btn-small">' . esc_html__( 'Show', 'tm-meeting-tools' ) . '</button></noscript></form>';
+	}
+
+	/**
+	 * Overview: goal at a glance, next step, charts, roles and attendance. Used for the own page and for a
+	 * mentee (then with the goal form, since a mentor may change the mentee's goal).
+	 *
+	 * @param array  $viewer Member viewing.
+	 * @param array  $member Member shown.
+	 * @param string $path   Requested path.
+	 * @param array  $args   Link args of the current view.
+	 * @return string
+	 */
+	public static function overview( $viewer, $member, $path, $args ) {
+		$s         = self::summary( $member['tm_id'] );
+		$as_mentor = $viewer['tm_id'] !== $member['tm_id'];
+		$shared    = ! $as_mentor || $member['consent_feedback'];
+		$path      = self::selected_path( $s, $path );
+		$out       = self::path_bar( $member, $s, $path, $args );
+		$key       = sanitize_key( $member['tm_id'] );
+		if ( '' === $path ) {
+			$out .= self::section( 'tmmt-goal-' . $key, __( 'Goal', 'tm-meeting-tools' ), '<p class="tmmt-muted">' . esc_html( $as_mentor ? __( 'No Pathways path yet.', 'tm-meeting-tools' ) : __( 'Choose your Pathways path above to see your progress and set a goal.', 'tm-meeting-tools' ) ) . '</p>' );
+		} else {
+			$row  = self::path_row( $member['tm_id'], $path );
+			$body = self::goal_summary( $row );
+			if ( $as_mentor ) {
+				$body .= '<div class="tmmt-actions">' . TMMT_Progress_Forms::goal( $viewer, $path, $row['goal'], $member['tm_id'] ) . '</div>';
+			} else {
+				$body .= '<p class="tmmt-actions"><a class="tmmt-btn" href="' . esc_url( TMMT_Progress_Page::link( array( 'tab' => 'goals', 'path' => $path ) ) ) . '">' . esc_html( $row['goal'] ? __( 'Change goal', 'tm-meeting-tools' ) : __( 'Set a goal', 'tm-meeting-tools' ) ) . '</a></p>';
+			}
+			/* translators: %s: path name. */
+			$out .= self::section( 'tmmt-goal-' . $key, sprintf( __( 'Goal: %s', 'tm-meeting-tools' ), $row['name'] ), $body );
 		}
 		$out .= self::recommendation( $s, $as_mentor, $shared );
-		$out .= TMMT_Progress_Sections::roles( $s );
-		$out .= TMMT_Progress_Sections::table_topics( $s, $shared );
-		$out .= self::section( 'tmmt-fillers-' . sanitize_key( $member['tm_id'] ), __( 'Filler words', 'tm-meeting-tools' ), $shared ? TMMT_Filler_Chart::render( $s['fillers'] ) : self::not_shared() );
+		if ( '' !== $path ) {
+			$out .= self::section( 'tmmt-levels-' . $key, __( 'Path progress', 'tm-meeting-tools' ), TMMT_Progress_Charts::levels( $row['progress'] ) );
+		}
+		$out .= '<div class="tmmt-grid">';
+		$out .= self::section( 'tmmt-activity-' . $key, __( 'Speeches and roles per month', 'tm-meeting-tools' ), TMMT_Progress_Charts::activity( $member['tm_id'] ) );
+		$out .= self::section( 'tmmt-ratings-' . $key, __( 'Speech ratings over time', 'tm-meeting-tools' ), $shared ? TMMT_Progress_Charts::ratings( $member['tm_id'] ) : self::not_shared() );
+		$out .= self::section( 'tmmt-fillers-' . $key, __( 'Filler words per minute', 'tm-meeting-tools' ), $shared ? TMMT_Filler_Chart::render( $s['fillers'] ) : self::not_shared() );
 		$out .= TMMT_Progress_Sections::attendance( $s );
-		// The own page has its busy section (with the add / remove forms) outside this shared part.
-		if ( $as_mentor ) {
-			$out .= self::section( 'tmmt-busy-' . sanitize_key( $member['tm_id'] ), __( 'Busy periods', 'tm-meeting-tools' ), TMMT_Progress_Forms::busy_list( $member['tm_id'] ) );
+		return $out . '</div>' . TMMT_Progress_Sections::roles( $s );
+	}
+
+	/**
+	 * Goal, deadline, status, what is left.
+	 *
+	 * @param array $row Path summary.
+	 * @return string
+	 */
+	public static function goal_summary( $row ) {
+		$goal = $row['goal'];
+		if ( ! $goal ) {
+			return '<p class="tmmt-muted">' . esc_html__( 'No goal for this path yet.', 'tm-meeting-tools' ) . '</p>';
+		}
+		$eval = $row['goal_eval'];
+		$body = '<p class="tmmt-goal"><strong>' . esc_html( TMMT_Goals::title( $goal ) ) . '</strong>';
+		/* translators: %s: date. */
+		$body .= ' <span class="tmmt-muted">' . esc_html( sprintf( __( 'by %s', 'tm-meeting-tools' ), TMMT_Recommend_Text::date( $goal['deadline'] ) ) ) . '</span> ' . self::status_pill( $goal['status'] ) . '</p>';
+		if ( $eval && $eval['left'] ) {
+			/* translators: %d: number of projects or speeches. */
+			$line  = sprintf( _n( '%d left', '%d left', (int) $eval['left'], 'tm-meeting-tools' ), (int) $eval['left'] );
+			$pace  = TMMT_Goals::pace_text( $eval );
+			$body .= '<p>' . esc_html( $line . ( '' !== $pace ? ', ' . $pace . ' ' . __( 'needed', 'tm-meeting-tools' ) : '' ) ) . '</p>';
+		}
+		if ( '' !== $goal['notes'] ) {
+			$body .= '<p class="tmmt-notes">' . esc_html( $goal['notes'] ) . '</p>';
+		}
+		if ( 'mentor' === $goal['set_by'] ) {
+			$body .= '<p class="tmmt-muted">' . esc_html__( 'Set by the mentor.', 'tm-meeting-tools' ) . '</p>';
+		}
+		return $body;
+	}
+
+	/**
+	 * Goals & wishes tab: the path's goal with the change form, the survey answers with the only "Redo the
+	 * survey" button, level and projects, the speeches given in the path.
+	 *
+	 * @param array  $viewer Member.
+	 * @param string $path   Requested path.
+	 * @return string
+	 */
+	private static function goals( $viewer, $path ) {
+		$s    = self::summary( $viewer['tm_id'] );
+		$path = self::selected_path( $s, $path );
+		$out  = self::path_bar( $viewer, $s, $path, array( 'tab' => 'goals' ) );
+		if ( '' !== $path ) {
+			$row  = self::path_row( $viewer['tm_id'], $path );
+			$goal = $row['goal'];
+			$body = self::goal_summary( $row ) . '<div class="tmmt-actions">' . TMMT_Progress_Forms::goal( $viewer, $path, $goal );
+			if ( $goal && 'contest' === $goal['goal_type'] && 'done' !== $goal['status'] ) {
+				$body .= TMMT_Progress_Forms::open( 'goal_done', $viewer, array( 'path' => $path ), 'tmmt-inline' ) . '<button type="submit" class="tmmt-btn">' . esc_html__( 'Mark as done', 'tm-meeting-tools' ) . '</button></form>';
+			}
+			/* translators: %s: path name. */
+			$out .= self::section( 'tmmt-goal-me', sprintf( __( 'Goal: %s', 'tm-meeting-tools' ), $row['name'] ), $body . '</div>' );
+		}
+		$out .= self::section( 'tmmt-wishes', __( 'Your wishes', 'tm-meeting-tools' ), TMMT_Progress_Survey::answers( $viewer['tm_id'], $path ) . '<p class="tmmt-actions"><a class="tmmt-btn tmmt-btn--primary" href="' . esc_url( TMMT_Progress_Page::link( array( 'survey' => '' !== $path ? $path : '1' ) ) ) . '">' . esc_html__( 'Redo the survey', 'tm-meeting-tools' ) . '</a></p>' );
+		if ( '' !== $path ) {
+			$out .= self::section( 'tmmt-level-me', __( 'Level and projects', 'tm-meeting-tools' ), TMMT_Progress_Sections::level( $row['progress'] ) );
+			$out .= self::section( 'tmmt-speeches-me', __( 'Speeches in this path', 'tm-meeting-tools' ), TMMT_Progress_Sections::speeches( $row['speeches'], array( 'tab' => 'meetings' ) ) );
 		}
 		return $out;
 	}
@@ -145,53 +339,6 @@ class TMMT_Progress_View {
 	 */
 	public static function not_shared() {
 		return '<p class="tmmt-muted tmmt-not-shared">' . esc_html__( 'Not shared', 'tm-meeting-tools' ) . '</p>';
-	}
-
-	/**
-	 * Goal, level and speeches of the selected path.
-	 *
-	 * @param array  $row    Path summary.
-	 * @param array  $viewer Member viewing.
-	 * @param string $mentee Mentee tm_id in the mentor view, else ''.
-	 * @param bool   $shared Feedback may be shown.
-	 * @return string
-	 */
-	private static function path_part( $row, $viewer, $mentee, $shared ) {
-		$goal = $row['goal'];
-		$body = '';
-		if ( $goal ) {
-			$eval  = $row['goal_eval'];
-			$body .= '<p class="tmmt-goal"><strong>' . esc_html( TMMT_Goals::title( $goal ) ) . '</strong>';
-			/* translators: %s: date. */
-			$body .= ' <span class="tmmt-muted">' . esc_html( sprintf( __( 'by %s', 'tm-meeting-tools' ), TMMT_Recommend_Text::date( $goal['deadline'] ) ) ) . '</span> ' . self::status_pill( $goal['status'] ) . '</p>';
-			if ( $eval && $eval['left'] ) {
-				/* translators: %d: number of projects or speeches. */
-				$line = sprintf( _n( '%d left', '%d left', (int) $eval['left'], 'tm-meeting-tools' ), (int) $eval['left'] );
-				$pace = TMMT_Goals::pace_text( $eval );
-				$body .= '<p>' . esc_html( $line . ( '' !== $pace ? ', ' . $pace . ' ' . __( 'needed', 'tm-meeting-tools' ) : '' ) ) . '</p>';
-			}
-			if ( '' !== $goal['notes'] ) {
-				$body .= '<p class="tmmt-notes">' . esc_html( $goal['notes'] ) . '</p>';
-			}
-			if ( 'mentor' === $goal['set_by'] ) {
-				$body .= '<p class="tmmt-muted">' . esc_html__( 'Set by the mentor.', 'tm-meeting-tools' ) . '</p>';
-			}
-		} else {
-			$body .= '<p class="tmmt-muted">' . esc_html__( 'No goal for this path yet.', 'tm-meeting-tools' ) . '</p>';
-		}
-		$body .= '<div class="tmmt-actions">' . TMMT_Progress_Forms::goal( $viewer, $row['path'], $goal, $mentee );
-		if ( ! $mentee ) {
-			$body .= '<a class="tmmt-btn" href="' . esc_url( add_query_arg( 'survey', $row['path'], remove_query_arg( 'tmmt_msg' ) ) ) . '">' . esc_html__( 'Redo survey for this path', 'tm-meeting-tools' ) . '</a>';
-			if ( $goal && 'contest' === $goal['goal_type'] && 'done' !== $goal['status'] ) {
-				$body .= TMMT_Progress_Forms::open( 'goal_done', $viewer, array( 'path' => $row['path'] ), 'tmmt-inline' ) . '<button type="submit" class="tmmt-btn">' . esc_html__( 'Mark as done', 'tm-meeting-tools' ) . '</button></form>';
-			}
-		}
-		$body .= '</div>';
-		$key   = sanitize_key( $row['path'] . '-' . ( $mentee ? $mentee : 'me' ) );
-		$out   = self::section( 'tmmt-goal-' . $key, sprintf( /* translators: %s: path name. */ __( 'Goal: %s', 'tm-meeting-tools' ), $row['name'] ), $body );
-		$out  .= self::section( 'tmmt-level-' . $key, __( 'Level and projects', 'tm-meeting-tools' ), TMMT_Progress_Sections::level( $row['progress'] ) );
-		$out  .= self::section( 'tmmt-speeches-' . $key, __( 'Speeches in this path', 'tm-meeting-tools' ), TMMT_Progress_Sections::speeches( $row['speeches'], $shared ) );
-		return $out;
 	}
 
 	/**
@@ -215,7 +362,7 @@ class TMMT_Progress_View {
 		foreach ( $shared ? $r['tips'] : array() as $tip ) {
 			$body .= '<p>' . esc_html( TMMT_Recommend_Text::tip( $tip ) ) . '</p>' . ( $tip['resource'] ? self::resource( $tip['resource'] ) : '' );
 		}
-		return self::section( 'tmmt-next-' . sanitize_key( $s['tm_id'] ), $as_mentor ? __( 'Next step', 'tm-meeting-tools' ) : __( 'Your next step', 'tm-meeting-tools' ), $body );
+		return self::section( 'tmmt-next-' . sanitize_key( $s['tm_id'] ), $as_mentor ? __( 'Next step', 'tm-meeting-tools' ) : __( 'Your next step', 'tm-meeting-tools' ), $body, 'tmmt-card-accent' );
 	}
 
 	/**

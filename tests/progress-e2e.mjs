@@ -1,8 +1,9 @@
 /**
  * Browser check of the member progress page ([tm_progress] on /progress/) at phone width: the personal
- * link opens it (and a replaced link fails), the path dropdown, change goal, the survey pre-filled on the
- * second visit, the mentor view ("not shared" without consent, mentor changes the mentee's goal) and the
- * forgot-link form (same answer for known and unknown usernames). Also: no request leaves the site, no
+ * link …/progress/CODE/ opens it without a cookie (two links side by side in one browser; old ?k= links
+ * work; a replaced link fails), tabs, the path dropdown, change goal, the survey (pre-filled, earliest
+ * deadline in the browser and on the server, no legacy paths, Cancel), feedback per meeting, the mentor
+ * view ("not shared" without consent, mentor changes the mentee's goal) and the forgot-link form (same answer for known and unknown usernames). Also: no request leaves the site, no
  * horizontal scroll. Creates made-up members and meetings (tm_id / es_meeting_id "pg-e...") via WP-CLI in
  * Docker and deletes them again.
  *   node tests/progress-e2e.mjs [baseUrl] [screenshotDir]
@@ -72,87 +73,129 @@ const noScroll = async ( page, what ) => {
 };
 
 try {
-	// Member: personal link → cookie, clean address bar.
+	// Member: the code stays in the address (…/progress/CODE/), no cookie.
 	const page = await newPage();
-	await page.goto( `${ BASE }/progress/?k=${ memberCode }` );
-	ok( ! page.url().includes( 'k=' ), 'personal link moved into a cookie (no code in the address bar)' );
+	const memberUrl = `${ BASE }/progress/${ memberCode }/`;
+	await page.goto( memberUrl );
+	ok( page.url().includes( memberCode ), 'personal link: the code stays in the address' );
+	ok( ! ( await page.context().cookies() ).some( ( c ) => c.name.startsWith( 'tmmt' ) ), 'personal link: no cookie set' );
 	ok( await page.getByRole( 'heading', { name: 'Hi Pia!' } ).isVisible(), 'personal link opens the page' );
+	ok( await page.locator( '.tmmt-person', { hasText: 'Your mentor' } ).getByText( 'Max Mentor' ).isVisible(), 'header names the mentor' );
 	ok( await page.getByRole( 'heading', { name: 'Goal: Presentation Mastery' } ).isVisible(), 'default path = the one with the latest speech' );
+	ok( await page.getByRole( 'navigation', { name: 'Progress page sections' } ).getByRole( 'link', { name: 'Meetings' } ).isVisible(), 'tabs shown' );
 	await page.screenshot( { path: `${ SHOTS }/progress-member.png`, fullPage: true } );
 	await noScroll( page, 'member page' );
 
-	// Path dropdown.
-	await page.getByLabel( 'Path', { exact: true } ).selectOption( 'dynamic-leadership' );
-	await page.waitForURL( /path=dynamic-leadership/ );
-	ok( await page.getByRole( 'heading', { name: 'Goal: Dynamic Leadership' } ).isVisible(), 'path dropdown switches to Dynamic Leadership (&path=)' );
-	ok( await page.getByText( 'Hello', { exact: true } ).isVisible(), 'imported speech listed in its path' );
+	// Old ?k= links keep working and keep the code too.
+	const old = await newPage();
+	await old.goto( `${ BASE }/progress/?k=${ memberCode }` );
+	ok( await old.getByRole( 'heading', { name: 'Hi Pia!' } ).isVisible() && old.url().includes( memberCode ), 'old ?k= link still works' );
 
-	// Change goal.
-	await page.getByText( 'Set a goal' ).click();
+	// Path dropdown (visible on the overview).
+	await page.getByLabel( 'Pathways path' ).selectOption( 'dynamic-leadership' );
+	await page.waitForURL( /path=dynamic-leadership/ );
+	ok( page.url().includes( memberCode ) && await page.getByRole( 'heading', { name: 'Goal: Dynamic Leadership' } ).isVisible(), 'path dropdown switches to Dynamic Leadership (&path=), code kept' );
+
+	// Goals & wishes tab: change goal.
+	await page.getByRole( 'link', { name: 'Set a goal' } ).click();
+	ok( await page.getByText( 'Hello', { exact: true } ).isVisible(), 'imported speech listed in its path' );
+	await page.locator( 'summary', { hasText: 'Set a goal' } ).click();
 	await page.locator( '#tmmt-goal-me-type' ).selectOption( 'complete_level' );
 	await page.locator( '#tmmt-goal-me-level' ).selectOption( '2' );
+	ok( ( await page.locator( '#tmmt-goal-me-deadline' ).getAttribute( 'min' ) ) > new Date().toISOString().slice( 0, 10 ), 'deadline has an earliest date (min)' );
 	await page.locator( '#tmmt-goal-me-deadline' ).fill( '2027-06-30' );
 	await page.locator( '#tmmt-goal-me-notes' ).fill( 'Present at work without notes' );
 	ok( ! ( await page.locator( '#tmmt-goal-me-count' ).isVisible() ), 'goal form shows only the target field of the chosen type' );
 	await page.getByRole( 'button', { name: 'Save goal' } ).click();
 	await page.getByText( 'Saved.' ).waitFor();
-	ok( await page.getByText( 'Complete Level 2' ).isVisible() && page.url().includes( 'path=dynamic-leadership' ), 'goal saved for the selected path' );
+	ok( await page.getByText( 'Complete Level 2' ).first().isVisible() && page.url().includes( 'path=dynamic-leadership' ), 'goal saved for the selected path' );
+	ok( await page.getByRole( 'link', { name: 'Redo the survey' } ).count() === 1, '"Redo the survey" in one place only' );
 
-	// Survey: pre-filled from the goal, then again with the new answers.
-	await page.getByRole( 'link', { name: 'Redo survey for this path' } ).click();
+	// Survey: pre-filled, earliest date follows the goal, server refuses a too early date.
+	await page.getByRole( 'link', { name: 'Redo the survey' } ).click();
+	ok( await page.getByRole( 'heading', { name: 'My goals and wishes' } ).isVisible(), 'survey heading "My goals and wishes"' );
 	ok( ( await page.locator( '#tmmt-survey-goal-level' ).inputValue() ) === '2' && ( await page.locator( '#tmmt-survey-goal-notes' ).inputValue() ) === 'Present at work without notes', 'survey pre-filled with the goal' );
 	ok( ! ( await page.getByLabel( 'Which path are you on?' ).count() ), '"Which path are you on?" not asked once there are speeches' );
+	ok( ! ( await page.getByRole( 'link', { name: /Back/ } ).count() ) && await page.getByRole( 'link', { name: 'Cancel' } ).isVisible(), 'no back link, Cancel at the end' );
+	const minOf = () => page.locator( '#tmmt-survey-goal-deadline' ).getAttribute( 'min' );
+	await page.locator( '#tmmt-survey-goal-type' ).selectOption( 'speeches' );
+	await page.locator( '#tmmt-survey-goal-count' ).fill( '10' );
+	const day = ( n ) => new Date( Date.parse( new Date().toISOString().slice( 0, 10 ) + 'T12:00:00Z' ) + n * 864e5 ).toISOString().slice( 0, 10 );
+	ok( ( await minOf() ) === day( 140 ) && ( await page.locator( '#tmmt-survey-goal-earliest' ).innerText() ).includes( 'because meetings happen every 2 weeks' ), '10 speeches: earliest date 20 weeks away, note updated live' );
+	await page.locator( '#tmmt-survey-goal-deadline' ).fill( day( 30 ) );
+	// Skip the browser's own min check to reach the server's.
+	await page.locator( 'form.tmmt-survey' ).evaluate( ( f ) => ( f.noValidate = true ) );
+	await page.getByRole( 'button', { name: 'Save', exact: true } ).click();
+	await page.locator( '.tmmt-notice-error' ).waitFor();
+	ok( ( await page.locator( '.tmmt-notice-error' ).innerText() ).includes( 'The earliest date to reach this goal is' ), 'server refuses a deadline before the earliest date' );
+	await page.locator( '#tmmt-survey-goal-type' ).selectOption( 'complete_level' );
+	await page.locator( '#tmmt-survey-goal-level' ).selectOption( '2' );
+	await page.locator( '#tmmt-survey-goal-deadline' ).fill( '2027-06-30' );
 	await page.locator( '#tmmt-freq' ).selectOption( 'month' );
 	await page.locator( '#tmmt-try' ).selectOption( 'evaluator' );
 	await page.locator( '#tmmt-rpm' ).selectOption( '2' );
 	await page.screenshot( { path: `${ SHOTS }/progress-survey.png`, fullPage: true } );
 	await page.getByRole( 'button', { name: 'Save', exact: true } ).click();
 	await page.getByText( 'Saved.' ).waitFor();
-	await page.getByRole( 'link', { name: 'Redo survey for this path' } ).click();
+	ok( await page.getByText( 'Every month' ).isVisible(), 'back on Goals & wishes with the answers' );
+	await page.getByRole( 'link', { name: 'Redo the survey' } ).click();
 	ok( ( await page.locator( '#tmmt-freq' ).inputValue() ) === 'month' && ( await page.locator( '#tmmt-try' ).inputValue() ) === 'evaluator' && ( await page.locator( '#tmmt-rpm' ).inputValue() ) === '2', 'survey pre-filled with the last answers on the second visit' );
-	await page.getByRole( 'link', { name: '← Back to your progress' } ).click();
+	await page.getByRole( 'link', { name: 'Cancel' } ).click();
 
-	// Own page shows the evaluation (own feedback is always shown).
-	await page.getByLabel( 'Path', { exact: true } ).selectOption( 'presentation-mastery' );
-	await page.waitForURL( /path=presentation-mastery/ );
-	ok( await page.getByText( 'Pause more' ).isVisible() && await page.locator( '.tmmt-ratings' ).count() > 0, 'own speech: stars side by side and the evaluator\'s tip' );
+	// Meetings tab: own feedback per meeting.
+	await page.getByRole( 'navigation', { name: 'Progress page sections' } ).getByRole( 'link', { name: 'Meetings' } ).click();
+	await page.locator( '.tmmt-meetings a', { hasText: 'Oct' } ).first().click();
+	ok( await page.getByText( 'Pause more' ).isVisible() && await page.locator( '.tmmt-ratings' ).count() > 0, 'meeting: stars side by side and the evaluator\'s tip' );
+	ok( page.url().includes( memberCode ), 'meeting link keeps the code' );
 	ok( page.errors.length === 0, 'member page: no JS errors ' + page.errors.join( ' | ' ) );
 	ok( page.outside.length === 0, 'member page: no request leaves the site ' + page.outside.join( ' ' ) );
 
-	// Mentor view.
-	const mentor = await newPage();
-	await mentor.goto( `${ BASE }/progress/?k=${ mentorCode }` );
+	// Mentor view, in the SAME browser context as the member: each tab shows its own member.
+	const mentor = await page.context().newPage();
+	mentor.errors = [];
+	mentor.on( 'pageerror', ( e ) => mentor.errors.push( e.message ) );
+	await mentor.goto( `${ BASE }/progress/${ mentorCode }/?tab=mentees` );
+	await page.reload();
+	ok( await mentor.getByRole( 'heading', { name: 'Hi Max!' } ).isVisible() && await page.getByText( 'Pause more' ).isVisible(), 'two personal links side by side in one browser' );
 	const card = mentor.locator( '.tmmt-mentee' );
-	ok( await card.count() === 1, 'mentor sees one mentee card' );
-	await card.locator( 'summary' ).first().click();
-	ok( await card.getByText( 'Not shared' ).first().isVisible() && ! ( await card.getByText( 'Pause more' ).count() ) && ! ( await card.locator( '.tmmt-ratings' ).count() ), 'mentor without consent: "Not shared", no stars or tip' );
-	ok( await mentor.getByLabel( 'E-mails about my mentees' ).isVisible(), 'mentor setting "e-mails about my mentees" shown' );
-	await card.getByText( /^(Set a goal|Change goal)$/ ).click();
-	await card.locator( '#tmmt-goal-pg-e1-type' ).selectOption( 'speeches' );
-	await card.locator( '#tmmt-goal-pg-e1-count' ).fill( '4' );
-	await card.locator( '#tmmt-goal-pg-e1-deadline' ).fill( '2027-03-31' );
+	ok( await card.count() === 1 && await card.getByText( 'Your mentee' ).isVisible(), 'mentor sees one card labelled "Your mentee"' );
+	await card.getByRole( 'link', { name: /Open Pia/ } ).click();
+	ok( await mentor.locator( '.tmmt-banner' ).getByText( 'Pia Progress' ).isVisible(), 'mentee view names the mentee' );
+	ok( await mentor.getByText( 'Not shared' ).first().isVisible() && ! ( await mentor.getByText( 'Pause more' ).count() ), 'mentor without consent: "Not shared"' );
+	await mentor.locator( 'summary', { hasText: /^(Set a goal|Change goal)$/ } ).click();
+	await mentor.locator( '#tmmt-goal-pg-e1-type' ).selectOption( 'speeches' );
+	await mentor.locator( '#tmmt-goal-pg-e1-count' ).fill( '4' );
+	await mentor.locator( '#tmmt-goal-pg-e1-deadline' ).fill( '2027-03-31' );
 	await mentor.screenshot( { path: `${ SHOTS }/progress-mentor.png`, fullPage: true } );
 	await noScroll( mentor, 'mentor page' );
-	await card.getByRole( 'button', { name: 'Save goal' } ).click();
+	await mentor.getByRole( 'button', { name: 'Save goal' } ).click();
 	await mentor.getByText( 'Saved.' ).waitFor();
 	const goal = JSON.parse( wp( `echo wp_json_encode( TMMT_Goals::get( 'pg-e1', 'presentation-mastery' ) );` ) );
 	ok( goal && goal.goal_type === 'speeches' && goal.target === '4' && goal.set_by === 'mentor', 'mentor changed the mentee\'s goal (set by mentor)' );
+	await mentor.getByRole( 'link', { name: 'Settings' } ).click();
+	ok( await mentor.getByLabel( 'E-mails about my mentees' ).isVisible(), 'mentor setting "e-mails about my mentees" shown' );
 
-	// Consent on → the mentor sees the feedback.
-	await page.goto( `${ BASE }/progress/` );
+	// The mentor's own survey (no speeches): no legacy paths to choose from.
+	await mentor.goto( `${ BASE }/progress/${ mentorCode }/?survey=1` );
+	const options = await mentor.locator( '#tmmt-path option' ).allInnerTexts();
+	ok( options.length === 6 && ! options.some( ( o ) => o.includes( 'legacy' ) ), 'survey path choice without legacy paths' );
+
+	// Consent on → the mentor sees the feedback in the mentee's meeting.
+	await page.goto( `${ memberUrl }?tab=settings` );
 	await page.getByLabel( 'My mentor may see the feedback I get for my speeches' ).check();
 	await page.getByRole( 'button', { name: 'Save settings' } ).click();
 	await page.getByText( 'Saved.' ).waitFor();
-	await mentor.goto( `${ BASE }/progress/?mpath[pg-e1]=presentation-mastery` );
-	ok( await mentor.locator( '.tmmt-mentee' ).getByText( 'Pause more' ).isVisible(), 'with consent the mentor sees the evaluation' );
+	await mentor.goto( `${ BASE }/progress/${ mentorCode }/?tab=mentees&mentee=pg-e1&view=meetings` );
+	await mentor.locator( '.tmmt-meetings a', { hasText: 'Oct' } ).first().click();
+	ok( await mentor.getByText( 'Pause more' ).isVisible(), 'with consent the mentor sees the evaluation' );
 
-	// Replaced link fails.
+	// Replaced link fails; no code → no member.
 	wp( `TMMT_Personal_Link::regenerate( 'pg-e1' );` );
 	const stranger = await newPage();
-	await stranger.goto( `${ BASE }/progress/?k=${ memberCode }` );
+	await stranger.goto( memberUrl );
 	ok( await stranger.getByText( 'This link doesn\'t work (any more)' ).isVisible(), 'replaced link no longer works' );
-	await page.goto( `${ BASE }/progress/` );
-	ok( ! ( await page.getByRole( 'heading', { name: 'Hi Pia!' } ).count() ), 'the cookie of the old link stops working too' );
+	await stranger.goto( `${ BASE }/progress/` );
+	ok( ! ( await stranger.getByRole( 'heading', { name: 'Hi Pia!' } ).count() ), 'without a code no member is shown' );
 
 	// Forgot link: same answer for a known and an unknown username.
 	await stranger.getByLabel( 'Your easy-Speak username' ).fill( 'pge1user' );
