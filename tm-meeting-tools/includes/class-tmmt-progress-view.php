@@ -168,7 +168,7 @@ class TMMT_Progress_View {
 				/* translators: %d: number of projects or speeches. */
 				$line = sprintf( _n( '%d left', '%d left', (int) $eval['left'], 'tm-meeting-tools' ), (int) $eval['left'] );
 				$pace = TMMT_Goals::pace_text( $eval );
-				$body .= '<p>' . esc_html( $line . ( '' !== $pace ? ' – ' . $pace . ' ' . __( 'needed', 'tm-meeting-tools' ) : '' ) ) . '</p>';
+				$body .= '<p>' . esc_html( $line . ( '' !== $pace ? ', ' . $pace . ' ' . __( 'needed', 'tm-meeting-tools' ) : '' ) ) . '</p>';
 			}
 			if ( '' !== $goal['notes'] ) {
 				$body .= '<p class="tmmt-notes">' . esc_html( $goal['notes'] ) . '</p>';
@@ -188,7 +188,7 @@ class TMMT_Progress_View {
 		}
 		$body .= '</div>';
 		$key   = sanitize_key( $row['path'] . '-' . ( $mentee ? $mentee : 'me' ) );
-		$out   = self::section( 'tmmt-goal-' . $key, sprintf( /* translators: %s: path name. */ __( 'Goal – %s', 'tm-meeting-tools' ), $row['name'] ), $body );
+		$out   = self::section( 'tmmt-goal-' . $key, sprintf( /* translators: %s: path name. */ __( 'Goal: %s', 'tm-meeting-tools' ), $row['name'] ), $body );
 		$out  .= self::section( 'tmmt-level-' . $key, __( 'Level and projects', 'tm-meeting-tools' ), TMMT_Progress_Sections::level( $row['progress'] ) );
 		$out  .= self::section( 'tmmt-speeches-' . $key, __( 'Speeches in this path', 'tm-meeting-tools' ), TMMT_Progress_Sections::speeches( $row['speeches'], $shared ) );
 		return $out;

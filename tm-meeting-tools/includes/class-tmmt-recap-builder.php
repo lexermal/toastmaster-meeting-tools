@@ -142,7 +142,7 @@ class TMMT_Recap_Builder {
 		}
 		return array(
 			/* translators: %s: meeting date. */
-			'subject'      => $speeches ? sprintf( __( 'Your speech on %s – feedback and next step', 'tm-meeting-tools' ), $date ) : sprintf( __( 'Your meeting on %s – recap and next step', 'tm-meeting-tools' ), $date ),
+			'subject'      => $speeches ? sprintf( __( 'Your speech on %s: feedback and next step', 'tm-meeting-tools' ), $date ) : sprintf( __( 'Your meeting on %s: recap and next step', 'tm-meeting-tools' ), $date ),
 			'html'         => TMMT_Mail_Html::doc( $html ),
 			'sections'     => array_keys( $sections ),
 			'topics'       => $sent['topics'],
@@ -151,7 +151,7 @@ class TMMT_Recap_Builder {
 	}
 
 	/**
-	 * "Thank you for your speech "X" (path, level – project) on 9 Dec." or the roles held.
+	 * "Thank you for your speech "X" (path, level: project) on 9 Dec." or the roles held.
 	 *
 	 * @param array  $mine     From mine().
 	 * @param array  $speeches Speech items.
@@ -162,7 +162,7 @@ class TMMT_Recap_Builder {
 		if ( $speeches ) {
 			$s    = $speeches[0];
 			$what = '' !== $s['speech_title'] ? '"' . $s['speech_title'] . '"' : '';
-			$proj = array_filter( array( $s['path_name'], $s['level'] ? sprintf( 'Level %d', $s['level'] ) . ( '' !== $s['project'] ? ' – ' . $s['project'] : '' ) : $s['project'] ) );
+			$proj = array_filter( array( $s['path_name'], $s['level'] ? sprintf( 'Level %d', $s['level'] ) . ( '' !== $s['project'] ? ': ' . $s['project'] : '' ) : $s['project'] ) );
 			if ( $proj ) {
 				$what .= ' (' . implode( ', ', $proj ) . ')';
 			}
@@ -201,7 +201,7 @@ class TMMT_Recap_Builder {
 			$line = '<strong>' . esc_html( $t['role_label'] ) . ':</strong> ' . esc_html( tmmt_format_time( $t['duration_sec'] ) );
 			if ( $t['red_sec'] ) {
 				/* translators: 1: green time, 2: red time. */
-				$line .= ' ' . esc_html( sprintf( __( '(green %1$s – red %2$s)', 'tm-meeting-tools' ), tmmt_format_time( $t['green_sec'] ), tmmt_format_time( $t['red_sec'] ) ) ) . ' – ' . esc_html( $texts[ $t['verdict'] ] );
+				$line .= ' ' . esc_html( sprintf( __( '(green %1$s, red %2$s)', 'tm-meeting-tools' ), tmmt_format_time( $t['green_sec'] ), tmmt_format_time( $t['red_sec'] ) ) ) . ': ' . esc_html( $texts[ $t['verdict'] ] );
 			}
 			$lines[] = $line;
 		}

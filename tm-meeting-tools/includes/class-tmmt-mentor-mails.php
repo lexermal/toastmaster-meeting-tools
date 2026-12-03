@@ -127,7 +127,7 @@ class TMMT_Mentor_Mails {
 			return 'already today';
 		}
 		/* translators: %s: mentee's name. */
-		$html = TMMT_Mail_Html::hello( $mentor['name'] ) . TMMT_Mail_Html::p( sprintf( __( 'Your mentee %s updated their goals – a good moment for a talk.', 'tm-meeting-tools' ), $mentee['name'] ) );
+		$html = TMMT_Mail_Html::hello( $mentor['name'] ) . TMMT_Mail_Html::p( sprintf( __( 'Your mentee %s updated their goals. A good moment for a talk.', 'tm-meeting-tools' ), $mentee['name'] ) );
 		$html .= TMMT_Mail_Html::ul( array_map( 'esc_html', $lines ) );
 		$html .= self::link( $mentor, $mentee );
 		/* translators: %s: mentee's name. */

@@ -26,8 +26,8 @@ class TMMT_OPDS_Feed {
 		$updated = $books ? max( wp_list_pluck( $books, 'version' ) ) : '';
 		$title   = $meeting
 			/* translators: %s: meeting date. */
-			? sprintf( __( 'Reports – %s', 'tm-meeting-tools' ), date_i18n( 'j M Y', strtotime( $meeting['date'] ) ) ) . ( '' !== $meeting['theme'] ? ' – ' . $meeting['theme'] : '' )
-			: __( 'Reports – no meeting yet', 'tm-meeting-tools' );
+			? sprintf( __( 'Reports: %s', 'tm-meeting-tools' ), date_i18n( 'j M Y', strtotime( $meeting['date'] ) ) ) . ( '' !== $meeting['theme'] ? ', ' . $meeting['theme'] : '' )
+			: __( 'Reports: no meeting yet', 'tm-meeting-tools' );
 		$xml  = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
 		$xml .= '<feed xmlns="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/terms/" xmlns:opds="http://opds-spec.org/2010/catalog">';
 		$xml .= '<id>urn:tmmt:meeting:' . ( $meeting ? (int) $meeting['id'] : 0 ) . '</id>';

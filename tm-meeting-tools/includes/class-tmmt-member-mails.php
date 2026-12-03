@@ -171,7 +171,7 @@ class TMMT_Member_Mails {
 			$html .= TMMT_Mail_Html::p( sprintf( __( 'Questions? Your mentor %s is happy to help.', 'tm-meeting-tools' ), $member['mentor_name'] ) );
 		}
 		/* translators: 1: role, 2: date. */
-		$id = TMMT_Email_Queue::enqueue( $tm_id, 'first_role', sprintf( __( 'Your first time as %1$s – %2$s', 'tm-meeting-tools' ), $label, $on ), TMMT_Mail_Html::doc( $html ), $key );
+		$id = TMMT_Email_Queue::enqueue( $tm_id, 'first_role', sprintf( __( 'Your first time as %1$s on %2$s', 'tm-meeting-tools' ), $label, $on ), TMMT_Mail_Html::doc( $html ), $key );
 		return is_wp_error( $id ) ? $id->get_error_message() : $id;
 	}
 
@@ -243,11 +243,11 @@ class TMMT_Member_Mails {
 			$links[] = TMMT_Mail_Html::link( add_query_arg( 'survey', '1', TMMT_Personal_Link::url( $code ) ), __( 'Answer the short survey', 'tm-meeting-tools' ) );
 		}
 		$html  = TMMT_Mail_Html::hello( $m['name'] );
-		$html .= TMMT_Mail_Html::p( __( 'A few months have passed – a good moment to look at your goals. Where do you want to be in your path, and how often do you want to speak? It takes two minutes.', 'tm-meeting-tools' ) );
+		$html .= TMMT_Mail_Html::p( __( 'A few months have passed, so it is a good moment to look at your goals. Where do you want to be in your path, and how often do you want to speak? It takes two minutes.', 'tm-meeting-tools' ) );
 		$html .= TMMT_Mail_Html::p( _n( 'Update your goal:', 'Update your goals, one link per path:', max( 1, count( $paths ) ), 'tm-meeting-tools' ) ) . TMMT_Mail_Html::ul( $links );
 		if ( '' !== $m['mentor_name'] ) {
 			/* translators: %s: mentor's name. */
-			$html .= TMMT_Mail_Html::p( sprintf( __( 'Your mentor %s will see your new goals – a good start for your next talk.', 'tm-meeting-tools' ), $m['mentor_name'] ) );
+			$html .= TMMT_Mail_Html::p( sprintf( __( 'Your mentor %s will see your new goals. They are a good start for your next talk.', 'tm-meeting-tools' ), $m['mentor_name'] ) );
 		}
 		$id = TMMT_Email_Queue::enqueue( $m['tm_id'], 'goals', __( 'Time to update your goals', 'tm-meeting-tools' ), TMMT_Mail_Html::doc( $html ), 'goals:' . $m['tm_id'] . ':' . current_time( 'Y-m-d' ) );
 		return is_wp_error( $id ) ? $id->get_error_message() : $id;

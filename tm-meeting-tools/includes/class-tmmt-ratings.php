@@ -203,7 +203,7 @@ class TMMT_Ratings {
 		if ( ! $evaluator && ! $audience ) {
 			return '';
 		}
-		$cell = static fn( $list, $key ) => isset( $list[ $key ] ) ? self::stars_html( $list[ $key ] ) : '<span class="tmmt-muted">–</span>';
+		$cell = static fn( $list, $key ) => isset( $list[ $key ] ) ? self::stars_html( $list[ $key ] ) : '<span class="tmmt-muted">-</span>';
 		$out  = '<table class="tmmt-ratings"><thead><tr><th scope="col">' . esc_html__( 'Criterion', 'tm-meeting-tools' ) . '</th><th scope="col">' . esc_html__( 'Evaluator', 'tm-meeting-tools' ) . '</th><th scope="col">' . esc_html__( 'Audience', 'tm-meeting-tools' ) . '</th></tr></thead><tbody>';
 		foreach ( self::criteria() as $key => $label ) {
 			if ( ! isset( $evaluator[ $key ] ) && ! isset( $audience[ $key ] ) ) {

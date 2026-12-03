@@ -59,7 +59,7 @@ class TMMT_Admin_Members {
 							<td><input type="text" class="regular-text" name="<?php echo esc_attr( $n ); ?>[name]" value="<?php echo esc_attr( $m['name'] ); ?>" required aria-label="<?php esc_attr_e( 'Name', 'tm-meeting-tools' ); ?>"></td>
 							<td><input type="text" name="<?php echo esc_attr( $n ); ?>[tm_id]" value="<?php echo esc_attr( $m['tm_id'] ); ?>" maxlength="30" aria-label="<?php esc_attr_e( 'Toastmasters ID', 'tm-meeting-tools' ); ?>"></td>
 							<?php self::membership_cells( $n, $m ); ?>
-							<td><?php echo esc_html( $m['last_synced_at'] ? mysql2date( get_option( 'date_format' ), $m['last_synced_at'] ) : '–' ); ?></td>
+							<td><?php echo esc_html( $m['last_synced_at'] ? mysql2date( get_option( 'date_format' ), $m['last_synced_at'] ) : '-' ); ?></td>
 							<?php self::overview_cells( $m, isset( $summary[ $m['tm_id'] ] ) ? $summary[ $m['tm_id'] ] : null ); ?>
 							<td><?php self::flag_boxes( $n, $m ); ?></td>
 							<td><button type="submit" class="button-link tmmt-delete" name="remove" value="<?php echo esc_attr( $m['id'] ); ?>" onclick="return confirm(this.dataset.confirm)" data-confirm="<?php esc_attr_e( 'Remove this member? Meetings keep the name.', 'tm-meeting-tools' ); ?>"><?php esc_html_e( 'Remove', 'tm-meeting-tools' ); ?></button></td>
@@ -97,12 +97,12 @@ class TMMT_Admin_Members {
 			'red'   => __( 'Off track', 'tm-meeting-tools' ),
 			'done'  => __( 'Done', 'tm-meeting-tools' ),
 		);
-		$date   = static fn( $d ) => $d ? mysql2date( get_option( 'date_format' ), $d ) : '–';
+		$date   = static fn( $d ) => $d ? mysql2date( get_option( 'date_format' ), $d ) : '-';
 		$goal   = $s && isset( $status[ $s['goal_status'] ] ) ? $s['goal_status'] : '';
-		echo '<td>' . ( $goal ? '<span class="tmmt-status tmmt-status-' . esc_attr( $goal ) . '">' . esc_html( $status[ $goal ] ) . '</span>' : '–' ) . '</td>';
+		echo '<td>' . ( $goal ? '<span class="tmmt-status tmmt-status-' . esc_attr( $goal ) . '">' . esc_html( $status[ $goal ] ) . '</span>' : '-' ) . '</td>';
 		echo '<td>' . esc_html( $date( $s ? $s['last_speech'] : null ) ) . '</td>';
 		echo '<td>' . esc_html( $date( $s ? $s['last_attended'] : null ) ) . '</td>';
-		echo '<td class="tmmt-next-cell">' . esc_html( $s ? TMMT_Recommend_Text::next_step( $s['recommendation']['next'] ) : '–' ) . '</td>';
+		echo '<td class="tmmt-next-cell">' . esc_html( $s ? TMMT_Recommend_Text::next_step( $s['recommendation']['next'] ) : '-' ) . '</td>';
 		echo '<td>';
 		if ( '' !== $m['tm_id'] ) {
 			printf(
@@ -183,7 +183,7 @@ class TMMT_Admin_Members {
 			// Decision tree onboarding step 1: every member should have a mentor.
 			echo '<strong class="tmmt-no-mentor">' . esc_html__( 'No mentor', 'tm-meeting-tools' ) . '</strong>';
 		} else {
-			echo '–';
+			echo '-';
 		}
 		?>
 		</td>

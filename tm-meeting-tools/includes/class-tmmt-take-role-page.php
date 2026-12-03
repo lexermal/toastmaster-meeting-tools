@@ -128,7 +128,7 @@ class TMMT_Take_Role_Page {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title><?php echo esc_html( __( 'Take this role', 'tm-meeting-tools' ) . ' – ' . get_bloginfo( 'name' ) ); ?></title>
+<title><?php echo esc_html( __( 'Take this role', 'tm-meeting-tools' ) . ' | ' . get_bloginfo( 'name' ) ); ?></title>
 <style>
 :root{--bg:#f4f4f2;--card:#fff;--text:#222;--muted:#666;--btn:#004165;--btn-text:#fff}
 @media (prefers-color-scheme:dark){:root{--bg:#121417;--card:#1e2227;--text:#eee;--muted:#aaa;--btn:#4a9fd8;--btn-text:#0b1620}}

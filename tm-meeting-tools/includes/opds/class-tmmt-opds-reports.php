@@ -94,7 +94,7 @@ class TMMT_OPDS_Reports {
 	 */
 	public static function build( $ctx, $entry ) {
 		$m     = $ctx['meeting'];
-		$lines = array( array( 'b' => $entry['role'] . ' – ' . $entry['item']['person_name'] ), array( 't' => date_i18n( 'l j F Y', strtotime( $m['date'] ) ) . ' · ' . $m['time'] ) );
+		$lines = array( array( 'b' => $entry['role'] . ': ' . $entry['item']['person_name'] ), array( 't' => date_i18n( 'l j F Y', strtotime( $m['date'] ) ) . ' · ' . $m['time'] ) );
 		if ( '' !== $m['theme'] ) {
 			$lines[] = array( 't' => $m['theme'] );
 		}
@@ -146,7 +146,7 @@ class TMMT_OPDS_Reports {
 				$verdict = null === $time ? 'not_timed' : ( $i['is_guest'] ? 'guest' : tmmt_timing_verdict( $time, $i['green_sec'], $i['red_sec'] ) );
 				++$counts[ $verdict ];
 				// A break has nobody assigned; show its name instead of "Open".
-				$who    = 'break' === $i['category'] && '' === $i['person_name'] ? $i['label'] : ( '' !== $i['person_name'] ? $i['person_name'] . ' – ' . $i['label'] : __( 'Open', 'tm-meeting-tools' ) . ' – ' . $i['label'] );
+				$who    = 'break' === $i['category'] && '' === $i['person_name'] ? $i['label'] : ( '' !== $i['person_name'] ? $i['person_name'] . ', ' . $i['label'] : __( 'Open', 'tm-meeting-tools' ) . ', ' . $i['label'] );
 				$result = null === $time ? '-' : TMMT_Report_View::verdict_label( $verdict ) . ' (' . tmmt_format_time( $time ) . ')';
 				$rows[] = array(
 					'b' => $who,

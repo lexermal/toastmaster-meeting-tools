@@ -42,7 +42,7 @@ async function noOverflow( page, label ) {
 
 async function noEmDash( page, label ) {
 	const text = await page.evaluate( () => Array.from( document.querySelectorAll( '.tmmt' ) ).map( ( e ) => e.innerText ).join( '\n' ) );
-	ok( ! text.includes( '—' ), `${ label }: no em dashes in tool text` );
+	ok( ! /[\u2013\u2014]/.test( text ), `${ label }: no long dashes in tool text` );
 }
 
 const phase = ( page ) => page.locator( '.tmmt-stage' ).getAttribute( 'data-phase' );

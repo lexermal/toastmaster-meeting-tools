@@ -208,7 +208,7 @@ class TMMT_Progress_Forms {
 	 * @return string
 	 */
 	private static function busy_text( $b ) {
-		return TMMT_Recommend_Text::date( $b['from'] ) . ' – ' . TMMT_Recommend_Text::date( $b['to'] ) . ( '' !== $b['note'] ? ': ' . $b['note'] : '' );
+		return TMMT_Recommend_Text::date( $b['from'] ) . ' to ' . TMMT_Recommend_Text::date( $b['to'] ) . ( '' !== $b['note'] ? ': ' . $b['note'] : '' );
 	}
 
 	/**

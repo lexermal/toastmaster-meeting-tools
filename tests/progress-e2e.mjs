@@ -77,14 +77,14 @@ try {
 	await page.goto( `${ BASE }/progress/?k=${ memberCode }` );
 	ok( ! page.url().includes( 'k=' ), 'personal link moved into a cookie (no code in the address bar)' );
 	ok( await page.getByRole( 'heading', { name: 'Hi Pia!' } ).isVisible(), 'personal link opens the page' );
-	ok( await page.getByRole( 'heading', { name: 'Goal – Presentation Mastery' } ).isVisible(), 'default path = the one with the latest speech' );
+	ok( await page.getByRole( 'heading', { name: 'Goal: Presentation Mastery' } ).isVisible(), 'default path = the one with the latest speech' );
 	await page.screenshot( { path: `${ SHOTS }/progress-member.png`, fullPage: true } );
 	await noScroll( page, 'member page' );
 
 	// Path dropdown.
 	await page.getByLabel( 'Path', { exact: true } ).selectOption( 'dynamic-leadership' );
 	await page.waitForURL( /path=dynamic-leadership/ );
-	ok( await page.getByRole( 'heading', { name: 'Goal – Dynamic Leadership' } ).isVisible(), 'path dropdown switches to Dynamic Leadership (&path=)' );
+	ok( await page.getByRole( 'heading', { name: 'Goal: Dynamic Leadership' } ).isVisible(), 'path dropdown switches to Dynamic Leadership (&path=)' );
 	ok( await page.getByText( 'Hello', { exact: true } ).isVisible(), 'imported speech listed in its path' );
 
 	// Change goal.

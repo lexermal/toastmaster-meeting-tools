@@ -158,7 +158,7 @@ class TMMT_Recap_Next {
 				break;
 			case 'red':
 				/* translators: %s: goal. */
-				$text = sprintf( __( '"%s" is hard to reach now – talk to your mentor or change the goal.', 'tm-meeting-tools' ), $name );
+				$text = sprintf( __( '"%s" is hard to reach now. Talk to your mentor or change the goal.', 'tm-meeting-tools' ), $name );
 				break;
 			default:
 				return '';

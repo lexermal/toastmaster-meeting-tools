@@ -109,10 +109,10 @@ The suggestion is the **next project** of the main path, and what to do depends 
 
 | Kind | Projects | Next step |
 | --- | --- | --- |
-| speech | most projects, and electives | "Time for a speech: a speech slot is open on 13 Jan. Next project: Level 2 – Active Listening." |
+| speech | most projects, and electives | "Time for a speech: a speech slot is open on 13 Jan. Next project: Level 2: Active Listening." |
 | speech + evaluate | Evaluation and Feedback (Level 1): part 1 is a speech, part 2 is evaluating someone | part 1: speech slot; part 2: "Take the Evaluator role on … to finish …" |
 | education slot | Successful Club Series (Levels 3 to 5), Better Speaker Series (Level 4), Leadership Excellence Series (Level 5) | "Ask the VPE for an education slot on …" (the first allowed upcoming meeting; nothing to book, so no button) |
-| outside the meeting | Introduction to Toastmasters Mentoring (Level 2), High Performance Leadership, Team Building, Manage Successful Events | "It happens outside the meeting – talk to your mentor or the VPE about it." |
+| outside the meeting | Introduction to Toastmasters Mentoring (Level 2), High Performance Leadership, Team Building, Manage Successful Events | "It happens outside the meeting, so talk to your mentor or the VPE about it." |
 
 All kinds count as done when they are in the speech list. Multi-part projects ("Evaluation and Feedback - 1" and "- 2") count when all parts are there. For an elective slot the text gives an example ("an elective of your choice, e.g. …").
 
@@ -150,8 +150,8 @@ The first candidate with an open, allowed slot wins.
 
 ### 4. Nothing fits
 
-- If a meeting was skipped because of a busy period: "You're busy until 15 Feb – enjoy the meetings, no role needed."
-- Else, if the roles-per-month limit stopped it: "You have as many roles this month as you wanted – enjoy the meeting."
+- If a meeting was skipped because of a busy period: "You're busy until 15 Feb. Enjoy the meetings, no role needed."
+- Else, if the roles-per-month limit stopped it: "You have as many roles this month as you wanted. Enjoy the meeting."
 - Else: "No open role in the next meetings fits right now. Enjoy the meeting and answer a Table Topic!"
 
 ### The resource with the next step
@@ -200,7 +200,7 @@ For a **speech**:
 
 For a **Table Topics answer**: filler words high first, then the timing rules, then Impromptu speaking, then the level.
 
-**Filler words high** means: fillers per minute above the **club median** for that kind of talk (speeches and Table Topics separately), taken over all talks of the last 12 months. The text names the rate, the median and the top word ("Filler words: 3.1 per minute (club median 1.8). Mostly "so" – try a short pause instead."). The topic follows the most used filler word:
+**Filler words high** means: fillers per minute above the **club median** for that kind of talk (speeches and Table Topics separately), taken over all talks of the last 12 months. The text names the rate, the median and the top word ("Filler words: 3.1 per minute (club median 1.8). Mostly "so". Try a short pause instead."). The topic follows the most used filler word:
 
 | Most used | Topic |
 | --- | --- |
@@ -221,7 +221,7 @@ For a **Table Topics answer**: filler words high first, then the timing rules, t
 
 ### Base Camp
 
-Pathways completion is TI's own system, which the plugin can't read or write. After a speech the recap always says "Mark this project complete in Base Camp", and when that speech filled the last open project of a level, "Level 2: all speeches given – complete it in Base Camp". The progress page says "speeches given", never "completed".
+Pathways completion is TI's own system, which the plugin can't read or write. After a speech the recap always says "Mark this project complete in Base Camp", and when that speech filled the last open project of a level, "Level 2: all speeches given. Complete it in Base Camp". The progress page says "speeches given", never "completed".
 
 ## Goal status
 
@@ -245,7 +245,7 @@ Per goal type:
 | Give N speeches | N minus speeches in this path since the goal was set | |
 | Hold role X for the first time | 1 until held | green with 28 or more days left, amber with 14 or more, else red; done once held |
 | Be ready for an event | 1 until a speech in this path was given after the goal was set, then 0 | 0 left gives green (not done); done once the event date has passed |
-| Compete in a contest | – | no status until the member or mentor marks it done |
+| Compete in a contest | none | no status until the member or mentor marks it done |
 
 A goal without a deadline is green while something is left. The page and the mentor e-mail show the interval as "1 speech every 3 weeks".
 

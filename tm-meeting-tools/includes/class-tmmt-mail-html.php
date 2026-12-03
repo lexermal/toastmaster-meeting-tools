@@ -122,7 +122,7 @@ class TMMT_Mail_Html {
 	}
 
 	/**
-	 * 1–5 stars, filled and empty in two colours.
+	 * 1 to 5 stars, filled and empty in two colours.
 	 *
 	 * @param int $n Stars.
 	 * @return string
@@ -165,7 +165,7 @@ class TMMT_Mail_Html {
 			}
 			$out .= '<tr><th style="' . $cell . ';font-weight:normal">' . esc_html( $label ) . '</th>';
 			foreach ( $cols as $c ) {
-				$out .= '<td style="' . $cell . ';white-space:nowrap">' . ( isset( $c[0][ $key ] ) ? self::stars( $c[0][ $key ] ) : '<span style="color:' . self::MUTED . '">&ndash;</span>' ) . '</td>';
+				$out .= '<td style="' . $cell . ';white-space:nowrap">' . ( isset( $c[0][ $key ] ) ? self::stars( $c[0][ $key ] ) : '<span style="color:' . self::MUTED . '">-</span>' ) . '</td>';
 			}
 			$out .= '</tr>';
 		}

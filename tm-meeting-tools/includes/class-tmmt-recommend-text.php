@@ -24,7 +24,7 @@ class TMMT_Recommend_Text {
 	}
 
 	/**
-	 * "Level 2 – Understanding Your Communication Style (part 2)", or the elective choice.
+	 * "Level 2: Understanding Your Communication Style (part 2)", or the elective choice.
 	 *
 	 * @param array $project name, level, part, options.
 	 * @return string
@@ -33,7 +33,7 @@ class TMMT_Recommend_Text {
 		if ( empty( $project['name'] ) ) {
 			$example = ! empty( $project['options'] ) ? $project['options'][0] : '';
 			/* translators: 1: level, 2: an example elective. */
-			return sprintf( __( 'Level %1$d – an elective of your choice (e.g. %2$s)', 'tm-meeting-tools' ), (int) $project['level'], $example );
+			return sprintf( __( 'Level %1$d: an elective of your choice (e.g. %2$s)', 'tm-meeting-tools' ), (int) $project['level'], $example );
 		}
 		$name = $project['name'];
 		if ( ! empty( $project['part'] ) ) {
@@ -41,7 +41,7 @@ class TMMT_Recommend_Text {
 			$name = sprintf( __( '%1$s (part %2$d)', 'tm-meeting-tools' ), $name, (int) $project['part'] );
 		}
 		/* translators: 1: level, 2: project. */
-		return sprintf( __( 'Level %1$d – %2$s', 'tm-meeting-tools' ), (int) $project['level'], $name );
+		return sprintf( __( 'Level %1$d: %2$s', 'tm-meeting-tools' ), (int) $project['level'], $name );
 	}
 
 	/**
@@ -69,13 +69,13 @@ class TMMT_Recommend_Text {
 						return sprintf( __( 'Ask the VPE for an education slot on %1$s: %2$s.', 'tm-meeting-tools' ), $on, $what );
 					case 'talk_to_mentor':
 						/* translators: %s: project. */
-						return sprintf( __( 'Next project: %s. It happens outside the meeting – talk to your mentor or the VPE about it.', 'tm-meeting-tools' ), $what );
+						return sprintf( __( 'Next project: %s. It happens outside the meeting, so talk to your mentor or the VPE about it.', 'tm-meeting-tools' ), $what );
 				}
 				/* translators: 1: date, 2: project. */
 				return sprintf( __( 'Time for a speech: a speech slot is open on %1$s. Next project: %2$s.', 'tm-meeting-tools' ), $on, $what );
 			case 'repeat_role':
 				/* translators: 1: role, 2: date. */
-				return sprintf( __( 'You were %1$s for the first time. Do it once more on %2$s – that\'s when the General Evaluator\'s tips pay off.', 'tm-meeting-tools' ), $role, $on );
+				return sprintf( __( 'You were %1$s for the first time. Do it once more on %2$s. That\'s when the General Evaluator\'s tips pay off.', 'tm-meeting-tools' ), $role, $on );
 			case 'role':
 				if ( 'role_to_try' === $next['reason'] ) {
 					/* translators: 1: role, 2: date. */
@@ -90,9 +90,9 @@ class TMMT_Recommend_Text {
 			case 'rest':
 				if ( 'busy' === $next['reason'] && ! empty( $next['busy_until'] ) ) {
 					/* translators: %s: date. */
-					return sprintf( __( 'You\'re busy until %s – enjoy the meetings, no role needed.', 'tm-meeting-tools' ), self::date( $next['busy_until'] ) );
+					return sprintf( __( 'You\'re busy until %s. Enjoy the meetings, no role needed.', 'tm-meeting-tools' ), self::date( $next['busy_until'] ) );
 				}
-				return __( 'You have as many roles this month as you wanted – enjoy the meeting.', 'tm-meeting-tools' );
+				return __( 'You have as many roles this month as you wanted. Enjoy the meeting.', 'tm-meeting-tools' );
 		}
 		return __( 'No open role in the next meetings fits right now. Enjoy the meeting and answer a Table Topic!', 'tm-meeting-tools' );
 	}
@@ -131,7 +131,7 @@ class TMMT_Recommend_Text {
 				);
 				if ( '' !== $d['top_word'] ) {
 					/* translators: %s: filler word. */
-					$text .= ' ' . sprintf( __( 'Mostly "%s" – try a short pause instead.', 'tm-meeting-tools' ), $d['top_word'] );
+					$text .= ' ' . sprintf( __( 'Mostly "%s". Try a short pause instead.', 'tm-meeting-tools' ), $d['top_word'] );
 				}
 				return $text;
 			case 'impromptu':
@@ -166,6 +166,6 @@ class TMMT_Recommend_Text {
 	 */
 	public static function base_camp( $level ) {
 		/* translators: %d: level. */
-		return sprintf( __( 'Level %d: all speeches given – complete it in Base Camp.', 'tm-meeting-tools' ), (int) $level );
+		return sprintf( __( 'Level %d: all speeches given. Complete it in Base Camp.', 'tm-meeting-tools' ), (int) $level );
 	}
 }

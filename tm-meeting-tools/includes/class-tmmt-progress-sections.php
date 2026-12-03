@@ -44,8 +44,8 @@ class TMMT_Progress_Sections {
 			if ( $p['next'] ) {
 				$kinds = array(
 					TMMT_Pathways::SPEECH_EVALUATE => __( 'a speech, then evaluating someone else', 'tm-meeting-tools' ),
-					TMMT_Pathways::EDUCATION       => __( 'an education slot (5–10 min presentation)', 'tm-meeting-tools' ),
-					TMMT_Pathways::OUTSIDE         => __( 'done outside the meeting – talk to your mentor or the VPE', 'tm-meeting-tools' ),
+					TMMT_Pathways::EDUCATION       => __( 'an education slot (5 to 10 min presentation)', 'tm-meeting-tools' ),
+					TMMT_Pathways::OUTSIDE         => __( 'done outside the meeting, so talk to your mentor or the VPE', 'tm-meeting-tools' ),
 				);
 				/* translators: %s: project. */
 				$out .= '<p>' . esc_html( sprintf( __( 'Next project: %s', 'tm-meeting-tools' ), TMMT_Recommend_Text::project( $p['next'] ) ) );
@@ -100,7 +100,7 @@ class TMMT_Progress_Sections {
 		$text = tmmt_format_time( $duration );
 		if ( $green && $red ) {
 			/* translators: 1: green time, 2: red time. */
-			$text .= ' ' . sprintf( __( '(green %1$s – red %2$s)', 'tm-meeting-tools' ), tmmt_format_time( $green ), tmmt_format_time( $red ) );
+			$text .= ' ' . sprintf( __( '(green %1$s, red %2$s)', 'tm-meeting-tools' ), tmmt_format_time( $green ), tmmt_format_time( $red ) );
 		}
 		return '<span class="tmmt-timing tmmt-timing-' . esc_attr( (string) $verdict ) . '">' . esc_html( $text . ( $verdict ? ' · ' . $labels[ $verdict ] : '' ) ) . '</span>';
 	}
@@ -118,7 +118,7 @@ class TMMT_Progress_Sections {
 		}
 		$out = '<ol class="tmmt-speeches">';
 		foreach ( $speeches as $sp ) {
-			$project = $sp['project'] . ( $sp['part'] ? ' – ' . $sp['part'] : '' );
+			$project = $sp['project'] . ( $sp['part'] ? ', ' . $sp['part'] : '' );
 			$out    .= '<li class="tmmt-speech"><p class="tmmt-speech-head"><span class="tmmt-muted">' . esc_html( TMMT_Recommend_Text::date( $sp['date'] ) ) . '</span> <strong>' . esc_html( '' !== $sp['title'] ? $sp['title'] : $project ) . '</strong></p>';
 			/* translators: %d: level. */
 			$out .= '<p class="tmmt-muted">' . esc_html( $project . ( $sp['level'] ? ' · ' . sprintf( __( 'Level %d', 'tm-meeting-tools' ), $sp['level'] ) : '' ) ) . '</p>';
