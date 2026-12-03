@@ -11,11 +11,12 @@
 		const topics = Object.entries( T.cfg.geTopics || {} ).map( ( [ key, label ] ) => ( { key, label } ) );
 		const key = 'tmmt_ge_' + ctx.meeting.id;
 		const saved = store.get( key, {} );
-		const st = { sel: saved.sel || '', pending: saved.pend || {} };
+		// done: submitted after the last topic, so the card is hidden and only the report shows.
+		const st = { sel: saved.sel || '', pending: saved.pend || {}, done: !! saved.done };
 		let history = [];
 		let queue = Promise.resolve();
 		let timer = null;
-		const persist = () => store.set( key, { sel: st.sel, pend: st.pending } );
+		const persist = () => store.set( key, { sel: st.sel, pend: st.pending, done: st.done } );
 
 		/**
 		 * The agenda items a topic is about. Roles are matched by label because role names are free text;
@@ -202,6 +203,26 @@
 			render();
 		}
 
+		/** Last step: save everything, then hide the card. A failed save keeps its text pending and the card open. */
+		async function submit( btn ) {
+			btn.disabled = true;
+			flush();
+			await queue;
+			btn.disabled = false;
+			if ( Object.keys( st.pending ).length ) {
+				return;
+			}
+			st.done = true;
+			persist();
+			render();
+		}
+
+		function reopen() {
+			st.done = false;
+			persist();
+			render();
+		}
+
 		function go( topicKey ) {
 			flush();
 			st.sel = topicKey;
@@ -272,45 +293,50 @@
 					'div',
 					{ class: 'tmmt-ge' },
 					h( 'h3', { class: 'tmmt-h' }, __( 'General Evaluator', 'tm-meeting-tools' ) ),
-					h(
-						'div',
-						{ class: 'tmmt-timer-box' },
-						h(
-							'div',
-							{ class: 'tmmt-card tmmt-card--pick' },
-							// Invisible select over the card, same as the timer: tapping opens the phone's own picker.
-							h(
-								'select',
-								{ class: 'tmmt-card-select', 'aria-label': __( 'Choose what to evaluate', 'tm-meeting-tools' ), onchange: ( e ) => go( e.target.value ) },
-								topics.map( ( t ) => h( 'option', { value: t.key, selected: t.key === topic.key }, t.option || t.label ) )
-							),
-							h( 'span', { class: 'tmmt-card-chevron', 'aria-hidden': 'true' }, '▾' ),
-							h( 'p', { class: 'tmmt-card-role' }, isRole( topic.key ) ? __( 'Role', 'tm-meeting-tools' ) : __( 'Meeting part', 'tm-meeting-tools' ) ),
-							h( 'p', { class: 'tmmt-card-person' }, topic.label ),
-							who.length ? h( 'p', { class: 'tmmt-muted tmmt-ge-who' }, who.join( ', ' ) ) : null
-						),
-						questions[ topicOf( topic.key ) ] ? h( 'ul', { class: 'tmmt-ge-questions', 'aria-label': __( 'Questions for inspiration', 'tm-meeting-tools' ) }, questions[ topicOf( topic.key ) ].map( ( q ) => h( 'li', null, q ) ) ) : null,
-						h( 'label', { class: 'tmmt-label', for: 'tmmt-ge-notes' }, __( 'Notes', 'tm-meeting-tools' ) ),
-						h( 'textarea', {
-							class: 'tmmt-input tmmt-ah-notes',
-							id: 'tmmt-ge-notes',
-							rows: 6,
-							maxlength: 5000,
-							placeholder: sprintf( __( 'Notes on %s', 'tm-meeting-tools' ), topic.short || topic.label ),
-							value: notesFor( topic.key ),
-							oninput: ( e ) => change( topic.key, e.target.value ),
-						} ),
-						h(
-							'div',
-							{ class: 'tmmt-nav-row' },
-							h( 'button', { type: 'button', class: 'tmmt-btn', onclick: () => go( topics[ idx - 1 ].key ), disabled: idx === 0 }, __( 'Previous', 'tm-meeting-tools' ) ),
-							h(
-								'button',
-								{ type: 'button', class: 'tmmt-btn', onclick: () => next && go( next.key ), disabled: ! next },
-								next ? sprintf( __( 'Next (%s)', 'tm-meeting-tools' ), short( next.short || next.label ) ) : __( 'Next', 'tm-meeting-tools' )
-							)
+					st.done
+						? h(
+								'p',
+								{ class: 'tmmt-ge-done' },
+								h( 'span', { class: 'tmmt-muted' }, __( 'Your notes are saved.', 'tm-meeting-tools' ) ),
+								h( 'button', { type: 'button', class: 'tmmt-link', onclick: reopen }, __( 'Edit notes', 'tm-meeting-tools' ) )
 						)
-					),
+						: h(
+								'div',
+								{ class: 'tmmt-timer-box' },
+								h(
+									'div',
+									{ class: 'tmmt-card tmmt-card--pick' },
+									// Invisible select over the card, same as the timer: tapping opens the phone's own picker.
+									h(
+										'select',
+										{ class: 'tmmt-card-select', 'aria-label': __( 'Choose what to evaluate', 'tm-meeting-tools' ), onchange: ( e ) => go( e.target.value ) },
+										topics.map( ( t ) => h( 'option', { value: t.key, selected: t.key === topic.key }, t.option || t.label ) )
+									),
+									h( 'span', { class: 'tmmt-card-chevron', 'aria-hidden': 'true' }, '▾' ),
+									h( 'p', { class: 'tmmt-card-role' }, isRole( topic.key ) ? __( 'Role', 'tm-meeting-tools' ) : __( 'Meeting part', 'tm-meeting-tools' ) ),
+									h( 'p', { class: 'tmmt-card-person' }, topic.label ),
+									who.length ? h( 'p', { class: 'tmmt-muted tmmt-ge-who' }, who.join( ', ' ) ) : null
+								),
+								questions[ topicOf( topic.key ) ] ? h( 'ul', { class: 'tmmt-ge-questions', 'aria-label': __( 'Questions for inspiration', 'tm-meeting-tools' ) }, questions[ topicOf( topic.key ) ].map( ( q ) => h( 'li', null, q ) ) ) : null,
+								h( 'label', { class: 'tmmt-label', for: 'tmmt-ge-notes' }, __( 'Notes', 'tm-meeting-tools' ) ),
+								h( 'textarea', {
+									class: 'tmmt-input tmmt-ah-notes',
+									id: 'tmmt-ge-notes',
+									rows: 6,
+									maxlength: 5000,
+									placeholder: sprintf( __( 'Notes on %s', 'tm-meeting-tools' ), topic.short || topic.label ),
+									value: notesFor( topic.key ),
+									oninput: ( e ) => change( topic.key, e.target.value ),
+								} ),
+								h(
+									'div',
+									{ class: 'tmmt-nav-row' },
+									h( 'button', { type: 'button', class: 'tmmt-btn', onclick: () => go( topics[ idx - 1 ].key ), disabled: idx === 0 }, __( 'Previous', 'tm-meeting-tools' ) ),
+									next
+										? h( 'button', { type: 'button', class: 'tmmt-btn', onclick: () => go( next.key ) }, sprintf( __( 'Next (%s)', 'tm-meeting-tools' ), short( next.short || next.label ) ) )
+										: h( 'button', { type: 'button', class: 'tmmt-btn tmmt-btn--primary', onclick: ( e ) => submit( e.currentTarget ) }, __( 'Submit', 'tm-meeting-tools' ) )
+								)
+							),
 					report()
 				)
 			);

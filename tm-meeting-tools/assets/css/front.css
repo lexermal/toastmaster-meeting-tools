@@ -1064,6 +1064,39 @@ html.tmmt-noscroll body {
 	margin-top: 0.3rem;
 }
 
+.tmmt-ge-done {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.25rem 0.75rem;
+	margin: 0 0 1.25rem;
+}
+
+.tmmt-ge-done .tmmt-muted {
+	margin: 0;
+}
+
+/* Live GE report: the notes are what matters, so the topic name is small and the notes read like body text. */
+.tmmt-live-report .tmmt-ge-rows {
+	padding-left: 0;
+	border-top: 1px solid var(--tmmt-line);
+}
+
+.tmmt-ge-rows .tmmt-report-who strong {
+	font-size: 0.85rem;
+	font-weight: 600;
+}
+
+.tmmt-ge-rows .tmmt-report-who .tmmt-muted {
+	font-size: 0.8rem;
+}
+
+.tmmt-ge-rows .tmmt-ah-note {
+	margin-top: 0.15rem;
+	font-size: 1rem;
+	color: var(--tmmt-fg);
+}
+
 /* Back + Send side by side; Send gets the wider share. */
 .tmmt-form-actions {
 	display: flex;
