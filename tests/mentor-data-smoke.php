@@ -39,6 +39,9 @@ if ( $wpdb->get_var( "SELECT COUNT(*) FROM $mt WHERE tm_id = 'test-155341' AND n
 	return;
 }
 $wpdb->query( "DELETE FROM $mt WHERE name LIKE 'Mentor smoke%'" ); // phpcs:ignore
+// The subjects below already start with "[Test]"; a local subject prefix would double it.
+$prefix_before = get_option( 'tmmt_email_subject_prefix', null );
+delete_option( 'tmmt_email_subject_prefix' );
 
 // ---- 1. Upgrade ------------------------------------------------------------------------------
 $ok( '10' === get_option( 'tmmt_db_version' ), 'DB version is 10' );
@@ -320,4 +323,7 @@ wp_set_current_user( 1 );
 
 TMMT_Meetings::delete( $ev_meeting['id'] );
 $wpdb->query( "DELETE FROM $mt WHERE name LIKE 'Mentor smoke%'" ); // phpcs:ignore
+if ( null !== $prefix_before ) {
+	update_option( 'tmmt_email_subject_prefix', $prefix_before, false );
+}
 echo $fails ? "\n$fails FAILED\n" : "\nALL PASSED\n";

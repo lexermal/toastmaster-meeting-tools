@@ -57,7 +57,7 @@ const out = await page.evaluate( async ( { A, mid } ) => {
 	const fb = await call( 'list-feedback', { meeting_id: mid }, 'GET' );
 	return { count: list.length, names: list.map( ( a ) => a.name ), created, item, removed, deleted, fb };
 }, { A, mid } );
-ok( out.count === 27, `abilities listed under the category: ${ out.count }` );
+ok( out.count === 39, `abilities listed under the category: ${ out.count }` );
 ok( out.created.status === 200 && out.created.body.theme === 'REST test', 'admin create-meeting over REST' );
 ok( out.item.status === 200 && out.item.body.red_sec === 600, 'admin add-agenda-item with Long speech category (10:00 red)' );
 ok( out.removed.status === 200 && out.deleted.status === 200, 'admin DELETE remove-agenda-item and delete-meeting' );
