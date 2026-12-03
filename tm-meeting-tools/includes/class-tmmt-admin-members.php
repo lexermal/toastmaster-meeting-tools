@@ -1,7 +1,7 @@
 <?php
 /**
  * wp-admin: member list. Each member shows as plain info with an Edit dialog, the personal link
- * button and Delete; below it attendance, goal, next step and the feature flags that are on.
+ * button and Delete; below it the feature flags that are on.
  *
  * @package TM_Meeting_Tools
  */
@@ -41,7 +41,7 @@ class TMMT_Admin_Members {
 			<button type="button" class="page-title-action" data-tmmt-member="{}"><?php esc_html_e( 'Add member', 'tm-meeting-tools' ); ?></button>
 			<hr class="wp-header-end">
 			<p class="description"><?php esc_html_e( 'Feature flags: e-mails and bookings in easy-Speak only happen for members who have the feature switched on here (and only when the e-mail is switched on in Settings). Try a feature with your own account first, then switch it on for more members.', 'tm-meeting-tools' ); ?></p>
-			<p class="description"><?php /* translators: %d: number of days. */ echo esc_html( sprintf( __( 'Members who are not seen in a meeting for %d days are removed automatically (paused members are kept; change it in Settings). The Toastmasters ID is the tmclub.eu user ID.', 'tm-meeting-tools' ), tmmt_member_inactive_days() ) ); ?></p>
+			<p class="description"><?php /* translators: %d: number of days. */ echo esc_html( sprintf( __( 'Members who are not seen in a meeting for %d days are removed automatically (paused members are kept; change it in Settings).', 'tm-meeting-tools' ), tmmt_member_inactive_days() ) ); ?></p>
 			<?php // Buttons in the table post this form through their form attribute; a form per row would be a lot of nonces. ?>
 			<form id="tmmt-member-actions" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="tmmt_member_action">
@@ -75,18 +75,16 @@ class TMMT_Admin_Members {
 	private static function headings() {
 		return array(
 			'name'       => __( 'Name', 'tm-meeting-tools' ),
-			'tm_id'      => __( 'Toastmasters ID', 'tm-meeting-tools' ),
 			'membership' => __( 'Membership', 'tm-meeting-tools' ),
-			'paused'     => __( 'Paused until', 'tm-meeting-tools' ),
 			'mentor'     => __( 'Mentor', 'tm-meeting-tools' ),
 			'synced'     => __( 'Last synced', 'tm-meeting-tools' ),
+			'overview'   => __( 'Attendance, goal, next step', 'tm-meeting-tools' ),
 			'actions'    => __( 'Actions', 'tm-meeting-tools' ),
 		);
 	}
 
 	/**
-	 * One member: a tbody with the info row, the overview row (attendance, goal, next step) and,
-	 * when any is on, the feature flags row. A tbody per member keeps the rows together as one block.
+	 * One member: a tbody with the info row and, when any is on, the feature flags row. A tbody per member keeps the rows together as one block.
 	 *
 	 * @param array      $m     Member.
 	 * @param array|null $s     Member summary.
@@ -101,16 +99,16 @@ class TMMT_Admin_Members {
 			<tr>
 				<?php
 				$cell( 'name', '<strong>' . esc_html( $m['name'] ) . '</strong>' );
-				$cell( 'tm_id', '' !== $m['tm_id'] ? esc_html( $m['tm_id'] ) : self::NONE );
-				$cell( 'membership', '<span class="tmmt-membership tmmt-membership-' . esc_attr( $membership ) . '">' . esc_html( $labels[ $membership ] ) . '</span>' );
-				$cell( 'paused', $m['paused_until'] ? esc_html( self::date( $m['paused_until'] ) ) : self::NONE );
+				/* translators: %s: date. */
+				$until = $m['paused_until'] ? ' <span class="tmmt-muted">' . esc_html( sprintf( __( 'until %s', 'tm-meeting-tools' ), self::date( $m['paused_until'] ) ) ) . '</span>' : '';
+				$cell( 'membership', '<span class="tmmt-membership tmmt-membership-' . esc_attr( $membership ) . '">' . esc_html( $labels[ $membership ] ) . '</span>' . $until );
 				$cell( 'mentor', self::mentor_html( $m ) );
 				$cell( 'synced', $m['last_synced_at'] ? esc_html( self::date( $m['last_synced_at'] ) ) : self::NONE );
+				ob_start();
+				self::overview( $s );
+				$cell( 'overview', ob_get_clean() );
 				$cell( 'actions', self::actions_html( $m ) );
 				?>
-			</tr>
-			<tr class="tmmt-member-sub">
-				<td colspan="<?php echo count( $heads ); ?>"><?php self::overview( $s ); ?></td>
 			</tr>
 			<?php if ( $m['feature_flags'] ) : ?>
 				<tr class="tmmt-member-sub">

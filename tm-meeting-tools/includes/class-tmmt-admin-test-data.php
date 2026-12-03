@@ -120,10 +120,10 @@ class TMMT_Admin_Test_Data {
 		?>
 		<h2><?php esc_html_e( 'Test data', 'tm-meeting-tools' ); ?></h2>
 		<p class="description">
-			<?php esc_html_e( 'Members can try out the timer, the Ah-Counter and the evaluation tools before the meeting. What they enter then is test data, so the meeting starts clean.', 'tm-meeting-tools' ); ?>
+			<?php esc_html_e( 'Members can try out the timer, the Ah-Counter and the evaluation tools before the meeting. What they enter, such as evaluations or timings, is then already stored before the real meeting happens.', 'tm-meeting-tools' ); ?>
 			<?php
 			/* translators: %d: minutes before the start. */
-			echo esc_html( sprintf( __( 'It is removed automatically on the meeting day, %d minutes before the start time: on the first visit to the site after that moment. Anything entered later stays.', 'tm-meeting-tools' ), $lead ) );
+			echo esc_html( sprintf( __( 'To remove this test data, an automatic cleaning removes all Ah-Counter and other meeting tool data %d minutes before the meeting starts.', 'tm-meeting-tools' ), $lead ) );
 			?>
 		</p>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="tmmt-test-data">
@@ -140,7 +140,7 @@ class TMMT_Admin_Test_Data {
 					<?php esc_html_e( 'No test data: nothing was entered before the meeting.', 'tm-meeting-tools' ); ?>
 				<?php endif; ?>
 			</p>
-			<button type="submit" class="button tmmt-delete" aria-describedby="tmmt-test-data-state" <?php disabled( '' === $what ); ?> onclick="return confirm(this.dataset.confirm)" data-confirm="<?php esc_attr_e( 'Remove the test data now? This cannot be undone.', 'tm-meeting-tools' ); ?>"><?php esc_html_e( 'Remove test data now', 'tm-meeting-tools' ); ?></button>
+			<button type="submit" class="button tmmt-delete" aria-describedby="tmmt-test-data-state" <?php disabled( '' === $what ); ?> onclick="return confirm(this.dataset.confirm)" data-confirm="<?php esc_attr_e( 'Clean the meeting tool data now? This cannot be undone.', 'tm-meeting-tools' ); ?>"><?php esc_html_e( 'Clean meeting tool data now', 'tm-meeting-tools' ); ?></button>
 		</form>
 		<?php
 	}
