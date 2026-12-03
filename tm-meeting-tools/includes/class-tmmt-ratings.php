@@ -23,7 +23,9 @@ class TMMT_Ratings {
 	const MIN_AUDIENCE = 3;
 
 	/**
-	 * The criteria in the evaluation form's order. Keys match speech-evaluator.js.
+	 * The criteria in the evaluation form's order. The one place their names are set: the audience form,
+	 * reports, e-mails and the Speech Evaluator (via TMMT_CONFIG.criteria) all read them from here.
+	 * Rename a criterion by changing its label only; the key is stored with every rating, so it stays.
 	 *
 	 * @return array<string,string> key => title.
 	 */

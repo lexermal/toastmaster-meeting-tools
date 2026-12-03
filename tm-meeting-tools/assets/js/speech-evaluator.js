@@ -19,11 +19,14 @@
 		{ key: 'exemplary', label: __( 'Exemplary', 'tm-meeting-tools' ) },
 	];
 
+	// Criterion names come from TMMT_Ratings::criteria() so a rename happens in one place; the key is the fallback.
+	const criterionName = ( key ) => ( T.cfg.criteria || {} )[ key ] || key;
+
 	// From the Toastmasters evaluation form: what each level means, Developing first.
 	const CRITERIA = [
 		{
 			key: 'clarity',
-			title: __( 'Clarity', 'tm-meeting-tools' ),
+			title: criterionName( 'clarity' ),
 			levels: [
 				__( 'Spoken language is unclear or not easily understood', 'tm-meeting-tools' ),
 				__( 'Spoken language is somewhat unclear or challenging to understand', 'tm-meeting-tools' ),
@@ -34,7 +37,7 @@
 		},
 		{
 			key: 'vocal_variety',
-			title: __( 'Vocal Variety', 'tm-meeting-tools' ),
+			title: criterionName( 'vocal_variety' ),
 			levels: [
 				__( 'Ineffective use of tone, speed, and volume', 'tm-meeting-tools' ),
 				__( 'Use of tone, speed, and volume requires further practice', 'tm-meeting-tools' ),
@@ -45,7 +48,7 @@
 		},
 		{
 			key: 'eye_contact',
-			title: __( 'Eye Contact', 'tm-meeting-tools' ),
+			title: criterionName( 'eye_contact' ),
 			levels: [
 				__( 'Makes little or no eye contact with audience', 'tm-meeting-tools' ),
 				__( 'Eye contact with audience needs improvement', 'tm-meeting-tools' ),
@@ -56,7 +59,7 @@
 		},
 		{
 			key: 'gestures',
-			title: __( 'Gestures', 'tm-meeting-tools' ),
+			title: criterionName( 'gestures' ),
 			levels: [
 				__( 'Uses very distracting gestures or no gestures', 'tm-meeting-tools' ),
 				__( 'Uses somewhat distracting or limited gestures', 'tm-meeting-tools' ),
@@ -67,7 +70,7 @@
 		},
 		{
 			key: 'audience_awareness',
-			title: __( 'Audience Awareness', 'tm-meeting-tools' ),
+			title: criterionName( 'audience_awareness' ),
 			levels: [
 				__( 'Makes little or no attempt to engage audience or meet audience needs', 'tm-meeting-tools' ),
 				__( 'Audience engagement or awareness of audience requires further practice', 'tm-meeting-tools' ),
@@ -78,7 +81,7 @@
 		},
 		{
 			key: 'comfort_level',
-			title: __( 'Comfort Level', 'tm-meeting-tools' ),
+			title: criterionName( 'comfort_level' ),
 			levels: [
 				__( 'Appears highly uncomfortable with the audience', 'tm-meeting-tools' ),
 				__( 'Appears uncomfortable with the audience', 'tm-meeting-tools' ),
@@ -89,7 +92,7 @@
 		},
 		{
 			key: 'interest',
-			title: __( 'Interest', 'tm-meeting-tools' ),
+			title: criterionName( 'interest' ),
 			levels: [
 				__( 'Content is neither interesting nor well-constructed', 'tm-meeting-tools' ),
 				__( 'Content is interesting but not well-constructed or is well-constructed but not interesting', 'tm-meeting-tools' ),
@@ -100,7 +103,7 @@
 		},
 		{
 			key: 'well_supported',
-			title: __( 'Well Supported', 'tm-meeting-tools' ),
+			title: criterionName( 'well_supported' ),
 			levels: [
 				__( 'Speech content is unrelated to the topic of the speech', 'tm-meeting-tools' ),
 				__( 'Speech contains content that supports the topic though some content may seem disconnected', 'tm-meeting-tools' ),

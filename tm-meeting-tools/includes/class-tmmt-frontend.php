@@ -78,6 +78,8 @@ class TMMT_Frontend {
 			'graceSec'      => TMMT_GRACE_SEC,
 			'fillerWords'   => tmmt_filler_words(),
 			'geTopics'      => tmmt_ge_topics(),
+			// Criterion names for the Speech Evaluator, so they are only named in TMMT_Ratings::criteria().
+			'criteria'      => TMMT_Ratings::criteria(),
 			// Admins always have tool access, so the "Lock" control is hidden for them.
 			'isAdmin'       => TMMT_Auth::can_manage(),
 		);
