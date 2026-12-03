@@ -198,13 +198,6 @@ class TMMT_Summary {
 		arsort( $latest );
 		$default = $latest ? array_key_first( $latest ) : ( $path_ids ? array_key_first( $path_ids ) : null );
 
-		$busy       = TMMT_Survey::busy( $tm_id );
-		$busy_until = '';
-		foreach ( $busy as $b ) {
-			if ( $b['from'] <= $today && $b['to'] > $busy_until ) {
-				$busy_until = $b['to'];
-			}
-		}
 		$held  = array_values( array_unique( array_column( $history, 'role' ) ) );
 		$paths = array();
 		$worst = '';
@@ -226,7 +219,7 @@ class TMMT_Summary {
 					),
 					$today
 				);
-				TMMT_Goals::store_status( $goal, $eval, $busy_until );
+				TMMT_Goals::store_status( $goal, $eval );
 				$goal['status'] = $eval['status'];
 				if ( $rank[ $eval['status'] ] > $rank[ $worst ] ) {
 					$worst = $eval['status'];
@@ -282,7 +275,6 @@ class TMMT_Summary {
 			'role_history'      => $history,
 			'upcoming_mine'     => $upcoming,
 			'open_slots'        => self::open_slots(),
-			'busy'              => $busy,
 			'roles_per_month'   => TMMT_Survey::roles_per_month( $member_sv ),
 			'role_try'          => $main && isset( $main['survey']['role_try'] ) ? $main['survey']['role_try'] : '',
 			'role_avoid'        => $main && isset( $main['survey']['role_avoid'] ) ? $main['survey']['role_avoid'] : '',
@@ -320,7 +312,6 @@ class TMMT_Summary {
 			'meetings_attended' => $attendance['total'],
 			'last_attended'     => $attendance['last_attended'],
 			'goal_status'       => $worst,
-			'busy_until'        => $busy_until,
 			'recommendation'    => TMMT_Recommend::run( $input ),
 			'sent'              => $sent,
 		);

@@ -40,7 +40,6 @@ The page and the members list only read the stored result.
 - **Timing**: the time the Timekeeper saved, against the green and red time.
 - **Filler words**: the Grammarian's counts. Fillers per minute = filler words (not the Word of the Day) ÷ timed minutes. A talk needs a time of at least 30 seconds, otherwise it has no rate.
 - **Survey**: speech pace, roles per month, role to try, role to avoid, goal.
-- **Busy periods** the member entered on the page.
 - **Resources** the club entered per topic.
 
 The **main path** is the path of the member's latest speech, otherwise the first path they set a goal or answered the survey for. The next speech, the pace and the role to try / avoid come from the main path's survey answers.
@@ -70,7 +69,6 @@ flowchart TD
     D -- no --> E{Role ladder:<br>first candidate with an open slot}
     E -- found --> R7[That role]
     E -- none --> F{Why not?}
-    F -- a meeting was in a busy period --> R8[Busy until ... enjoy the meetings]
     F -- roles-per-month limit --> R9[Enough roles this month]
     F -- no open slot fits --> R10[Enjoy the meeting, answer a Table Topic]
 ```
@@ -81,7 +79,6 @@ The steps run in this order; the first one that finds an open slot wins.
 
 Every suggestion needs an **open slot** in one of the synced upcoming meetings (the next 5 by default): an easy-Speak role slot with nobody in it. The earliest allowed meeting wins. A meeting is not allowed when:
 
-- it falls into one of the member's **busy periods**,
 - the member already has a role in that meeting,
 - the member's **roles per month** limit (1 or 2; "every meeting" means no limit) is reached for that calendar month. It counts meetings with a role in that month, past and already booked; answering a Table Topic doesn't count.
 
@@ -151,7 +148,6 @@ The first candidate with an open, allowed slot wins.
 
 ### 4. Nothing fits
 
-- If a meeting was skipped because of a busy period: "You're busy until 15 Feb. Enjoy the meetings, no role needed."
 - Else, if the roles-per-month limit stopped it: "You have as many roles this month as you wanted. Enjoy the meeting."
 - Else: "No open role in the next meetings fits right now. Enjoy the meeting and answer a Table Topic!"
 
@@ -283,7 +279,7 @@ A goal without a deadline is green while something is left. The page and the men
 
 ### Off-track events
 
-When a stored status gets **worse** (green → amber, amber → red, green → red), the plugin records an event, and the next tick e-mails the mentor once ("Anna's goal "Complete Level 2" is now amber: 2 projects left, 1 speech every 3 weeks needed"). If the member is in a busy period, the e-mail says "busy until …". Staying amber records nothing; getting better records nothing. A new or changed goal (type, target or deadline) starts without a status, so its first calculation never counts as a step down. Busy periods don't change the status.
+When a stored status gets **worse** (green → amber, amber → red, green → red), the plugin records an event, and the next tick e-mails the mentor once ("Anna's goal "Complete Level 2" is now amber: 2 projects left, 1 speech every 3 weeks needed"). Staying amber records nothing; getting better records nothing. A new or changed goal (type, target or deadline) starts without a status, so its first calculation never counts as a step down.
 
 The members list shows each member's worst goal status, so the VPE sees who needs a talk.
 

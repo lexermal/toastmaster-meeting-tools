@@ -282,10 +282,9 @@ class TMMT_Goals {
 	 *
 	 * @param array  $goal       Goal (with its stored status).
 	 * @param array  $eval       From evaluate().
-	 * @param string $busy_until Y-m-d when the member is in a busy period now, else ''.
 	 * @return array|null The event, when one was recorded.
 	 */
-	public static function store_status( $goal, $eval, $busy_until = '' ) {
+	public static function store_status( $goal, $eval ) {
 		global $wpdb;
 		$new = $eval['status'];
 		$old = $goal['status'];
@@ -310,7 +309,6 @@ class TMMT_Goals {
 			'to'            => $new,
 			'left'          => $eval['left'],
 			'interval_days' => $eval['interval_days'],
-			'busy_until'    => $busy_until,
 			'at'            => current_time( 'mysql' ),
 			'notified'      => false,
 		);
@@ -323,7 +321,7 @@ class TMMT_Goals {
 	 * Recorded status changes to worse.
 	 *
 	 * @param bool $pending_only Only the ones not marked notified yet.
-	 * @return array[] id, tm_id, path, goal_id, goal_type, target, deadline, from, to, left, interval_days, busy_until, at, notified.
+	 * @return array[] id, tm_id, path, goal_id, goal_type, target, deadline, from, to, left, interval_days, at, notified.
 	 */
 	public static function events( $pending_only = false ) {
 		$events = get_option( 'tmmt_goal_events', array() );

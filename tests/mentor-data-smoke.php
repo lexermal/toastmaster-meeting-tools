@@ -45,7 +45,7 @@ delete_option( 'tmmt_email_subject_prefix' );
 
 // ---- 1. Upgrade ------------------------------------------------------------------------------
 $ok( TMMT_DB_VERSION === get_option( 'tmmt_db_version' ), 'DB version is ' . TMMT_DB_VERSION );
-foreach ( array( 'meeting_attendance', 'goals', 'survey_answers', 'busy_periods', 'resources', 'email_queue', 'requests', 'member_summary' ) as $t ) {
+foreach ( array( 'meeting_attendance', 'goals', 'survey_answers', 'resources', 'email_queue', 'requests', 'member_summary' ) as $t ) {
 	$ok( (bool) $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', tmmt_table( $t ) ) ), "table $t exists" );
 }
 $ok( ! array_diff( array( 'es_username', 'joined_on', 'link_code', 'link_sent_at', 'recaps_on', 'mentor_mails_on', 'consent_feedback', 'feature_flags' ), $cols( 'members' ) ), 'members has the new columns' );

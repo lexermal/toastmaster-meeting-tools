@@ -23,7 +23,7 @@ $cleanup = function () use ( $wpdb ) {
 	foreach ( $ids as $id ) {
 		TMMT_Meetings::delete( (int) $id );
 	}
-	foreach ( array( 'members', 'goals', 'survey_answers', 'busy_periods', 'member_summary', 'requests', 'email_queue', 'meeting_attendance' ) as $t ) {
+	foreach ( array( 'members', 'goals', 'survey_answers', 'member_summary', 'requests', 'email_queue', 'meeting_attendance' ) as $t ) {
 		$wpdb->query( 'DELETE FROM ' . tmmt_table( $t ) . " WHERE tm_id LIKE 'pg-%'" );
 	}
 	$wpdb->query( 'DELETE FROM ' . tmmt_table( 'resources' ) . " WHERE title LIKE 'PG %'" );
@@ -110,8 +110,8 @@ $before = count( TMMT_Goals::events() );
 $e      = TMMT_Goals::store_status( $g, array( 'status' => 'green', 'left' => 1, 'interval_days' => 50 ) );
 $ok( null === $e, 'first status (from nothing) is not an event' );
 $g = TMMT_Goals::get( 'pg-m1', 'presentation-mastery' );
-$e = TMMT_Goals::store_status( $g, array( 'status' => 'amber', 'left' => 1, 'interval_days' => 20 ), '2025-05-20' );
-$ok( $e && 'green' === $e['from'] && 'amber' === $e['to'] && '2025-05-20' === $e['busy_until'] && ! $e['notified'], 'green → amber recorded (with busy until)' );
+$e = TMMT_Goals::store_status( $g, array( 'status' => 'amber', 'left' => 1, 'interval_days' => 20 ) );
+$ok( $e && 'green' === $e['from'] && 'amber' === $e['to'] && ! $e['notified'], 'green → amber recorded' );
 $g = TMMT_Goals::get( 'pg-m1', 'presentation-mastery' );
 $ok( null === TMMT_Goals::store_status( $g, array( 'status' => 'amber', 'left' => 1, 'interval_days' => 18 ) ), 'staying amber records nothing' );
 $e = TMMT_Goals::store_status( $g, array( 'status' => 'red', 'left' => 1, 'interval_days' => 5 ) );
@@ -224,10 +224,6 @@ $ok( 'evaluator' === $n['role'] && 'role_to_try' === $n['reason'], 'survey "role
 $n = TMMT_Recommend::next_step( array( 'role_history' => array( $h( '2025-04-01', 'grammarian', 91 ), $h( '2025-04-15', 'grammarian', 92 ) ), 'role_avoid' => 'timekeeper' ) + $in );
 $ok( 'ah_counter' === $n['role'], 'survey "role to avoid" skipped' );
 $ok( ! TMMT_Role_Ladder::ready( 'general_evaluator', array( 'attended' => 9, 'speeches' => 5, 'table_topics' => 5, 'evaluations' => 1, 'distinct_roles' => 6, 'held' => array() ) ) && TMMT_Role_Ladder::ready( 'toastmaster', array( 'attended' => 9, 'speeches' => 5, 'table_topics' => 5, 'evaluations' => 1, 'distinct_roles' => 5, 'held' => array( 'tt_master', 'evaluator' ) ) ), 'gates: GE needs 2 evaluations; Toastmaster needs TTM + Evaluator + 5 roles' );
-$n = TMMT_Recommend::next_step( array( 'busy' => array( array( 'from' => '2025-04-28', 'to' => '2025-05-10', 'note' => '' ) ) ) + $in );
-$ok( '2025-05-19' === $n['slot']['date'], 'busy period: meeting inside it skipped' );
-$n = TMMT_Recommend::next_step( array( 'busy' => array( array( 'from' => '2025-04-28', 'to' => '2025-06-30', 'note' => '' ) ) ) + $in );
-$ok( 'rest' === $n['type'] && 'busy' === $n['reason'] && '2025-06-30' === $n['busy_until'] && false !== strpos( TMMT_Recommend_Text::next_step( $n ), 'busy until' ), 'busy through all meetings → "enjoy the meetings"' );
 $n = TMMT_Recommend::next_step( array( 'roles_per_month' => 1, 'role_history' => array( $h( '2025-03-01', 'timekeeper', 90 ), $h( '2025-05-02', 'grammarian', 93 ), $h( '2025-04-01', 'grammarian', 91 ) ) ) + $in );
 $ok( 'rest' === $n['type'] && 'roles_limit' === $n['reason'], 'roles-per-month limit reached → no role' );
 $new = array( 'has_ice_breaker' => false, 'is_new' => true, 'role_history' => array(), 'speeches' => 0 ) + $in;

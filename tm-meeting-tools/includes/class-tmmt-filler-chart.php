@@ -2,7 +2,7 @@
 /**
  * The filler chart on the progress page (plan 6.4a): fillers per minute per talk over time, the member's
  * top 3 filler words and the total; speeches as circles, Table Topics as squares. Inline SVG, no library,
- * no external request. Every point has a hover title, and the same numbers are in a table below.
+ * no external request. Every point has a hover title.
  *
  * @package TM_Meeting_Tools
  */
@@ -75,7 +75,7 @@ class TMMT_Filler_Chart {
 		}
 		$legend .= '<li><span class="tmmt-key-dot"></span>' . esc_html__( 'Speech', 'tm-meeting-tools' ) . '</li><li><span class="tmmt-key-square"></span>' . esc_html__( 'Table Topics', 'tm-meeting-tools' ) . '</li></ul>';
 
-		return '<figure class="tmmt-chart-wrap">' . $svg . $legend . self::table( $fillers ) . '</figure>';
+		return '<figure class="tmmt-chart-wrap">' . $svg . $legend . '</figure>';
 	}
 
 	/**
@@ -94,27 +94,5 @@ class TMMT_Filler_Chart {
 			$points[] = sprintf( '%.1f,%.1f', $x( $i ), $y( $v ) );
 		}
 		return '<polyline class="' . esc_attr( $class ) . '"' . ( $style ? ' style="' . esc_attr( $style ) . '"' : '' ) . ' points="' . implode( ' ', $points ) . '"/>';
-	}
-
-	/**
-	 * The chart's numbers as a table (screen readers, and anyone who prefers numbers).
-	 *
-	 * @param array $fillers Fillers.
-	 * @return string
-	 */
-	private static function table( $fillers ) {
-		$out  = '<details class="tmmt-chart-table"><summary>' . esc_html__( 'Show as table', 'tm-meeting-tools' ) . '</summary><div class="tmmt-table-scroll"><table><thead><tr><th scope="col">' . esc_html__( 'Date', 'tm-meeting-tools' ) . '</th><th scope="col">' . esc_html__( 'Talk', 'tm-meeting-tools' ) . '</th><th scope="col">' . esc_html__( 'All', 'tm-meeting-tools' ) . '</th>';
-		foreach ( array_keys( $fillers['series'] ) as $word ) {
-			$out .= '<th scope="col">' . esc_html( $word ) . '</th>';
-		}
-		$out .= '</tr></thead><tbody>';
-		foreach ( $fillers['talks'] as $k => $t ) {
-			$out .= '<tr><td>' . esc_html( TMMT_Recommend_Text::date( $t['date'] ) ) . '</td><td>' . esc_html( 'speech' === $t['kind'] ? __( 'Speech', 'tm-meeting-tools' ) : __( 'Table Topics', 'tm-meeting-tools' ) ) . '</td><td>' . esc_html( number_format_i18n( $t['rate'], 1 ) ) . '</td>';
-			foreach ( $fillers['series'] as $values ) {
-				$out .= '<td>' . esc_html( number_format_i18n( $values[ $k ], 1 ) ) . '</td>';
-			}
-			$out .= '</tr>';
-		}
-		return $out . '</tbody></table></div><p class="tmmt-muted">' . esc_html__( 'Per minute of speaking time.', 'tm-meeting-tools' ) . '</p></details>';
 	}
 }

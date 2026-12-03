@@ -198,10 +198,6 @@ class TMMT_Mentor_Mails {
 			$extra[] = sprintf( __( '%s needed', 'tm-meeting-tools' ), $pace );
 		}
 		$html = TMMT_Mail_Html::hello( $mentor['name'] ) . TMMT_Mail_Html::p( $line . ( $extra ? ': ' . implode( ', ', $extra ) : '' ) . '.' );
-		if ( ! empty( $e['busy_until'] ) ) {
-			/* translators: 1: mentee's first name, 2: date. */
-			$html .= TMMT_Mail_Html::p( sprintf( __( '%1$s said they are busy until %2$s.', 'tm-meeting-tools' ), TMMT_Mail_Html::first_name( $mentee['name'] ), TMMT_Recommend_Text::date( $e['busy_until'] ) ) );
-		}
 		$html .= TMMT_Mail_Html::p( __( 'Maybe ask how it is going, or help them adjust the goal.', 'tm-meeting-tools' ) ) . self::link( $mentor, $mentee );
 		/* translators: %s: mentee's name. */
 		$id = TMMT_Email_Queue::enqueue( $mentor['tm_id'], 'mentor_off_track', sprintf( __( '%s\'s goal needs attention', 'tm-meeting-tools' ), $mentee['name'] ), TMMT_Mail_Html::doc( $html ), $key );

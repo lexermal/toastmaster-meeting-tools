@@ -1,7 +1,7 @@
 <?php
 /**
  * Forms of the progress page: forgot link (no valid link), the goal form (also used by the mentor for a
- * mentee and by the survey), busy periods and settings. The survey itself: TMMT_Progress_Survey.
+ * mentee and by the survey) and settings. The survey itself: TMMT_Progress_Survey.
  *
  * @package TM_Meeting_Tools
  */
@@ -134,7 +134,7 @@ class TMMT_Progress_Forms {
 	}
 
 	/**
-	 * "Change goal" (folded away until opened).
+	 * "Change goal" button with the goal form in a dialog.
 	 *
 	 * @param array      $viewer  Member viewing.
 	 * @param string     $path_id Path.
@@ -145,61 +145,16 @@ class TMMT_Progress_Forms {
 	public static function goal( $viewer, $path_id, $goal, $mentee = '' ) {
 		$prefix = 'tmmt-goal-' . ( $mentee ? $mentee : 'me' );
 		$extra  = array( 'path' => $path_id ) + ( $mentee ? array( 'mentee' => $mentee ) : array() );
-		$out    = '<details class="tmmt-fold"><summary class="tmmt-btn">' . esc_html( $goal ? __( 'Change goal', 'tm-meeting-tools' ) : __( 'Set a goal', 'tm-meeting-tools' ) ) . '</summary>';
-		$out   .= self::open( 'goal', $viewer, $extra ) . self::goal_fields( $prefix, $goal, TMMT_Progress_Page::earliest( $mentee ? $mentee : $viewer['tm_id'], $path_id ) );
-		return $out . '<button type="submit" class="tmmt-btn tmmt-btn--primary">' . esc_html__( 'Save goal', 'tm-meeting-tools' ) . '</button></form></details>';
+		$title  = $goal ? __( 'Change goal', 'tm-meeting-tools' ) : __( 'Set a goal', 'tm-meeting-tools' );
+		$form   = self::open( 'goal', $viewer, $extra ) . self::goal_fields( $prefix, $goal, TMMT_Progress_Page::earliest( $mentee ? $mentee : $viewer['tm_id'], $path_id ) );
+		$form  .= '<p class="tmmt-actions"><button type="submit" class="tmmt-btn tmmt-btn--primary">' . esc_html__( 'Save goal', 'tm-meeting-tools' ) . '</button><button type="submit" class="tmmt-btn" formmethod="dialog" formnovalidate>' . esc_html__( 'Cancel', 'tm-meeting-tools' ) . '</button></p></form>';
+		$id     = $prefix . '-dialog';
+		return '<button type="button" class="tmmt-btn" data-tmmt-dialog="' . esc_attr( $id ) . '">' . esc_html( $title ) . '</button>' . TMMT_Progress_View::dialog( $id, $title, $form );
 	}
 
 	/**
-	 * One busy period as text.
-	 *
-	 * @param array $b from, to, note.
-	 * @return string
-	 */
-	private static function busy_text( $b ) {
-		return TMMT_Recommend_Text::date( $b['from'] ) . ' to ' . TMMT_Recommend_Text::date( $b['to'] ) . ( '' !== $b['note'] ? ': ' . $b['note'] : '' );
-	}
-
-	/**
-	 * A mentee's busy periods, read-only: a mentor may only change the goal.
-	 *
-	 * @param string $tm_id Mentee.
-	 * @return string
-	 */
-	public static function busy_list( $tm_id ) {
-		$items = '';
-		foreach ( TMMT_Survey::busy( $tm_id ) as $b ) {
-			$items .= '<li class="tmmt-row"><span>' . esc_html( self::busy_text( $b ) ) . '</span></li>';
-		}
-		return $items ? '<ul class="tmmt-list">' . $items . '</ul>' : '<p class="tmmt-muted">' . esc_html__( 'No busy periods.', 'tm-meeting-tools' ) . '</p>';
-	}
-
-	/**
-	 * Busy periods: list with Remove, and an Add form.
-	 *
-	 * @param array $viewer Member.
-	 * @return string
-	 */
-	public static function busy( $viewer ) {
-		$out  = '<ul class="tmmt-list">';
-		$list = TMMT_Survey::busy( $viewer['tm_id'] );
-		foreach ( $list as $b ) {
-			$text = self::busy_text( $b );
-			$out .= '<li class="tmmt-row"><span>' . esc_html( $text ) . '</span>' . self::open( 'busy_remove', $viewer, array( 'id' => $b['id'] ), 'tmmt-inline' ) . '<button type="submit" class="tmmt-btn tmmt-btn-small" aria-label="' . esc_attr( sprintf( /* translators: %s: period. */ __( 'Remove %s', 'tm-meeting-tools' ), $text ) ) . '">' . esc_html__( 'Remove', 'tm-meeting-tools' ) . '</button></form></li>';
-		}
-		$out .= '</ul>';
-		if ( ! $list ) {
-			$out = '<p class="tmmt-muted">' . esc_html__( 'No busy periods. Add one and we won\'t suggest roles then.', 'tm-meeting-tools' ) . '</p>';
-		}
-		$out .= '<details class="tmmt-fold"><summary class="tmmt-btn">' . esc_html__( 'Add a busy period', 'tm-meeting-tools' ) . '</summary>' . self::open( 'busy_add', $viewer ) . '<div class="tmmt-two">';
-		$out .= self::field( 'tmmt-busy-from', __( 'From', 'tm-meeting-tools' ), '<input class="tmmt-input" type="date" id="tmmt-busy-from" name="from" required>' );
-		$out .= self::field( 'tmmt-busy-to', __( 'To', 'tm-meeting-tools' ), '<input class="tmmt-input" type="date" id="tmmt-busy-to" name="to" required>' ) . '</div>';
-		$out .= self::field( 'tmmt-busy-note', __( 'Note (optional)', 'tm-meeting-tools' ), '<input class="tmmt-input" id="tmmt-busy-note" name="note" maxlength="190" placeholder="' . esc_attr__( 'e.g. travelling', 'tm-meeting-tools' ) . '">' );
-		return $out . '<button type="submit" class="tmmt-btn tmmt-btn--primary">' . esc_html__( 'Add', 'tm-meeting-tools' ) . '</button></form></details>';
-	}
-
-	/**
-	 * Settings: feedback consent, recaps on/off; for mentors "e-mails about my mentees".
+	 * Settings: feedback consent, recaps on/off; for mentors "e-mails about my mentees". A change saves
+	 * itself (progress.js); the Save button is only there without JavaScript.
 	 *
 	 * @param array $viewer    Member.
 	 * @param bool  $is_mentor Has mentees.
@@ -207,12 +162,13 @@ class TMMT_Progress_Forms {
 	 */
 	public static function settings( $viewer, $is_mentor ) {
 		$box = static fn( $name, $on, $label ) => '<p class="tmmt-check"><label><input type="checkbox" name="' . esc_attr( $name ) . '" value="1"' . checked( $on, true, false ) . '> ' . esc_html( $label ) . '</label></p>';
-		$out = self::open( 'settings', $viewer );
+		$out = self::open( 'settings', $viewer, array(), 'tmmt-form tmmt-autosave' );
 		$out .= $box( 'consent_feedback', $viewer['consent_feedback'], __( 'My mentor may see the feedback I get for my speeches', 'tm-meeting-tools' ) );
 		$out .= $box( 'recaps_on', $viewer['recaps_on'], __( 'Send me meeting recaps', 'tm-meeting-tools' ) );
 		if ( $is_mentor ) {
 			$out .= $box( 'mentor_mails_on', $viewer['mentor_mails_on'], __( 'E-mails about my mentees', 'tm-meeting-tools' ) );
 		}
-		return $out . '<button type="submit" class="tmmt-btn tmmt-btn--primary">' . esc_html__( 'Save settings', 'tm-meeting-tools' ) . '</button></form>';
+		$out .= '<p class="tmmt-muted tmmt-autosave-state" role="status" aria-live="polite"></p><noscript><button type="submit" class="tmmt-btn tmmt-btn--primary">' . esc_html__( 'Save settings', 'tm-meeting-tools' ) . '</button></noscript></form>';
+		return $out . '<form method="dialog" class="tmmt-actions"><button type="submit" class="tmmt-btn">' . esc_html__( 'Close', 'tm-meeting-tools' ) . '</button></form>';
 	}
 }

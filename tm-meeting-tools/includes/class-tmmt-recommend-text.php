@@ -88,10 +88,6 @@ class TMMT_Recommend_Text {
 				/* translators: 1: role, 2: date. */
 				return sprintf( __( 'Next role: %1$s on %2$s.', 'tm-meeting-tools' ), $role, $on );
 			case 'rest':
-				if ( 'busy' === $next['reason'] && ! empty( $next['busy_until'] ) ) {
-					/* translators: %s: date. */
-					return sprintf( __( 'You\'re busy until %s. Enjoy the meetings, no role needed.', 'tm-meeting-tools' ), self::date( $next['busy_until'] ) );
-				}
 				return __( 'You have as many roles this month as you wanted. Enjoy the meeting.', 'tm-meeting-tools' );
 		}
 		return __( 'No open role in the next meetings fits right now. Enjoy the meeting and answer a Table Topic!', 'tm-meeting-tools' );

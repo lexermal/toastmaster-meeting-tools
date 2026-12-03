@@ -3,8 +3,8 @@
  * The member progress page, shortcode [tm_progress] (plan section 2): opened with the personal link
  * (…/progress/CODE, older links …/progress/?k=CODE). The code stays in the address and every link and
  * form on the page carries it (no cookie), so two personal links work side by side in one browser.
- * Tabs: ?tab=overview|meetings|goals|busy|settings|mentees; path chosen with &path=<id>. Handles the
- * page's own forms (goal, survey, busy periods, settings, forgot link) with a redirect after each post.
+ * Tabs: ?tab=overview|meetings|goals|mentees; path chosen with &path=<id>. Handles the
+ * page's own forms (goal, survey, settings, forgot link) with a redirect after each post.
  * Reading the page only reads the database; nothing external is called.
  *
  * @package TM_Meeting_Tools
@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class TMMT_Progress_Page {
 
-	const TABS = array( 'overview', 'meetings', 'goals', 'busy', 'settings', 'mentees' );
+	const TABS = array( 'overview', 'meetings', 'goals', 'mentees' );
 
 	/** @var array|null|false Member viewing the page; false until resolved. */
 	private static $viewer = false;
@@ -49,37 +49,40 @@ class TMMT_Progress_Page {
 	}
 
 	/**
-	 * Whether the survey is open (it has its own big heading).
+	 * Heading of the page for a member, '' when the link did not work (the page's own title stays).
 	 *
-	 * @return bool
+	 * @return string
 	 */
-	private static function is_survey() {
-		return isset( $_GET['survey'] ) && null !== self::viewer(); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	private static function heading() {
+		if ( null === self::viewer() ) {
+			return '';
+		}
+		return isset( $_GET['survey'] ) ? __( 'My goals and wishes', 'tm-meeting-tools' ) : __( 'Progress overview', 'tm-meeting-tools' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 	}
 
 	/**
-	 * The page heading while the survey is open: "My goals and wishes".
+	 * The page heading: "Progress overview", or "My goals and wishes" in the survey.
 	 *
 	 * @param string $title   Title.
 	 * @param int    $post_id Post.
 	 * @return string
 	 */
 	public static function title( $title, $post_id = 0 ) {
-		if ( ! is_admin() && self::is_page() && get_queried_object_id() === (int) $post_id && self::is_survey() ) {
-			return __( 'My goals and wishes', 'tm-meeting-tools' );
+		if ( ! is_admin() && self::is_page() && get_queried_object_id() === (int) $post_id && '' !== self::heading() ) {
+			return self::heading();
 		}
 		return $title;
 	}
 
 	/**
-	 * The browser tab title while the survey is open.
+	 * The browser tab title.
 	 *
 	 * @param array $parts Title parts.
 	 * @return array
 	 */
 	public static function document_title( $parts ) {
-		if ( self::is_page() && self::is_survey() ) {
-			$parts['title'] = __( 'My goals and wishes', 'tm-meeting-tools' );
+		if ( self::is_page() && '' !== self::heading() ) {
+			$parts['title'] = self::heading();
 		}
 		return $parts;
 	}
@@ -310,12 +313,6 @@ class TMMT_Progress_Page {
 				}
 				$back = add_query_arg( 'tab', 'goals', $back );
 				break;
-			case 'busy_add':
-				$result = TMMT_Survey::add_busy( $target['tm_id'], isset( $post['from'] ) ? (string) $post['from'] : '', isset( $post['to'] ) ? (string) $post['to'] : '', isset( $post['note'] ) ? (string) $post['note'] : '' );
-				break;
-			case 'busy_remove':
-				TMMT_Survey::remove_busy( $target['tm_id'], isset( $post['id'] ) ? (int) $post['id'] : 0 );
-				break;
 			case 'settings':
 				global $wpdb;
 				$row = array(
@@ -364,6 +361,8 @@ class TMMT_Progress_Page {
 					'earliest'     => __( 'The earliest date to reach this goal is %s, because meetings happen every 2 weeks.', 'tm-meeting-tools' ),
 					/* translators: %s: date. */
 					'earliestRole' => __( 'The earliest date to reach this goal is %s, the next meeting where this role is free (or in 2 weeks).', 'tm-meeting-tools' ),
+					'saved'        => __( 'Saved.', 'tm-meeting-tools' ),
+					'notSaved'     => __( 'That didn\'t work. Reload the page and try again.', 'tm-meeting-tools' ),
 					'locale'       => str_replace( '_', '-', get_locale() ),
 				)
 			) . ';',

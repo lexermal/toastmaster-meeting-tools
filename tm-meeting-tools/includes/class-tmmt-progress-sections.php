@@ -130,7 +130,7 @@ class TMMT_Progress_Sections {
 	}
 
 	/**
-	 * Roles held with "last time: N days ago", and roles coming up.
+	 * Roles held with how often and "last time: N days ago".
 	 *
 	 * @param array $s Summary.
 	 * @return string
@@ -140,18 +140,15 @@ class TMMT_Progress_Sections {
 		if ( $s['roles'] ) {
 			$out .= '<ul class="tmmt-list">';
 			foreach ( $s['roles'] as $r ) {
-				/* translators: %d: times. */
-				$times = sprintf( _n( '%d time', '%d times', $r['count'], 'tm-meeting-tools' ), $r['count'] );
+				/* translators: 1: how often, 2: role, e.g. "3x Toastmaster". */
+				$what = sprintf( __( '%1$dx %2$s', 'tm-meeting-tools' ), $r['count'], $r['label'] );
 				/* translators: %d: days. */
 				$ago  = sprintf( _n( 'last time: %d day ago', 'last time: %d days ago', $r['days_since'], 'tm-meeting-tools' ), $r['days_since'] );
-				$out .= '<li class="tmmt-row"><span>' . esc_html( $r['label'] ) . '</span><span class="tmmt-muted">' . esc_html( $times . ' · ' . $ago ) . '</span></li>';
+				$out .= '<li class="tmmt-row"><span>' . esc_html( $what ) . '</span><span class="tmmt-muted">' . esc_html( $ago ) . '</span></li>';
 			}
 			$out .= '</ul>';
 		} else {
 			$out .= '<p class="tmmt-muted">' . esc_html__( 'No roles yet.', 'tm-meeting-tools' ) . '</p>';
-		}
-		if ( $s['upcoming_roles'] ) {
-			$out .= '<p><strong>' . esc_html__( 'Coming up:', 'tm-meeting-tools' ) . '</strong> ' . esc_html( implode( ', ', array_map( static fn( $u ) => $u['label'] . ' (' . TMMT_Recommend_Text::date( $u['date'] ) . ')', $s['upcoming_roles'] ) ) ) . '</p>';
 		}
 		return self::section( 'tmmt-roles-' . sanitize_key( $s['tm_id'] ), __( 'Roles', 'tm-meeting-tools' ), $out );
 	}

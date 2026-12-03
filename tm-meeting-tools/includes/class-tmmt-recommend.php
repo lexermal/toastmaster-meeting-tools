@@ -45,7 +45,6 @@ class TMMT_Recommend {
 			'role_history'      => array(), // date, role (key), meeting_id; past, oldest first.
 			'upcoming_mine'     => array(), // date, role, meeting_id.
 			'open_slots'        => array(), // meeting_id, es_meeting_id, date, role, role_type_id, agenda_item_id, es_role_item_id, slot.
-			'busy'              => array(), // from, to, note.
 			'roles_per_month'   => null,    // 1, 2 or null (every meeting).
 			'role_try'          => '',
 			'role_avoid'        => '',
@@ -92,16 +91,15 @@ class TMMT_Recommend {
 	 * The next role or speech (plan 6.6 point 1): new members first (Ice Breaker, then Timekeeper /
 	 * Ah-Counter), (a) first time in a role → the same role again, (b) speech due → the next project of the
 	 * path, (c) the role ladder with readiness gates; only open slots in synced upcoming meetings, outside
-	 * busy periods and within the roles-per-month limit.
+	 * within the roles-per-month limit.
 	 *
 	 * @param array $in Input.
-	 * @return array type (speech|repeat_role|role|rest|none), reason, role, project, action, slot, busy_until, topic, resource.
+	 * @return array type (speech|repeat_role|role|rest|none), reason, role, project, action, slot, topic, resource.
 	 */
 	public static function next_step( $in ) {
 		$in    = array_merge( self::defaults(), (array) $in );
 		$avoid = (string) $in['role_avoid'];
 		$block = array(
-			'busy'  => 0,
 			'limit' => 0,
 		);
 
@@ -152,9 +150,6 @@ class TMMT_Recommend {
 			}
 		}
 
-		if ( $block['busy'] ) {
-			return self::result( 'rest', 'busy', null, null, null, null, $in );
-		}
 		return self::result( $block['limit'] ? 'rest' : 'none', $block['limit'] ? 'roles_limit' : 'no_open_slot', null, null, null, null, $in );
 	}
 
@@ -283,7 +278,7 @@ class TMMT_Recommend {
 	}
 
 	/**
-	 * Whether a meeting may get a role for this member: not in a busy period, no role of theirs there
+	 * Whether a meeting may get a role for this member: no role of theirs there
 	 * already, and the roles-per-month limit not reached. Counts why meetings were blocked.
 	 *
 	 * @param string $date       Meeting date.
@@ -293,12 +288,6 @@ class TMMT_Recommend {
 	 * @return bool
 	 */
 	private static function meeting_ok( $date, $meeting_id, $in, &$block ) {
-		foreach ( $in['busy'] as $b ) {
-			if ( $date >= $b['from'] && $date <= $b['to'] ) {
-				++$block['busy'];
-				return false;
-			}
-		}
 		if ( in_array( $meeting_id, array_column( $in['upcoming_mine'], 'meeting_id' ), true ) ) {
 			return false;
 		}
@@ -378,15 +367,6 @@ class TMMT_Recommend {
 		} elseif ( $role ) {
 			$topic = 'role_' . $role;
 		}
-		$busy_until = null;
-		foreach ( $in['busy'] as $b ) {
-			if ( $b['to'] >= $in['today'] && ( null === $busy_until || $b['to'] > $busy_until ) && $b['from'] <= $in['today'] ) {
-				$busy_until = $b['to'];
-			}
-		}
-		if ( 'busy' === $reason && null === $busy_until && $in['busy'] ) {
-			$busy_until = max( array_column( $in['busy'], 'to' ) );
-		}
 		return array(
 			'type'       => $type,
 			'reason'     => $reason,
@@ -394,7 +374,6 @@ class TMMT_Recommend {
 			'project'    => $project,
 			'action'     => $action,
 			'slot'       => $slot,
-			'busy_until' => $busy_until,
 			'topic'      => $topic,
 			'resource'   => $topic ? TMMT_Resources::pick( isset( $in['resources'][ $topic ] ) ? $in['resources'][ $topic ] : array(), $in['sent_resource_ids'] ) : null,
 		);

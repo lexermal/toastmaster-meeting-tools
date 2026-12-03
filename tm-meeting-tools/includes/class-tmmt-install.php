@@ -325,16 +325,6 @@ class TMMT_Install {
 			KEY tm_path (tm_id,path_name)
 		) $c;";
 
-		$sql[] = 'CREATE TABLE ' . tmmt_table( 'busy_periods' ) . " (
-			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-			tm_id varchar(30) NOT NULL,
-			from_date date NOT NULL,
-			to_date date NOT NULL,
-			note varchar(190) NOT NULL DEFAULT '',
-			PRIMARY KEY  (id),
-			KEY tm_id (tm_id)
-		) $c;";
-
 		// The club's own links behind each recommendation topic.
 		$sql[] = 'CREATE TABLE ' . tmmt_table( 'resources' ) . " (
 			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,

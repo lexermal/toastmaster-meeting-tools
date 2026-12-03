@@ -31,7 +31,7 @@ const wp = ( code ) => execFileSync( 'docker', [ 'compose', 'run', '--rm', '-T',
 
 const cleanup = `global $wpdb; wp_set_current_user(1);
 foreach ( $wpdb->get_col( "SELECT id FROM " . tmmt_table( 'meetings' ) . " WHERE es_meeting_id LIKE 'pg-e%'" ) as $id ) { TMMT_Meetings::delete( (int) $id ); }
-foreach ( array( 'members', 'goals', 'survey_answers', 'busy_periods', 'member_summary', 'email_queue', 'feedback' ) as $t ) { $wpdb->query( "DELETE FROM " . tmmt_table( $t ) . " WHERE tm_id LIKE 'pg-e%'" ); }
+foreach ( array( 'members', 'goals', 'survey_answers', 'member_summary', 'email_queue', 'feedback' ) as $t ) { $wpdb->query( "DELETE FROM " . tmmt_table( $t ) . " WHERE tm_id LIKE 'pg-e%'" ); }
 $wpdb->query( "DELETE FROM " . tmmt_table( 'requests' ) . " WHERE type = 'forgot_link' AND payload LIKE '%pg-e%'" );
 foreach ( array( 'pge1user', 'pg-e-nobody' ) as $u ) { delete_transient( 'tmmt_fl_h_' . md5( $u ) ); }`;
 
@@ -79,8 +79,9 @@ try {
 	await page.goto( memberUrl );
 	ok( page.url().includes( memberCode ), 'personal link: the code stays in the address' );
 	ok( ! ( await page.context().cookies() ).some( ( c ) => c.name.startsWith( 'tmmt' ) ), 'personal link: no cookie set' );
-	ok( await page.getByRole( 'heading', { name: 'Hi Pia!' } ).isVisible(), 'personal link opens the page' );
-	ok( await page.locator( '.tmmt-person', { hasText: 'Your mentor' } ).getByText( 'Max Mentor' ).isVisible(), 'header names the mentor' );
+	ok( await page.getByRole( 'heading', { name: 'Progress overview' } ).isVisible(), 'personal link opens the page' );
+	ok( ! ( await page.locator( '.tmmt-person' ).count() ) && ! ( await page.getByText( 'Busy periods' ).count() ), 'no who-is-who cards, no busy periods' );
+	ok( ( await page.getByLabel( 'Pathways path' ).locator( 'option' ).count() ) === 2, 'path dropdown lists only the member\'s paths' );
 	ok( await page.getByRole( 'heading', { name: 'Goal: Presentation Mastery' } ).isVisible(), 'default path = the one with the latest speech' );
 	ok( await page.getByRole( 'navigation', { name: 'Progress page sections' } ).getByRole( 'link', { name: 'Meetings' } ).isVisible(), 'tabs shown' );
 	await page.screenshot( { path: `${ SHOTS }/progress-member.png`, fullPage: true } );
@@ -89,7 +90,7 @@ try {
 	// Old ?k= links keep working and keep the code too.
 	const old = await newPage();
 	await old.goto( `${ BASE }/progress/?k=${ memberCode }` );
-	ok( await old.getByRole( 'heading', { name: 'Hi Pia!' } ).isVisible() && old.url().includes( memberCode ), 'old ?k= link still works' );
+	ok( await old.getByRole( 'heading', { name: 'Progress overview' } ).isVisible() && old.url().includes( memberCode ), 'old ?k= link still works' );
 
 	// Path dropdown (visible on the overview).
 	await page.getByLabel( 'Pathways path' ).selectOption( 'dynamic-leadership' );
@@ -97,9 +98,9 @@ try {
 	ok( page.url().includes( memberCode ) && await page.getByRole( 'heading', { name: 'Goal: Dynamic Leadership' } ).isVisible(), 'path dropdown switches to Dynamic Leadership (&path=), code kept' );
 
 	// Goals & wishes tab: change goal.
-	await page.getByRole( 'link', { name: 'Set a goal' } ).click();
+	await page.getByRole( 'navigation', { name: 'Progress page sections' } ).getByRole( 'link', { name: 'Goals & wishes' } ).click();
 	ok( await page.getByText( 'Hello', { exact: true } ).isVisible(), 'imported speech listed in its path' );
-	await page.locator( 'summary', { hasText: 'Set a goal' } ).click();
+	await page.getByRole( 'button', { name: 'Set a goal' } ).click();
 	await page.locator( '#tmmt-goal-me-type' ).selectOption( 'complete_level' );
 	await page.locator( '#tmmt-goal-me-level' ).selectOption( '2' );
 	ok( ( await page.locator( '#tmmt-goal-me-deadline' ).getAttribute( 'min' ) ) > new Date().toISOString().slice( 0, 10 ), 'deadline has an earliest date (min)' );
@@ -144,7 +145,7 @@ try {
 
 	// Meetings tab: own feedback per meeting.
 	await page.getByRole( 'navigation', { name: 'Progress page sections' } ).getByRole( 'link', { name: 'Meetings' } ).click();
-	await page.locator( '.tmmt-meetings a', { hasText: 'Oct' } ).first().click();
+	await page.locator( '.tmmt-meeting summary', { hasText: 'Oct' } ).first().click();
 	ok( await page.getByText( 'Pause more' ).isVisible() && await page.locator( '.tmmt-ratings' ).count() > 0, 'meeting: stars side by side and the evaluator\'s tip' );
 	ok( page.url().includes( memberCode ), 'meeting link keeps the code' );
 	ok( page.errors.length === 0, 'member page: no JS errors ' + page.errors.join( ' | ' ) );
@@ -156,13 +157,13 @@ try {
 	mentor.on( 'pageerror', ( e ) => mentor.errors.push( e.message ) );
 	await mentor.goto( `${ BASE }/progress/${ mentorCode }/?tab=mentees` );
 	await page.reload();
-	ok( await mentor.getByRole( 'heading', { name: 'Hi Max!' } ).isVisible() && await page.getByText( 'Pause more' ).isVisible(), 'two personal links side by side in one browser' );
+	ok( await mentor.locator( '.tmmt-mentee' ).isVisible() && page.url().includes( memberCode ) && await page.locator( '.tmmt-meeting' ).first().isVisible(), 'two personal links side by side in one browser' );
 	const card = mentor.locator( '.tmmt-mentee' );
 	ok( await card.count() === 1 && await card.getByText( 'Your mentee' ).isVisible(), 'mentor sees one card labelled "Your mentee"' );
 	await card.getByRole( 'link', { name: /Open Pia/ } ).click();
 	ok( await mentor.locator( '.tmmt-banner' ).getByText( 'Pia Progress' ).isVisible(), 'mentee view names the mentee' );
 	ok( await mentor.getByText( 'Not shared' ).first().isVisible() && ! ( await mentor.getByText( 'Pause more' ).count() ), 'mentor without consent: "Not shared"' );
-	await mentor.locator( 'summary', { hasText: /^(Set a goal|Change goal)$/ } ).click();
+	await mentor.getByRole( 'button', { name: /^(Set a goal|Change goal)$/ } ).click();
 	await mentor.locator( '#tmmt-goal-pg-e1-type' ).selectOption( 'speeches' );
 	await mentor.locator( '#tmmt-goal-pg-e1-count' ).fill( '4' );
 	await mentor.locator( '#tmmt-goal-pg-e1-deadline' ).fill( '2027-03-31' );
@@ -172,7 +173,7 @@ try {
 	await mentor.getByText( 'Saved.' ).waitFor();
 	const goal = JSON.parse( wp( `echo wp_json_encode( TMMT_Goals::get( 'pg-e1', 'presentation-mastery' ) );` ) );
 	ok( goal && goal.goal_type === 'speeches' && goal.target === '4' && goal.set_by === 'mentor', 'mentor changed the mentee\'s goal (set by mentor)' );
-	await mentor.getByRole( 'link', { name: 'Settings' } ).click();
+	await mentor.getByRole( 'button', { name: 'Settings' } ).click();
 	ok( await mentor.getByLabel( 'E-mails about my mentees' ).isVisible(), 'mentor setting "e-mails about my mentees" shown' );
 
 	// The mentor's own survey (no speeches): no legacy paths to choose from.
@@ -181,12 +182,13 @@ try {
 	ok( options.length === 6 && ! options.some( ( o ) => o.includes( 'legacy' ) ), 'survey path choice without legacy paths' );
 
 	// Consent on → the mentor sees the feedback in the mentee's meeting.
-	await page.goto( `${ memberUrl }?tab=settings` );
+	await page.goto( memberUrl );
+	await page.getByRole( 'button', { name: 'Settings' } ).click();
 	await page.getByLabel( 'My mentor may see the feedback I get for my speeches' ).check();
-	await page.getByRole( 'button', { name: 'Save settings' } ).click();
-	await page.getByText( 'Saved.' ).waitFor();
+	await page.getByRole( 'dialog' ).getByText( 'Saved.' ).waitFor();
+	ok( ! ( await page.getByRole( 'button', { name: 'Save settings' } ).count() ), 'settings save on click, no save button' );
 	await mentor.goto( `${ BASE }/progress/${ mentorCode }/?tab=mentees&mentee=pg-e1&view=meetings` );
-	await mentor.locator( '.tmmt-meetings a', { hasText: 'Oct' } ).first().click();
+	await mentor.locator( '.tmmt-meeting summary', { hasText: 'Oct' } ).first().click();
 	ok( await mentor.getByText( 'Pause more' ).isVisible(), 'with consent the mentor sees the evaluation' );
 
 	// Replaced link fails; no code → no member.
@@ -195,7 +197,7 @@ try {
 	await stranger.goto( memberUrl );
 	ok( await stranger.getByText( 'This link doesn\'t work (any more)' ).isVisible(), 'replaced link no longer works' );
 	await stranger.goto( `${ BASE }/progress/` );
-	ok( ! ( await stranger.getByRole( 'heading', { name: 'Hi Pia!' } ).count() ), 'without a code no member is shown' );
+	ok( ! ( await stranger.getByRole( 'heading', { name: 'Progress overview' } ).count() ), 'without a code no member is shown' );
 
 	// Forgot link: same answer for a known and an unknown username.
 	await stranger.getByLabel( 'Your easy-Speak username' ).fill( 'pge1user' );

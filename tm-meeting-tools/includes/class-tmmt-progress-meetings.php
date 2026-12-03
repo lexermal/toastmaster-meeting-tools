@@ -1,7 +1,7 @@
 <?php
 /**
  * Meetings tab of the progress page: the meetings where the member held a role, gave a speech or answered
- * a Table Topic, newest first. Each one opens its own results: timing against the window, the evaluator's
+ * a Table Topic, newest first. Each one opens in place (accordion) with its results: timing against the window, the evaluator's
  * and the audience's ratings side by side (never combined), the evaluator's tip, audience notes, filler
  * words, the General Evaluator's notes and the tips for that talk. A mentor sees feedback only with the
  * mentee's consent; timing is always shown.
@@ -28,10 +28,7 @@ class TMMT_Progress_Meetings {
 	public static function render( $viewer, $member, $meeting, $args ) {
 		$shared = $viewer['tm_id'] === $member['tm_id'] || $member['consent_feedback'];
 		$list   = self::meetings( $member['tm_id'] );
-		if ( $meeting && isset( $list[ $meeting ] ) ) {
-			return self::detail( $member, $list[ $meeting ], $shared, $args );
-		}
-		return self::upcoming( $member ) . self::listing( $list, $args );
+		return self::upcoming( $member ) . self::listing( $member, $list, $shared, $meeting );
 	}
 
 	/**
@@ -93,21 +90,23 @@ class TMMT_Progress_Meetings {
 	}
 
 	/**
-	 * The list of meetings, each a link to its results.
+	 * The meetings as an accordion: each opens in place with all its results.
 	 *
-	 * @param array[] $list From meetings().
-	 * @param array   $args Link args.
+	 * @param array   $member Member shown.
+	 * @param array[] $list   From meetings().
+	 * @param bool    $shared Feedback may be shown.
+	 * @param int     $open   Meeting that starts open (links from the speech list), 0 = none.
 	 * @return string
 	 */
-	private static function listing( $list, $args ) {
-		if ( ! $list ) {
+	private static function listing( $member, $list, $shared, $open ) {
+		$body = '';
+		foreach ( $list as $id => $m ) {
+			$date  = TMMT_Recommend_Text::date( $m['date'] ) . ' ' . wp_date( 'Y', strtotime( $m['date'] . ' 12:00' ) );
+			$body .= '<details class="tmmt-meeting" id="tmmt-meeting-' . (int) $id . '"' . ( (int) $id === $open ? ' open' : '' ) . '><summary><span class="tmmt-meeting-date">' . esc_html( $date ) . '</span><span class="tmmt-meeting-what">' . esc_html( implode( ', ', $m['what'] ) ) . '</span><span class="tmmt-chevron" aria-hidden="true">›</span></summary>';
+			$body .= '<div class="tmmt-meeting-body">' . self::detail( $member, $m, $shared ) . '</div></details>';
+		}
+		if ( '' === $body ) {
 			$body = '<p class="tmmt-muted">' . esc_html__( 'No meetings with a role or a speech yet.', 'tm-meeting-tools' ) . '</p>';
-		} else {
-			$body = '<p class="tmmt-muted">' . esc_html__( 'Pick a meeting to see your timing, ratings and feedback.', 'tm-meeting-tools' ) . '</p><ul class="tmmt-meetings">';
-			foreach ( $list as $m ) {
-				$body .= '<li><a href="' . esc_url( TMMT_Progress_Page::link( $args + array( 'meeting' => $m['meeting_id'] ) ) ) . '"><span class="tmmt-meeting-date">' . esc_html( TMMT_Recommend_Text::date( $m['date'] ) . ' ' . wp_date( 'Y', strtotime( $m['date'] . ' 12:00' ) ) ) . '</span><span class="tmmt-meeting-what">' . esc_html( implode( ', ', $m['what'] ) ) . '</span><span class="tmmt-chevron" aria-hidden="true">›</span></a></li>';
-			}
-			$body .= '</ul>';
 		}
 		return TMMT_Progress_View::section( 'tmmt-meetings', __( 'Your meetings', 'tm-meeting-tools' ), $body );
 	}
@@ -118,17 +117,14 @@ class TMMT_Progress_Meetings {
 	 * @param array $member Member.
 	 * @param array $m      From meetings().
 	 * @param bool  $shared Feedback may be shown.
-	 * @param array $args   Link args.
 	 * @return string
 	 */
-	private static function detail( $member, $m, $shared, $args ) {
+	private static function detail( $member, $m, $shared ) {
 		$meeting = TMMT_Meetings::get( $m['meeting_id'], false );
-		$out     = '<p><a class="tmmt-link" href="' . esc_url( TMMT_Progress_Page::link( $args ) ) . '">' . esc_html__( 'All meetings', 'tm-meeting-tools' ) . '</a></p>';
-		/* translators: %s: date. */
-		$out .= '<h3 class="tmmt-h">' . esc_html( sprintf( __( 'Meeting on %s', 'tm-meeting-tools' ), wp_date( get_option( 'date_format' ), strtotime( $m['date'] . ' 12:00' ) ) ) ) . '</h3>';
 		if ( ! $meeting ) {
-			return $out;
+			return '';
 		}
+		$out      = '';
 		$mine     = TMMT_Recap_Builder::mine( $meeting, $member['tm_id'] );
 		$by_item  = static function ( $rows ) {
 			$out = array();
@@ -140,10 +136,9 @@ class TMMT_Progress_Meetings {
 		$timings  = $by_item( $mine['timings'] );
 		$fillers  = $by_item( $mine['fillers'] );
 		$cats     = array_column( TMMT_Meetings::items( $meeting['id'] ), 'category', 'id' );
-		$key      = sanitize_key( $member['tm_id'] . '-' . $meeting['id'] );
 		$speeches = array_values( array_filter( $mine['items'], static fn( $i ) => 'speech' === $i['category'] ) );
-		foreach ( $speeches as $n => $sp ) {
-			$out .= self::speech( $member, $meeting, $sp, $timings, $fillers, $mine['feedback'], $shared, $key . '-' . $n );
+		foreach ( $speeches as $sp ) {
+			$out .= self::speech( $member, $meeting, $sp, $timings, $fillers, $mine['feedback'], $shared );
 			unset( $timings[ $sp['id'] ], $fillers[ $sp['id'] ] );
 		}
 		// Roles (one card each); a role's own timing (e.g. the Toastmaster's) goes with it.
@@ -165,7 +160,7 @@ class TMMT_Progress_Meetings {
 			}
 		}
 		foreach ( $roles as $label => $body ) {
-			$out .= TMMT_Progress_View::section( 'tmmt-role-' . $key . '-' . sanitize_key( $label ), $label, '' !== $body ? $body : '<p class="tmmt-muted">' . esc_html__( 'No timing for this role.', 'tm-meeting-tools' ) . '</p>' );
+			$out .= self::block( $label, '' !== $body ? $body : '<p class="tmmt-muted">' . esc_html__( 'No timing for this role.', 'tm-meeting-tools' ) . '</p>' );
 		}
 		// What is left: Table Topics answers (on the agenda as table topic, or counted by name only).
 		$is_tt = static fn( $r ) => ! $r['agenda_item_id'] || 'table_topic' === ( $cats[ $r['agenda_item_id'] ] ?? '' );
@@ -178,10 +173,10 @@ class TMMT_Progress_Meetings {
 		}
 		if ( '' !== $tt ) {
 			$tips = $shared ? self::tips( $member['tm_id'], $meeting['date'], 'table_topics' ) : '';
-			$out .= TMMT_Progress_View::section( 'tmmt-tt-' . $key, __( 'Table Topics', 'tm-meeting-tools' ), $tt . $tips );
+			$out .= self::block( __( 'Table Topics', 'tm-meeting-tools' ), $tt . $tips );
 		}
 		if ( '' !== $ge ) {
-			$out .= TMMT_Progress_View::section( 'tmmt-ge-' . $key, __( 'From the General Evaluator', 'tm-meeting-tools' ), $shared ? $ge : TMMT_Progress_View::not_shared() );
+			$out .= self::block( __( 'From the General Evaluator', 'tm-meeting-tools' ), $shared ? $ge : TMMT_Progress_View::not_shared() );
 		}
 		return $out;
 	}
@@ -196,16 +191,15 @@ class TMMT_Progress_Meetings {
 	 * @param array   $fillers  Filler counts by item.
 	 * @param array[] $feedback The member's feedback at this meeting.
 	 * @param bool    $shared   Feedback may be shown.
-	 * @param string  $key      Unique id part.
 	 * @return string
 	 */
-	private static function speech( $member, $meeting, $sp, $timings, $fillers, $feedback, $shared, $key ) {
+	private static function speech( $member, $meeting, $sp, $timings, $fillers, $feedback, $shared ) {
 		$title = '' !== (string) $sp['speech_title'] ? $sp['speech_title'] : __( 'Speech', 'tm-meeting-tools' );
 		$body  = '' !== (string) $sp['project'] ? '<p class="tmmt-muted">' . esc_html( trim( $sp['path_name'] . ', ' . $sp['project'], ', ' ) ) . '</p>' : '';
 		$body .= isset( $timings[ $sp['id'] ] ) ? self::timing_row( $timings[ $sp['id'] ] ) : '<p class="tmmt-muted">' . esc_html__( 'No timing recorded.', 'tm-meeting-tools' ) . '</p>';
 		$r     = TMMT_Member_Data::ratings( $sp['id'] );
 		if ( ! $shared ) {
-			return TMMT_Progress_View::section( 'tmmt-speech-' . $key, $title, $body . TMMT_Progress_View::not_shared() );
+			return self::block( $title, $body . TMMT_Progress_View::not_shared() );
 		}
 		if ( $r['evaluator'] || $r['audience'] ) {
 			/* translators: %s: evaluator name. */
@@ -223,7 +217,18 @@ class TMMT_Progress_Meetings {
 			$body .= self::filler_line( $fillers[ $sp['id'] ], isset( $timings[ $sp['id'] ] ) ? $timings[ $sp['id'] ] : null );
 		}
 		$body .= self::tips( $member['tm_id'], $meeting['date'], 'speech' );
-		return TMMT_Progress_View::section( 'tmmt-speech-' . $key, $title, $body );
+		return self::block( $title, $body );
+	}
+
+	/**
+	 * A titled part of a meeting.
+	 *
+	 * @param string $title Heading.
+	 * @param string $body  HTML.
+	 * @return string
+	 */
+	private static function block( $title, $body ) {
+		return '<div class="tmmt-block"><h4 class="tmmt-h4">' . esc_html( $title ) . '</h4>' . $body . '</div>';
 	}
 
 	/**

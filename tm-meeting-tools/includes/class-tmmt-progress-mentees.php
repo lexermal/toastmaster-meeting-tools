@@ -2,7 +2,7 @@
 /**
  * "My mentees" tab of the progress page: one card per mentee, clearly labelled "Your mentee", with goal
  * status and next step; opening a mentee shows their overview (the mentor may change the goal), their
- * meetings and busy periods. WP feedback only when the mentee consented.
+ * meetings. WP feedback only when the mentee consented.
  *
  * @package TM_Meeting_Tools
  */
@@ -61,7 +61,7 @@ class TMMT_Progress_Mentees {
 	}
 
 	/**
-	 * One mentee: overview with path dropdown and goal form, their meetings, busy periods.
+	 * One mentee: overview with path dropdown and goal form, their meetings.
 	 *
 	 * @param array $viewer Mentor.
 	 * @param array $m      Mentee.
@@ -90,7 +90,6 @@ class TMMT_Progress_Mentees {
 		if ( 'meetings' === $view ) {
 			return $out . TMMT_Progress_Meetings::render( $viewer, $m, $q['meeting'], $args + array( 'view' => 'meetings' ) );
 		}
-		$out .= TMMT_Progress_View::overview( $viewer, $m, $q['path'], $args );
-		return $out . TMMT_Progress_View::section( 'tmmt-busy-' . sanitize_key( $m['tm_id'] ), __( 'Busy periods', 'tm-meeting-tools' ), TMMT_Progress_Forms::busy_list( $m['tm_id'] ) );
+		return $out . TMMT_Progress_View::overview( $viewer, $m, $q['path'], $args );
 	}
 }

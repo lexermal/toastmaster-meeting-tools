@@ -383,8 +383,14 @@
 
 .tmmt-admin .tmmt-overview {
 	display: flex;
-	flex-wrap: wrap;
-	gap: 0.25rem 1.5rem;
+	flex-direction: column;
+	gap: 0.25rem;
+	font-size: 12px;
+	color: #50575e;
+}
+
+.tmmt-admin .tmmt-col-overview {
+	min-width: 15rem;
 }
 
 .tmmt-admin .tmmt-sub-label {
@@ -527,10 +533,6 @@
 
 	.tmmt-admin .tmmt-members .tmmt-member-sub td {
 		padding-top: 0.4rem;
-	}
-
-	.tmmt-admin .tmmt-overview {
-		flex-direction: column;
 	}
 }
 

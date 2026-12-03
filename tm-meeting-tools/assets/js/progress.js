@@ -2,7 +2,8 @@
  * Progress page: the path dropdown opens the chosen path right away; the goal form only shows the target
  * field that fits the chosen goal type, and the deadline's earliest date (min + the note below it) follows
  * the goal. The dates come from the server (data-earliest, TMMT_Goals::earliest_deadlines()), which checks
- * them again on save. Without JavaScript all fields show and a button submits the path.
+ * them again on save. Also opens the dialogs and saves the settings boxes on change. Without JavaScript
+ * all fields show and a button submits the path.
  */
 ( function () {
 	var t = window.tmmtProgress || {};
@@ -10,6 +11,35 @@
 	document.querySelectorAll( '.tmmt-path-form select' ).forEach( function ( select ) {
 		select.addEventListener( 'change', function () {
 			select.form.submit();
+		} );
+	} );
+
+	document.querySelectorAll( '[data-tmmt-dialog]' ).forEach( function ( button ) {
+		button.addEventListener( 'click', function () {
+			var dialog = document.getElementById( button.getAttribute( 'data-tmmt-dialog' ) );
+			if ( dialog ) {
+				dialog.showModal();
+			}
+		} );
+	} );
+
+	// Settings save as soon as a box is ticked; sent in the background so the dialog stays open.
+	document.querySelectorAll( '.tmmt-autosave' ).forEach( function ( form ) {
+		var state = form.querySelector( '.tmmt-autosave-state' );
+		form.addEventListener( 'change', function ( e ) {
+			state.textContent = '';
+			fetch( form.getAttribute( 'action' ), { method: 'POST', body: new URLSearchParams( new FormData( form ) ), credentials: 'same-origin' } )
+				.then( function ( response ) {
+					// The server redirects back to the page with the result in the address.
+					if ( ! response.ok || response.url.indexOf( 'tmmt_msg=saved' ) < 0 ) {
+						throw new Error( 'not saved' );
+					}
+					state.textContent = t.saved || '';
+				} )
+				.catch( function () {
+					e.target.checked = ! e.target.checked;
+					state.textContent = t.notSaved || '';
+				} );
 		} );
 	} );
 

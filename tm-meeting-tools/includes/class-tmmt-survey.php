@@ -1,7 +1,7 @@
 <?php
 /**
  * What the member tells us on the progress page: the survey (plan section 3: a member part, asked once,
- * and a part per path) and busy periods. The goal itself is saved through TMMT_Goals.
+ * and a part per path). The goal itself is saved through TMMT_Goals.
  *
  * Member part answers: roles_per_month (1|2|every). Path part answers: speech_frequency
  * (month|6weeks|2months|ready), role_try, role_avoid (role keys or '').
@@ -12,7 +12,7 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Survey answers and busy periods.
+ * Survey answers.
  */
 class TMMT_Survey {
 
@@ -115,71 +115,5 @@ class TMMT_Survey {
 	public static function roles_per_month( $answers ) {
 		$v = isset( $answers['roles_per_month'] ) ? $answers['roles_per_month'] : 'every';
 		return 'every' === $v ? null : (int) $v;
-	}
-
-	/**
-	 * Current and future busy periods.
-	 *
-	 * @param string $tm_id Member.
-	 * @return array[] id, from, to, note.
-	 */
-	public static function busy( $tm_id ) {
-		global $wpdb;
-		$table = tmmt_table( 'busy_periods' );
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name only.
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $table WHERE tm_id = %s AND to_date >= %s ORDER BY from_date", $tm_id, current_time( 'Y-m-d' ) ), ARRAY_A );
-		return array_map(
-			static fn( $r ) => array(
-				'id'   => (int) $r['id'],
-				'from' => (string) $r['from_date'],
-				'to'   => (string) $r['to_date'],
-				'note' => (string) $r['note'],
-			),
-			(array) $rows
-		);
-	}
-
-	/**
-	 * Adds a busy period.
-	 *
-	 * @param string $tm_id Member.
-	 * @param string $from  Y-m-d.
-	 * @param string $to    Y-m-d.
-	 * @param string $note  Short note.
-	 * @return int|WP_Error
-	 */
-	public static function add_busy( $tm_id, $from, $to, $note ) {
-		global $wpdb;
-		$valid = static function ( $d ) {
-			$date = DateTime::createFromFormat( '!Y-m-d', (string) $d );
-			return $date && $date->format( 'Y-m-d' ) === $d;
-		};
-		if ( ! $valid( $from ) || ! $valid( $to ) || $to < $from ) {
-			return new WP_Error( 'tmmt_invalid', __( 'Please pick a start and an end date (the end not before the start).', 'tm-meeting-tools' ) );
-		}
-		if ( $to < current_time( 'Y-m-d' ) ) {
-			return new WP_Error( 'tmmt_invalid', __( 'This period is already over.', 'tm-meeting-tools' ) );
-		}
-		$wpdb->insert(
-			tmmt_table( 'busy_periods' ),
-			array(
-				'tm_id'     => (string) $tm_id,
-				'from_date' => $from,
-				'to_date'   => $to,
-				'note'      => tmmt_clean_line( $note ),
-			)
-		);
-		return (int) $wpdb->insert_id;
-	}
-
-	/**
-	 * Removes one of the member's busy periods.
-	 *
-	 * @param string $tm_id Member.
-	 * @param int    $id    Busy period.
-	 */
-	public static function remove_busy( $tm_id, $id ) {
-		global $wpdb;
-		$wpdb->delete( tmmt_table( 'busy_periods' ), array( 'id' => (int) $id, 'tm_id' => (string) $tm_id ) );
 	}
 }

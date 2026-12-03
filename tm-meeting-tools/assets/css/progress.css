@@ -216,6 +216,10 @@
 	color: var(--tmmt-muted);
 }
 
+.tmmt-list .tmmt-row > span {
+	margin: 0;
+}
+
 .tmmt-list {
 	list-style: none;
 	padding: 0;
@@ -224,6 +228,7 @@
 
 .tmmt-list .tmmt-row {
 	justify-content: space-between;
+	align-items: baseline;
 	border-bottom: 1px solid var(--tmmt-line);
 	padding-bottom: 0.4rem;
 }
@@ -304,26 +309,6 @@
 	font-weight: 600;
 }
 
-/* Who is who: the member, their mentor, their mentees. */
-.tmmt-who {
-	margin: 0 0 1rem;
-}
-
-.tmmt-people {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.5rem;
-	margin: 0;
-}
-
-.tmmt-person {
-	flex: 1 1 10rem;
-	padding: 0.6rem 0.8rem;
-	border: 1px solid var(--tmmt-line);
-	border-radius: var(--tmmt-radius);
-}
-
-.tmmt-person dt,
 .tmmt-badge {
 	font-size: 0.75rem;
 	font-weight: 700;
@@ -333,12 +318,23 @@
 	margin: 0;
 }
 
-.tmmt-person dd {
-	margin: 0.1rem 0 0;
-	font-weight: 600;
+.tmmt-dialog-box {
+	box-sizing: border-box;
+	width: min(32rem, calc(100vw - 1.5rem));
+	max-height: calc(100vh - 2rem);
+	overflow-y: auto;
+	padding: 1.25rem;
+	border: 1px solid var(--tmmt-line);
+	border-radius: var(--tmmt-radius);
+	background: var(--tmmt-bg);
+	color: var(--tmmt-fg);
 }
 
-/* Tabs: links, so they work without JavaScript. Two rows of three on a phone, one row on wider screens. */
+.tmmt-dialog-box::backdrop {
+	background: rgba(0, 0, 0, 0.5);
+}
+
+/* Tabs: links, so they work without JavaScript. Two per row on a phone, one row on wider screens. */
 .tmmt-tabs ul,
 .tmmt-subtabs ul {
 	box-sizing: border-box;
@@ -347,7 +343,7 @@
 	margin: 0 0 1rem;
 	padding: 0.25rem;
 	display: grid;
-	grid-template-columns: repeat(3, 1fr);
+	grid-template-columns: repeat(2, 1fr);
 	gap: 0.25rem;
 	border: 1px solid var(--tmmt-line);
 	border-radius: var(--tmmt-radius);
@@ -359,7 +355,15 @@
 }
 
 .tmmt-tabs a,
+.tmmt-tabs button,
 .tmmt-subtabs a {
+	box-sizing: border-box;
+	width: 100%;
+	margin: 0;
+	border: 0;
+	background: none;
+	font-family: inherit;
+	cursor: pointer;
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -375,6 +379,7 @@
 }
 
 .tmmt-tabs a:hover,
+.tmmt-tabs button:hover,
 .tmmt-subtabs a:hover {
 	background: var(--tmmt-line);
 }
@@ -427,31 +432,46 @@
 	margin-bottom: 0.25rem;
 }
 
-/* Meetings list. */
-.tmmt-meetings {
-	list-style: none;
-	margin: 0;
-	padding: 0;
+/* Meetings accordion. */
+.tmmt-meeting {
+	border-bottom: 1px solid var(--tmmt-line);
 }
 
-.tmmt-meetings a {
+.tmmt-meeting:last-child {
+	border-bottom: 0;
+}
+
+.tmmt-meeting > summary {
 	display: grid;
 	grid-template-columns: 6.5rem 1fr auto;
 	gap: 0.5rem;
 	align-items: center;
 	min-height: 44px;
 	padding: 0.45rem 0;
-	border-bottom: 1px solid var(--tmmt-line);
-	color: inherit;
-	text-decoration: none;
+	cursor: pointer;
+	list-style: none;
 }
 
-.tmmt-meetings li:last-child a {
-	border-bottom: 0;
+.tmmt-meeting > summary::-webkit-details-marker {
+	display: none;
 }
 
-.tmmt-meetings a:hover .tmmt-meeting-what {
+.tmmt-meeting > summary:hover .tmmt-meeting-what {
 	text-decoration: underline;
+}
+
+.tmmt-meeting[open] > summary .tmmt-chevron {
+	transform: rotate(90deg);
+}
+
+.tmmt-meeting-body {
+	padding: 0 0 0.75rem;
+}
+
+.tmmt-block + .tmmt-block {
+	margin-top: 0.75rem;
+	padding-top: 0.25rem;
+	border-top: 1px dashed var(--tmmt-line);
 }
 
 .tmmt-meeting-date {
