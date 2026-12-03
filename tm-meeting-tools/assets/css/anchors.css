@@ -1,0 +1,42 @@
+/* "#" copy-link buttons next to headings (class-tmmt-anchors.php). Inherit the theme's colours. */
+.tmmt-anchor {
+	margin-left: 0.35em;
+	padding: 0 0.25em;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	font-size: 0.8em;
+	line-height: 1;
+	opacity: 0;
+	cursor: pointer;
+	transition: opacity 0.15s;
+}
+:is(h1, h2, h3, h4, h5, h6, summary):hover > .tmmt-anchor,
+.tmmt-anchor:focus-visible {
+	opacity: 0.6;
+}
+.tmmt-anchor:hover {
+	opacity: 1;
+}
+/* No hover on touch screens: always faintly visible there. */
+@media (hover: none) {
+	.tmmt-anchor {
+		opacity: 0.35;
+	}
+}
+.tmmt-anchor-msg {
+	margin-left: 0.4em;
+	padding: 0.15em 0.5em;
+	border-radius: 4px;
+	background: #222;
+	color: #fff;
+	font-size: 0.55em;
+	font-weight: normal;
+	vertical-align: middle;
+	white-space: nowrap;
+}
+.wp-block-heading[id],
+details[id] {
+	scroll-margin-top: 4rem;
+}
