@@ -82,7 +82,7 @@ try {
 	ok( await page.getByRole( 'heading', { name: 'Progress overview' } ).isVisible(), 'personal link opens the page' );
 	ok( ! ( await page.locator( '.tmmt-person' ).count() ) && ! ( await page.getByText( 'Busy periods' ).count() ), 'no who-is-who cards, no busy periods' );
 	ok( ( await page.getByLabel( 'Pathways path' ).locator( 'option' ).count() ) === 2, 'path dropdown lists only the member\'s paths' );
-	ok( await page.getByRole( 'heading', { name: 'Goal: Presentation Mastery' } ).isVisible(), 'default path = the one with the latest speech' );
+	ok( ( await page.locator( '.tmmt-path-form select' ).inputValue() ) === 'presentation-mastery', 'default path = the one with the latest speech' );
 	ok( ! ( await page.getByRole( 'navigation', { name: 'Progress page sections' } ).count() ) && await page.getByRole( 'button', { name: 'Settings' } ).isVisible() && ( await page.getByRole( 'heading', { name: 'Progress overview' } ).count() ) === 1, 'one page: one heading with the settings gear, no tabs' );
 	await page.screenshot( { path: `${ SHOTS }/progress-member.png`, fullPage: true } );
 	await noScroll( page, 'member page' );
@@ -95,7 +95,7 @@ try {
 	// Path dropdown (visible on the overview).
 	await page.getByLabel( 'Pathways path' ).selectOption( 'dynamic-leadership' );
 	await page.waitForURL( /path=dynamic-leadership/ );
-	ok( page.url().includes( memberCode ) && await page.getByRole( 'heading', { name: 'Goal: Dynamic Leadership' } ).isVisible(), 'path dropdown switches to Dynamic Leadership (&path=), code kept' );
+	ok( page.url().includes( memberCode ) && ( await page.locator( '.tmmt-path-form select' ).inputValue() ) === 'dynamic-leadership', 'path dropdown switches to Dynamic Leadership (&path=), code kept' );
 
 	// Change goal.
 	ok( await page.locator( '.tmmt-speeches' ).getByText( 'Hello', { exact: true } ).isVisible(), 'imported speech listed in its path' );
@@ -108,7 +108,7 @@ try {
 	ok( ! ( await page.locator( '#tmmt-goal-me-count' ).isVisible() ), 'goal form shows only the target field of the chosen type' );
 	await page.getByRole( 'button', { name: 'Save goal' } ).click();
 	await page.getByText( 'Saved.' ).waitFor();
-	ok( await page.getByText( 'Complete Level 2' ).first().isVisible() && page.url().includes( 'path=dynamic-leadership' ), 'goal saved for the selected path' );
+	ok( await page.getByRole( 'heading', { name: 'Goal: Complete Level 2' } ).isVisible() && page.url().includes( 'path=dynamic-leadership' ), 'goal saved for the selected path' );
 	ok( await page.getByRole( 'link', { name: 'Redo the survey' } ).count() === 1, '"Redo the survey" in one place only' );
 
 	// Survey: pre-filled, earliest date follows the goal, server refuses a too early date.

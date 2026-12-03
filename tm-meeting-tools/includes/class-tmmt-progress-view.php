@@ -105,10 +105,15 @@ class TMMT_Progress_View {
 	 * @param string $title Heading.
 	 * @param string $body  HTML.
 	 * @param string $class Extra class.
+	 * @param string $aside HTML in the top right corner, next to the heading.
 	 * @return string
 	 */
-	public static function section( $id, $title, $body, $class = '' ) {
-		return '<section class="tmmt-card ' . esc_attr( $class ) . '" id="' . esc_attr( $id ) . '" aria-labelledby="' . esc_attr( $id ) . '-h"><h3 class="tmmt-h3" id="' . esc_attr( $id ) . '-h">' . esc_html( $title ) . '</h3>' . $body . '</section>';
+	public static function section( $id, $title, $body, $class = '', $aside = '' ) {
+		$head = '<h3 class="tmmt-h3" id="' . esc_attr( $id ) . '-h">' . esc_html( $title ) . '</h3>';
+		if ( '' !== $aside ) {
+			$head = '<div class="tmmt-card-head">' . $head . $aside . '</div>';
+		}
+		return '<section class="tmmt-card ' . esc_attr( $class ) . '" id="' . esc_attr( $id ) . '" aria-labelledby="' . esc_attr( $id ) . '-h">' . $head . $body . '</section>';
 	}
 
 	/**
@@ -227,13 +232,16 @@ class TMMT_Progress_View {
 		if ( ! $row ) {
 			$out .= self::section( 'tmmt-goal-' . $key, __( 'Goal', 'tm-meeting-tools' ), '<p class="tmmt-muted">' . esc_html( $as_mentor ? __( 'No Pathways path yet.', 'tm-meeting-tools' ) : __( 'We don\'t know your Pathways path yet. Tell us in the survey to see your progress and set a goal.', 'tm-meeting-tools' ) ) . '</p>' );
 		} else {
-			$goal  = $row['goal'];
-			$body  = self::goal_summary( $row ) . '<div class="tmmt-actions">' . TMMT_Progress_Forms::goal( $viewer, $path, $goal, $as_mentor ? $member['tm_id'] : '' );
+			$goal   = $row['goal'];
+			/* translators: %s: the goal, e.g. "Complete Level 2". */
+			$title  = $goal ? sprintf( __( 'Goal: %s', 'tm-meeting-tools' ), TMMT_Goals::title( $goal ) ) : __( 'Goal', 'tm-meeting-tools' );
+			$body   = self::goal_summary( $row, false );
 			if ( ! $as_mentor && $goal && 'contest' === $goal['goal_type'] && 'done' !== $goal['status'] ) {
-				$body .= TMMT_Progress_Forms::open( 'goal_done', $viewer, array( 'path' => $path ), 'tmmt-inline' ) . '<button type="submit" class="tmmt-btn">' . esc_html__( 'Mark as done', 'tm-meeting-tools' ) . '</button></form>';
+				$body .= '<div class="tmmt-actions">' . TMMT_Progress_Forms::open( 'goal_done', $viewer, array( 'path' => $path ), 'tmmt-inline' ) . '<button type="submit" class="tmmt-btn">' . esc_html__( 'Mark as done', 'tm-meeting-tools' ) . '</button></form></div>';
 			}
-			/* translators: %s: path name. */
-			$out .= self::section( 'tmmt-goal-' . $key, sprintf( __( 'Goal: %s', 'tm-meeting-tools' ), $row['name'] ), $body . '</div>' );
+			// The change button sits in the card's top right corner, next to the heading.
+			$button = TMMT_Progress_Forms::goal( $viewer, $path, $goal, $as_mentor ? $member['tm_id'] : '' );
+			$out   .= self::section( 'tmmt-goal-' . $key, $title, $body, '', $button );
 		}
 		$out .= self::recommendation( $s, $as_mentor, $shared );
 		if ( ! $as_mentor ) {
@@ -255,18 +263,21 @@ class TMMT_Progress_View {
 	/**
 	 * Goal, deadline, status, what is left.
 	 *
-	 * @param array $row Path summary.
+	 * @param array $row        Path summary.
+	 * @param bool  $with_title False when the card heading already names the goal.
 	 * @return string
 	 */
-	public static function goal_summary( $row ) {
+	public static function goal_summary( $row, $with_title = true ) {
 		$goal = $row['goal'];
 		if ( ! $goal ) {
 			return '<p class="tmmt-muted">' . esc_html__( 'No goal for this path yet.', 'tm-meeting-tools' ) . '</p>';
 		}
 		$eval = $row['goal_eval'];
-		$body = '<p class="tmmt-goal"><strong>' . esc_html( TMMT_Goals::title( $goal ) ) . '</strong>';
+		$date = TMMT_Recommend_Text::date( $goal['deadline'] );
+		$body = '<p class="tmmt-goal">' . ( $with_title ? '<strong>' . esc_html( TMMT_Goals::title( $goal ) ) . '</strong> ' : '' );
 		/* translators: %s: date. */
-		$body .= ' <span class="tmmt-muted">' . esc_html( sprintf( __( 'by %s', 'tm-meeting-tools' ), TMMT_Recommend_Text::date( $goal['deadline'] ) ) ) . '</span> ' . self::status_pill( $goal['status'] ) . '</p>';
+		$by    = $with_title ? __( 'by %s', 'tm-meeting-tools' ) : __( 'By %s', 'tm-meeting-tools' );
+		$body .= '<span class="tmmt-muted">' . esc_html( sprintf( $by, $date ) ) . '</span> ' . self::status_pill( $goal['status'] ) . '</p>';
 		if ( $eval && $eval['left'] ) {
 			/* translators: %d: number of projects or speeches. */
 			$line  = sprintf( _n( '%d left', '%d left', (int) $eval['left'], 'tm-meeting-tools' ), (int) $eval['left'] );
