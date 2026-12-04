@@ -521,3 +521,10 @@
 .tmmt-meeting-stars .tmmt-star-on {
 	color: var(--tmmt-fg);
 }
+
+.tmmt-card-head > .tmmt-btn {
+	flex: none;
+	white-space: nowrap;
+	padding: 0.35rem 0.75rem;
+	font-size: 0.875rem;
+}
