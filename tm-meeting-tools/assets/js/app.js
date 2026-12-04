@@ -104,8 +104,12 @@
 			tabs.forEach( ( t ) => t.setAttribute( 'aria-selected', String( t.dataset.tab === key ) ) );
 			Object.entries( panels ).forEach( ( [ k, p ] ) => ( p.hidden = k !== key ) );
 			current = key;
+			// Date and meeting text belong to the agenda; the tool pages keep only the theme.
+			root.querySelectorAll( '.tmmt-date, .tmmt-description, .tmmt-more' ).forEach( ( el ) => el.classList.toggle( 'tmmt-off-agenda', key !== 'agenda' ) );
 			applyAccess( T.access.unlocked );
 			mountTab( key );
+			// Lets "Show more" measure a text that was hidden until now.
+			window.dispatchEvent( new Event( 'resize' ) );
 		}
 
 		tabs.forEach( ( t ) =>

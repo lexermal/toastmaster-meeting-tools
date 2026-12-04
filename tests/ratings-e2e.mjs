@@ -53,7 +53,7 @@ try {
 		await star( 'Eye Contact', 2 );
 		await star( 'Eye Contact', 2 );
 		ok( ! ( await page.getByRole( 'radiogroup', { name: 'Eye Contact' } ).locator( 'input:checked' ).count() ), `${ scheme }: second tap clears a row` );
-		await star( 'Supporting gestures', 5 );
+		await star( 'Supportive gestures', 5 );
 		await page.screenshot( { path: `${ SHOTS }/ratings-${ scheme }-audience.png`, fullPage: true } );
 		const width = await page.evaluate( () => document.documentElement.scrollWidth );
 		ok( width <= 390, `${ scheme }: no horizontal scroll (${ width })` );

@@ -12,7 +12,8 @@
 		const showMore = more.textContent;
 		let open = false;
 		function fit() {
-			if ( open ) {
+			// Nothing to measure while a tool page hides the text; the next resize or visit measures again.
+			if ( open || text.classList.contains( 'tmmt-off-agenda' ) ) {
 				return;
 			}
 			text.classList.add( clamped );

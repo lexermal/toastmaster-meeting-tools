@@ -15,8 +15,7 @@ $tmmt_uid  = 'tmmt-' . (int) $meeting['id'];
 ?>
 <div <?php echo $wrapper; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built by get_block_wrapper_attributes / esc_attr. ?> data-tmmt-meeting="<?php echo esc_attr( $meeting['id'] ); ?>">
 	<header class="tmmt-head">
-		<?php // &#45; not "-": wptexturize would turn " - " into an en dash. ?>
-		<h1 class="tmmt-theme"><?php echo esc_html__( 'TM Meeting', 'tm-meeting-tools' ) . ( '' !== $meeting['theme'] ? ' &#45; ' . esc_html( $meeting['theme'] ) : '' ); ?></h1>
+		<h1 class="tmmt-theme"><?php echo esc_html( in_array( $meeting['theme'], array( '', 'TBA' ), true ) ? __( 'Club meeting', 'tm-meeting-tools' ) : $meeting['theme'] ); ?></h1>
 		<p class="tmmt-date"><?php echo esc_html( $tmmt_date ); ?> <span aria-hidden="true">&middot;</span> <?php echo esc_html( $meeting['time'] ); ?></p>
 		<?php if ( '' !== $meeting['description'] ) : ?>
 			<p class="tmmt-description tmmt-description--clamped" id="<?php echo esc_attr( $tmmt_uid . '-description' ); ?>"><?php echo nl2br( esc_html( $meeting['description'] ) ); ?></p>

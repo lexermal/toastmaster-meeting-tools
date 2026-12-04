@@ -57,7 +57,7 @@ class TMMT_Ratings {
 			array(
 				'clarity'            => __( 'Easy to follow', 'tm-meeting-tools' ),
 				'comfort_level'      => __( 'Confident appearance', 'tm-meeting-tools' ),
-				'gestures'           => __( 'Supporting gestures', 'tm-meeting-tools' ),
+				'gestures'           => __( 'Supportive gestures', 'tm-meeting-tools' ),
 				'audience_awareness' => __( 'Connects with audience', 'tm-meeting-tools' ),
 				'interest'           => __( 'Interesting topic', 'tm-meeting-tools' ),
 				'well_supported'     => __( 'Strong examples', 'tm-meeting-tools' ),
