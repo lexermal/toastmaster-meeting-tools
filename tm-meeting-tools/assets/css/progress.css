@@ -305,34 +305,6 @@
 	margin-bottom: 0.6rem;
 }
 
-.tmmt-attendance {
-	list-style: none;
-	padding: 0;
-	margin: 0;
-	display: grid;
-	/* Wraps to a second row in a narrow mentee card instead of squeezing the dates. */
-	grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr));
-	gap: 0.3rem;
-}
-
-.tmmt-attendance li {
-	text-align: center;
-	font-size: 0.75rem;
-	padding: 0.45rem 0;
-	border-radius: 8px;
-	border: 1px solid var(--tmmt-line);
-}
-
-.tmmt-att-yes {
-	background: var(--tmmt-fg);
-	color: var(--tmmt-bg);
-}
-
-.tmmt-att-no {
-	color: var(--tmmt-muted);
-	border-style: dashed;
-}
-
 .tmmt-progress .screen-reader-text {
 	position: absolute;
 	width: 1px;

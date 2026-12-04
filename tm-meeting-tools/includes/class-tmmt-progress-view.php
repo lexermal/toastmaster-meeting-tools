@@ -233,7 +233,6 @@ class TMMT_Progress_View {
 		$out .= self::section( 'tmmt-activity-' . $key, __( 'Speeches and roles per month', 'tm-meeting-tools' ), TMMT_Progress_Charts::activity( $member['tm_id'] ) );
 		$out .= self::section( 'tmmt-ratings-' . $key, __( 'Speech ratings over time', 'tm-meeting-tools' ), $shared ? TMMT_Progress_Charts::ratings( $member['tm_id'] ) : self::not_shared() );
 		$out .= self::section( 'tmmt-fillers-' . $key, __( 'Filler words per minute', 'tm-meeting-tools' ), $shared ? TMMT_Filler_Chart::render( $s['fillers'] ) : self::not_shared() );
-		$out .= TMMT_Progress_Sections::attendance( $s );
 		return $out . '</div>' . TMMT_Progress_Sections::roles( $s );
 	}
 

@@ -1,6 +1,6 @@
 <?php
 /**
- * Sections of the progress page: level and projects, roles held and attendance.
+ * Sections of the progress page: level and projects, and roles held.
  *
  * @package TM_Meeting_Tools
  */
@@ -120,25 +120,5 @@ class TMMT_Progress_Sections {
 			$out .= '<p class="tmmt-muted">' . esc_html__( 'No roles yet.', 'tm-meeting-tools' ) . '</p>';
 		}
 		return self::section( 'tmmt-roles-' . sanitize_key( $s['tm_id'] ), __( 'Roles', 'tm-meeting-tools' ), $out );
-	}
-
-	/**
-	 * Attendance at the last 8 meetings.
-	 *
-	 * @param array $s Summary.
-	 * @return string
-	 */
-	public static function attendance( $s ) {
-		if ( ! $s['attendance'] ) {
-			return '';
-		}
-		$list = array_reverse( $s['attendance'] );
-		/* translators: 1: meetings attended, 2: meetings. */
-		$body = '<p>' . esc_html( sprintf( __( '%1$d of the last %2$d meetings', 'tm-meeting-tools' ), $s['attended_last'], count( $list ) ) ) . '</p><ol class="tmmt-attendance">';
-		foreach ( $list as $a ) {
-			$label = TMMT_Recommend_Text::date( $a['date'] ) . ': ' . ( $a['attended'] ? __( 'there', 'tm-meeting-tools' ) : __( 'not there', 'tm-meeting-tools' ) );
-			$body .= '<li class="' . ( $a['attended'] ? 'tmmt-att-yes' : 'tmmt-att-no' ) . '" title="' . esc_attr( $label ) . '"><span class="screen-reader-text">' . esc_html( $label ) . '</span><span aria-hidden="true">' . esc_html( wp_date( 'j/n', strtotime( $a['date'] . ' 12:00' ) ) ) . '</span></li>';
-		}
-		return self::section( 'tmmt-att-' . sanitize_key( $s['tm_id'] ), __( 'Attendance', 'tm-meeting-tools' ), $body . '</ol>' );
 	}
 }
