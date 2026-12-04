@@ -184,6 +184,10 @@ class TMMT_Schemas {
 				'es_meeting_id' => array( 'type' => array( 'string', 'null' ) ),
 				'source'        => self::enum( 'live (synced or made here) or imported (an old speech only).', array( 'live', 'imported' ) ),
 				'synced_at'     => array( 'type' => array( 'string', 'null' ) ),
+				'section_starts' => array(
+					'type'        => 'object',
+					'description' => 'Planned start "HH:MM" of the parts of the meeting, as easy-Speak has them (intro, speech, break, table_topic, feedback, end). Empty for meetings not synced.',
+				),
 				'agenda'       => self::arr( self::item() ),
 			)
 		);

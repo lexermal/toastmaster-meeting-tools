@@ -34,9 +34,7 @@ $tmmt_uid  = 'tmmt-' . (int) $meeting['id'];
 			<p class="tmmt-empty"><?php esc_html_e( 'The agenda is not ready yet.', 'tm-meeting-tools' ); ?></p>
 		<?php else : ?>
 			<?php
-			// Sections follow the agenda order: Meet and Greet is its own section, other roles before
-			// any speech, break or table topic are the introduction, roles after them are the feedback part. Each section shows its planned
-			// start: meeting start plus the planned time of everything before it.
+			// Sections and their planned starts: see TMMT_Meetings::timeline().
 			$tmmt_labels   = array(
 				'meet_greet'  => __( 'Meet and Greet', 'tm-meeting-tools' ),
 				'intro'       => __( 'Introduction', 'tm-meeting-tools' ),
@@ -46,39 +44,18 @@ $tmmt_uid  = 'tmmt-' . (int) $meeting['id'];
 				'feedback'    => __( 'Feedback', 'tm-meeting-tools' ),
 				'end'         => __( 'Meeting ending', 'tm-meeting-tools' ),
 			);
-			list( $tmmt_h, $tmmt_m ) = array_map( 'intval', explode( ':', $meeting['time'] . ':0' ) );
-			$tmmt_at       = $tmmt_h * 3600 + $tmmt_m * 60;
-			$tmmt_sections = array();
-			$tmmt_main     = false;
-			$tmmt_planned  = TMMT_Meetings::planned_seconds( $meeting['agenda'] );
-			foreach ( $meeting['agenda'] as $tmmt_item ) {
-				if ( preg_match( '/meet\s*(and|&)\s*greet/i', $tmmt_item['role_name'] ) ) {
-					$tmmt_key = 'meet_greet';
-				} else {
-					$tmmt_key = isset( $tmmt_labels[ $tmmt_item['category'] ] ) ? $tmmt_item['category'] : ( $tmmt_main ? 'feedback' : 'intro' );
-				}
-				$tmmt_main = $tmmt_main || ! in_array( $tmmt_key, array( 'meet_greet', 'intro', 'feedback' ), true );
-				$tmmt_last = end( $tmmt_sections );
-				if ( ! $tmmt_last || $tmmt_last['key'] !== $tmmt_key ) {
-					$tmmt_sections[] = array(
-						'key'   => $tmmt_key,
-						'start' => sprintf( '%02d:%02d', intdiv( $tmmt_at, 3600 ) % 24, intdiv( $tmmt_at % 3600, 60 ) ),
-						'items' => array(),
-					);
-				}
-				$tmmt_sections[ count( $tmmt_sections ) - 1 ]['items'][] = $tmmt_item;
-				$tmmt_at += $tmmt_planned[ $tmmt_item['id'] ];
-			}
-			// Closing section: when everything above has run its planned time. Heading only, no items.
+			$tmmt_timeline = TMMT_Meetings::timeline( $meeting );
+			$tmmt_sections = $tmmt_timeline['sections'];
+			// Closing section: heading only, no items.
 			$tmmt_sections[] = array(
 				'key'   => 'end',
-				'start' => sprintf( '%02d:%02d', intdiv( $tmmt_at, 3600 ) % 24, intdiv( $tmmt_at % 3600, 60 ) ),
+				'start' => $tmmt_timeline['end'],
 				'items' => array(),
 			);
 			?>
 			<?php foreach ( $tmmt_sections as $tmmt_section ) : ?>
 				<div class="tmmt-section tmmt-section--<?php echo esc_attr( $tmmt_section['key'] ); ?>">
-					<h3 class="tmmt-section-head"><span class="tmmt-start"><?php echo esc_html( $tmmt_section['start'] ); ?></span> <?php echo esc_html( $tmmt_labels[ $tmmt_section['key'] ] ); ?></h3>
+					<h3 class="tmmt-section-head"><span class="tmmt-start"><?php echo esc_html( sprintf( '%02d:%02d', intdiv( $tmmt_section['start'], 3600 ) % 24, intdiv( $tmmt_section['start'] % 3600, 60 ) ) ); ?></span> <?php echo esc_html( $tmmt_labels[ $tmmt_section['key'] ] ); ?></h3>
 					<?php // The heading already says "Break" / "Meet and Greet"; an item list would only repeat it, unless someone hosts the Meet and Greet. ?>
 					<?php $tmmt_hosted = 'meet_greet' === $tmmt_section['key'] && '' !== implode( '', wp_list_pluck( $tmmt_section['items'], 'person_name' ) ); ?>
 					<?php if ( $tmmt_section['items'] && ( ! in_array( $tmmt_section['key'], array( 'break', 'meet_greet' ), true ) || $tmmt_hosted ) ) : ?>

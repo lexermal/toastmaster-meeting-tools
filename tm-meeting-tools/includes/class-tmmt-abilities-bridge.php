@@ -61,6 +61,12 @@ class TMMT_Abilities_Bridge {
 				'source'        => $s::enum( 'live (default) or imported (an old speech outside the synced window, only its speech items).', array( 'live', 'imported' ) ),
 				'hash'          => $s::str( 'Hash of everything sent for this meeting. Same hash as last time: nothing is written.', 64 ),
 				'items'         => $s::arr( $item ),
+				'section_starts' => array(
+					'type'                 => 'object',
+					'additionalProperties' => false,
+					'description'          => 'easy-Speak\'s planned start "HH:MM" of each part of the meeting. Left out = not touched.',
+					'properties'           => array_fill_keys( TMMT_Meetings::SECTIONS, $s::str( 'HH:MM', 5 ) ),
+				),
 				'attendance'    => array_merge( $s::arr( $attendance ), array( 'description' => 'Replaces the meeting\'s attendance. Leave out to keep it.' ) ),
 			),
 			'required'             => array( 'es_meeting_id' ),

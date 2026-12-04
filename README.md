@@ -12,7 +12,7 @@ It was built for [Malmö Toastmasters](https://malmo-tm.infinityfreeapp.com) but
 
 ### On the meeting page (phones)
 
-- **Agenda**: the meeting split into Meet and Greet, Introduction, Speeches, Break, Table Topics and Feedback, with the planned start time of each part. The meeting text above it shows two lines, with "Show more" for the rest. Speaker slots without a speaker, and open evaluator slots beyond one per speech, take no time (the easy-Speak sync leaves them off the agenda altogether; one of each always stays), and Table Topic speakers are part of the Table Topics Master's 11 minutes. Each prepared speech has a "Give Feedback" button.
+- **Agenda**: the meeting split into Meet and Greet, Introduction, Speeches, Break, Table Topics and Feedback, with the planned start time of each part (easy-Speak's for synced meetings, otherwise added up from the agenda). The meeting text above it shows two lines, with "Show more" for the rest. Speaker slots without a speaker, and open evaluator slots beyond one per speech, take no time (the easy-Speak sync leaves them off the agenda altogether; one of each always stays), and Table Topic speakers are part of the Table Topics Master's 11 minutes. Each prepared speech has a "Give Feedback" button.
 - **Timer** (timekeeper):
   - Steps through the timed agenda points, with Previous / Next buttons and a dropdown to jump.
   - Tap to start and stop, with a full-screen green / yellow / red signal and vibration on every colour change. The screen stays awake.
@@ -301,6 +301,7 @@ A speech item may carry `green_sec` and `red_sec` (easy-Speak's minimum and maxi
 - Same `hash` as last time: nothing is written (`status: "unchanged"`).
 - Each item names its agenda point by `role_type_id` or by `role` (exact agenda point name). A slot is found by `es_role_item_id` + `slot` + agenda point, else it takes the next agenda line of that agenda point no easy-Speak slot holds yet, else a line is added after the last one of that agenda point. Open slots (no `tm_id` / `person_name`) are stored as empty lines, so open roles can be found later. The speech title only fills an empty one. Lines added on the day by the timer are never touched.
 - After filling the slots, speaker slots without a speaker and open evaluator slots beyond one per speech are removed (one of each always stays; a slot with a speech title or recorded results stays). A later sync adds them again once someone signs up.
+- `section_starts` (`{"intro": "18:00", "speech": "18:21", "break": …, "table_topic": …, "feedback": …, "end": "19:28"}`) sets the planned start of each part; left out keeps what is stored.
 - `attendance` replaces the meeting's attendance (`answer`: `yes`, `no`, `maybe` or `""`); leave it out to keep it.
 - Output: `{"meetings": [{"es_meeting_id", "meeting_id", "status": "created"|"updated"|"unchanged"|"error", "warnings": [], "error": ""}]}`.
 

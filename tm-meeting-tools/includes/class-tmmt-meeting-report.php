@@ -110,10 +110,10 @@ class TMMT_Meeting_Report {
 			echo '<tr class="tmmt-col-ge"><td></td><td>' . esc_html( $n['about'] ) . $ge_lines( array( $n ) ) . '</td><td></td><td class="tmmt-col-real"></td><td></td><td class="tmmt-col-ah"></td>' . ( '' !== $wotd ? '<td class="tmmt-col-wotd"></td>' : '' ) . '</tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped here.
 		};
 		array_map( $extra, $before );
-		// Same planning as the meeting page: start time plus the planned time of everything before.
-		$planned = TMMT_Meetings::planned_seconds( $meeting['agenda'] );
-		$at = self::seconds_of_day( $meeting['time'] );
+		// Same planning as the meeting page.
+		$starts = TMMT_Meetings::timeline( $meeting )['starts'];
 		foreach ( $meeting['agenda'] as $it ) {
+			$at   = $starts[ $it['id'] ];
 			$t    = isset( $by_item[ $it['id'] ] ) ? $by_item[ $it['id'] ] : null;
 			$time = '-';
 			if ( $t ) {
@@ -159,7 +159,6 @@ class TMMT_Meeting_Report {
 				echo '<td class="tmmt-col-wotd">' . esc_html( ! empty( $counts[ $wotd ] ) ? (string) $counts[ $wotd ] : '-' ) . '</td>';
 			}
 			echo '</tr>';
-			$at += $planned[ $it['id'] ];
 		}
 		array_map( $extra, $after );
 		echo '</tbody></table></div>';
@@ -207,16 +206,5 @@ class TMMT_Meeting_Report {
 	 */
 	private static function matching( $agenda, $pattern ) {
 		return array_values( array_filter( $agenda, static fn( $i ) => (bool) preg_match( $pattern, $i['label'] ) ) );
-	}
-
-	/**
-	 * "18:00" => seconds since midnight.
-	 *
-	 * @param string $time H:i.
-	 * @return int
-	 */
-	private static function seconds_of_day( $time ) {
-		$p = array_map( 'intval', explode( ':', (string) $time ) );
-		return ( isset( $p[0] ) ? $p[0] : 0 ) * 3600 + ( isset( $p[1] ) ? $p[1] : 0 ) * 60;
 	}
 }

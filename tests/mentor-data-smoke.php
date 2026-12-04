@@ -87,7 +87,7 @@ $clean = TMMT_Ratings::sanitize( array( 'criteria' => array( 'clarity' => 9, 'ge
 $ok( array( 'gestures' => 2 ) === $clean['criteria'] && 'More hands' === $clean['comments']['gestures'], 'sanitize drops unknown criteria and out-of-range stars' );
 
 $ev_meeting = $run( 'create-meeting', array( 'date' => gmdate( 'Y-m-d', strtotime( '+2 days' ) ), 'template' => 'standard', 'theme' => 'Mentor smoke' ) );
-$speech     = $ev_meeting['agenda'][7];
+$speech     = $ev_meeting['agenda'][6];
 $run( 'update-agenda-item', array( 'item_id' => $speech['id'], 'person_name' => 'Mentor smoke Unique', 'speech_title' => 'Dots' ) );
 $token = 'mentor-smoke-token';
 $run( 'claim-speech-evaluation', array( 'meeting_id' => $ev_meeting['id'], 'agenda_item_id' => $speech['id'], 'token' => $token ) );
@@ -286,7 +286,7 @@ $s1 = is_wp_error( $r1 ) ? array() : $r1['meetings'][0];
 $ok( $s1 && 'created' === $s1['status'] && 1 === count( $s1['warnings'] ), 'sync-meetings creates the meeting, warns about the unknown role ' . $err( $r1 ) );
 $sm = TMMT_Meetings::get( $s1['meeting_id'] );
 $speakers = array_values( wp_list_filter( $sm['agenda'], array( 'category' => 'speech' ) ) );
-$ok( 'smoke-es-1' === $sm['es_meeting_id'] && 'live' === $sm['source'] && '17:45' === $sm['time'] && count( $sm['agenda'] ) === 15, 'live meeting from the standard agenda, without the unused speaker and evaluator lines (' . count( $sm['agenda'] ) . ' items)' );
+$ok( 'smoke-es-1' === $sm['es_meeting_id'] && 'live' === $sm['source'] && '17:45' === $sm['time'] && count( $sm['agenda'] ) === 14, 'live meeting from the standard agenda, without the unused speaker and evaluator lines (' . count( $sm['agenda'] ) . ' items)' );
 $ok( 'test-155341' === $speakers[0]['tm_id'] && '901' === $speakers[0]['es_role_item_id'] && 2 === $speakers[0]['level'] && 'Active Listening' === $speakers[0]['project'] && 'Dots' === $speakers[0]['speech_title'], 'speaker slot holds tm_id, role item, path, level, project' );
 $ok( 1 === count( $speakers ) && 1 === count( wp_list_filter( $sm['agenda'], array( 'role_name' => 'Evaluator' ) ) ), 'open speaker slots are left off; one evaluator stays' );
 $ok( 2 === count( TMMT_Sync::get_attendance( $s1['meeting_id'] ) ), 'attendance stored' );
@@ -301,7 +301,7 @@ $push['attendance'][1]['attended'] = true;
 $r3 = $run( 'sync-meetings', array( 'meetings' => array( $push ) ) );
 $sm = TMMT_Meetings::get( $s1['meeting_id'] );
 $speakers = array_values( wp_list_filter( $sm['agenda'], array( 'category' => 'speech' ) ) );
-$ok( 'updated' === $r3['meetings'][0]['status'] && count( $sm['agenda'] ) === 16, 'new hash: the speaker who signed up gets a line again' );
+$ok( 'updated' === $r3['meetings'][0]['status'] && count( $sm['agenda'] ) === 15, 'new hash: the speaker who signed up gets a line again' );
 $ok( 'Mentor smoke Consent' === $speakers[1]['person_name'] && 'Officer title' === $speakers[0]['speech_title'], 'slot filled by its role item; an officer\'s speech title is kept' );
 $att = wp_list_filter( TMMT_Sync::get_attendance( $s1['meeting_id'] ), array( 'tm_id' => 'ms-c' ) );
 $ok( true === reset( $att )['attended'], 'attendance replaced' );

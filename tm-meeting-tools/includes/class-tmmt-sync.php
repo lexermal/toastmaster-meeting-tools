@@ -108,6 +108,13 @@ class TMMT_Sync {
 		if ( 'imported' === $source || ( '' !== $date && $date < current_time( 'Y-m-d' ) ) ) {
 			$update['status'] = 'completed';
 		}
+		if ( isset( $m['section_starts'] ) ) {
+			$starts                   = array_filter(
+				array_intersect_key( (array) $m['section_starts'], array_flip( TMMT_Meetings::SECTIONS ) ),
+				static fn( $t ) => (bool) preg_match( '/^([01]?\d|2[0-3]):[0-5]\d$/', (string) $t )
+			);
+			$update['section_starts'] = $starts ? wp_json_encode( $starts ) : null;
+		}
 		$wpdb->update( $table, $update, array( 'id' => $id ) );
 		$warnings = self::items( $id, isset( $m['items'] ) ? (array) $m['items'] : array() );
 		if ( isset( $m['attendance'] ) ) {

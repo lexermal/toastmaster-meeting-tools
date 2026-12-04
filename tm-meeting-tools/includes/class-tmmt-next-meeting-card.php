@@ -111,8 +111,8 @@ class TMMT_Next_Meeting_Card {
 		$location = isset( $_GET['loc'] ) ? tmmt_clean_line( wp_unslash( $_GET['loc'] ) ) : '';
 		// phpcs:enable
 		$start = tmmt_meeting_start( $meeting );
-		// The planned length is the sum of the agenda times; a meeting without an agenda gets two hours.
-		$length = array_sum( TMMT_Meetings::planned_seconds( $meeting['agenda'] ) );
+		// The planned length as on the meeting page; a meeting without an agenda gets two hours.
+		$length = TMMT_Meetings::planned_length( $meeting );
 		$end    = $start + ( $length > 0 ? $length : 2 * HOUR_IN_SECONDS );
 		$esc    = fn( $s ) => str_replace( array( '\\', ';', ',', "\n" ), array( '\\\\', '\;', '\,', '\n' ), $s );
 		// UTC times, so the file needs no VTIMEZONE block and every calendar app converts it correctly.

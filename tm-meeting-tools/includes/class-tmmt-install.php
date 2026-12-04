@@ -51,8 +51,36 @@ class TMMT_Install {
 			if ( $from && (int) $from < 13 ) {
 				self::resync_upcoming_meetings();
 			}
+			if ( $from && (int) $from < 14 ) {
+				self::remove_speaker_introductions();
+				self::resync_upcoming_meetings();
+			}
 			// 11 added meetings.description: dbDelta in activate() adds the column, and NULL reads as no
 			// description, so there is nothing to fill in.
+		}
+	}
+
+	/**
+	 * Version 14 takes the parts' start times from easy-Speak, so the Speaker Introductions point (only
+	 * there to make the calculated times add up) goes. Lines somebody holds or with results stay, and
+	 * then so does the agenda point.
+	 */
+	private static function remove_speaker_introductions() {
+		global $wpdb;
+		$role = TMMT_Roles::find_by_name( __( 'Speaker Introductions', 'tm-meeting-tools' ) );
+		if ( ! $role ) {
+			return;
+		}
+		$items = tmmt_table( 'agenda_items' );
+		$sql   = "DELETE FROM $items WHERE role_type_id = %d AND person_name = ''";
+		foreach ( array( 'timings', 'filler_counts', 'feedback' ) as $t ) {
+			$sql .= " AND id NOT IN (SELECT agenda_item_id FROM " . tmmt_table( $t ) . ' WHERE agenda_item_id IS NOT NULL)';
+		}
+		// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- table names and fixed fragments only.
+		$wpdb->query( $wpdb->prepare( $sql, $role['id'] ) );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name only.
+		if ( ! $wpdb->get_var( $wpdb->prepare( "SELECT 1 FROM $items WHERE role_type_id = %d LIMIT 1", $role['id'] ) ) ) {
+			$wpdb->delete( tmmt_table( 'role_types' ), array( 'id' => $role['id'] ), array( '%d' ) );
 		}
 	}
 
@@ -69,7 +97,7 @@ class TMMT_Install {
 
 	/**
 	 * Version 12 brought the default agenda in line with easy-Speak: a longer Grammarian introduction and
-	 * Table Topics, plus Speaker Introductions and Club Business, also on meetings still to come. Role
+	 * Table Topics, plus Club Business, also on meetings still to come. Role
 	 * times the club changed itself stay.
 	 */
 	private static function match_easyspeak_agenda() {
@@ -94,7 +122,7 @@ class TMMT_Install {
 				)
 			);
 		}
-		foreach ( array( 14, 15 ) as $i ) {
+		foreach ( array( 14 ) as $i ) {
 			$r = $roles[ $i ];
 			if ( ! TMMT_Roles::find_by_name( $r[0] ) ) {
 				$wpdb->insert(
@@ -120,34 +148,16 @@ class TMMT_Install {
 	}
 
 	/**
-	 * Speaker Introductions before the first speech and Club Business at the end, if the meeting has
-	 * speeches and lacks them.
+	 * Club Business at the end, if the meeting has speeches and lacks it.
 	 *
 	 * @param int $meeting_id Meeting.
 	 */
 	private static function add_new_agenda_points( $meeting_id ) {
-		$roles  = self::default_roles();
+		$name   = self::default_roles()[14][0];
 		$agenda = TMMT_Meetings::items( $meeting_id );
-		$has    = wp_list_pluck( $agenda, 'role_name' );
-		$before = 0;
-		foreach ( $agenda as $item ) {
-			if ( 'speech' === $item['category'] ) {
-				break;
-			}
-			$before = $item['id'];
-		}
-		if ( ! in_array( 'speech', wp_list_pluck( $agenda, 'category' ), true ) ) {
-			return;
-		}
-		$add = array(
-			14 => $before,
-			15 => 0,
-		);
-		foreach ( $add as $i => $after ) {
-			$role = TMMT_Roles::find_by_name( $roles[ $i ][0] );
-			if ( $role && ! in_array( $roles[ $i ][0], $has, true ) ) {
-				TMMT_Meetings::add_item( $meeting_id, array( 'role_type_id' => $role['id'] ) + ( $after ? array( 'after_item_id' => $after ) : array() ) );
-			}
+		$role   = TMMT_Roles::find_by_name( $name );
+		if ( $role && in_array( 'speech', wp_list_pluck( $agenda, 'category' ), true ) && ! in_array( $name, wp_list_pluck( $agenda, 'role_name' ), true ) ) {
+			TMMT_Meetings::add_item( $meeting_id, array( 'role_type_id' => $role['id'] ) );
 		}
 	}
 
@@ -302,6 +312,7 @@ class TMMT_Install {
 			synced_at datetime NULL DEFAULT NULL,
 			sync_hash varchar(64) NOT NULL DEFAULT '',
 			source varchar(10) NOT NULL DEFAULT 'live',
+			section_starts varchar(255) NULL DEFAULT NULL,
 			PRIMARY KEY  (id),
 			UNIQUE KEY es_meeting_id (es_meeting_id),
 			KEY meeting_date (meeting_date)
@@ -517,7 +528,6 @@ class TMMT_Install {
 			array( __( 'Timekeeper Report', 'tm-meeting-tools' ), 'role', 60, 90, 120, false ),
 			array( __( 'General Evaluator', 'tm-meeting-tools' ), 'role', 180, 210, 240, false ),
 			// Added later; at the end so the positions above keep their meaning. The last value is the sort order.
-			array( __( 'Speaker Introductions', 'tm-meeting-tools' ), 'role', 180, 210, 240, false, 65 ),
 			array( __( 'Club Business', 'tm-meeting-tools' ), 'role', 240, 270, 300, false, 150 ),
 		);
 	}
@@ -560,7 +570,7 @@ class TMMT_Install {
 	public static function standard_agenda() {
 		$roles = self::default_roles();
 		// 0-5 intro roles, 6 Speaker x4, 7 Break, 8 Table Topics Master, 10 Evaluator x4, 11-13 reports and General Evaluator.
-		$order = array( 0, 1, 2, 3, 4, 5, 14, 6, 6, 6, 6, 7, 8, 10, 10, 10, 10, 11, 12, 13, 15 );
+		$order = array( 0, 1, 2, 3, 4, 5, 6, 6, 6, 6, 7, 8, 10, 10, 10, 10, 11, 12, 13, 14 );
 		return array_map(
 			static function ( $i ) use ( $roles ) {
 				return $roles[ $i ][0];

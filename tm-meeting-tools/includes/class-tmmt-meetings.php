@@ -114,7 +114,7 @@ class TMMT_Meetings {
 			} catch ( Exception $e ) {
 				continue;
 			}
-			$end = $start->getTimestamp() + array_sum( self::planned_seconds( $m['agenda'] ) );
+			$end = $start->getTimestamp() + self::planned_length( $m );
 			if ( time() >= $end + 30 * MINUTE_IN_SECONDS ) {
 				self::update( $m['id'], array( 'status' => 'completed' ) );
 			}
@@ -160,6 +160,75 @@ class TMMT_Meetings {
 		return $out;
 	}
 
+	/** Parts of a meeting that have a planned start, in order; 'end' is when it is over. */
+	const SECTIONS = array( 'intro', 'speech', 'break', 'table_topic', 'feedback', 'end' );
+
+	/**
+	 * The planned course of a meeting. Meet and Greet is its own section, other roles before any speech,
+	 * break or table topic are the introduction, roles after them the feedback part. A part starts when
+	 * easy-Speak says so; without that, when everything before it has run its planned time.
+	 *
+	 * @param array $meeting Meeting with agenda.
+	 * @return array sections (key, start, items), starts (item ID => start) and end, in seconds of the day.
+	 */
+	public static function timeline( $meeting ) {
+		$es      = array();
+		foreach ( (array) ( isset( $meeting['section_starts'] ) ? $meeting['section_starts'] : array() ) as $key => $hhmm ) {
+			$es[ $key ] = self::seconds_of_day( $hhmm );
+		}
+		$planned  = self::planned_seconds( $meeting['agenda'] );
+		$at       = self::seconds_of_day( $meeting['time'] );
+		$sections = array();
+		$starts   = array();
+		$main     = false;
+		foreach ( $meeting['agenda'] as $item ) {
+			if ( preg_match( '/meet\s*(and|&)\s*greet/i', $item['role_name'] ) ) {
+				$key = 'meet_greet';
+			} else {
+				$key = in_array( $item['category'], array( 'speech', 'break', 'table_topic' ), true ) ? $item['category'] : ( $main ? 'feedback' : 'intro' );
+			}
+			$main = $main || ! in_array( $key, array( 'meet_greet', 'intro', 'feedback' ), true );
+			$last = end( $sections );
+			if ( ! $last || $last['key'] !== $key ) {
+				$at         = isset( $es[ $key ] ) ? $es[ $key ] : $at;
+				$sections[] = array(
+					'key'   => $key,
+					'start' => $at,
+					'items' => array(),
+				);
+			}
+			$sections[ count( $sections ) - 1 ]['items'][] = $item;
+			$starts[ $item['id'] ]                         = $at;
+			$at += $planned[ $item['id'] ];
+		}
+		return array(
+			'sections' => $sections,
+			'starts'   => $starts,
+			'end'      => isset( $es['end'] ) ? $es['end'] : $at,
+		);
+	}
+
+	/**
+	 * Seconds from the meeting start to its planned end.
+	 *
+	 * @param array $meeting Meeting with agenda.
+	 * @return int
+	 */
+	public static function planned_length( $meeting ) {
+		return $meeting['agenda'] ? max( 0, self::timeline( $meeting )['end'] - self::seconds_of_day( $meeting['time'] ) ) : 0;
+	}
+
+	/**
+	 * "HH:MM" as seconds of the day.
+	 *
+	 * @param string $time Time.
+	 * @return int
+	 */
+	public static function seconds_of_day( $time ) {
+		$p = array_map( 'intval', explode( ':', (string) $time . ':0' ) );
+		return $p[0] * 3600 + $p[1] * 60;
+	}
+
 	/**
 	 * One meeting, optionally with its agenda.
 	 *
@@ -201,6 +270,8 @@ class TMMT_Meetings {
 			'es_meeting_id' => isset( $row['es_meeting_id'] ) && '' !== (string) $row['es_meeting_id'] ? (string) $row['es_meeting_id'] : null,
 			'source'        => isset( $row['source'] ) ? (string) $row['source'] : 'live',
 			'synced_at'     => isset( $row['synced_at'] ) && $row['synced_at'] ? (string) $row['synced_at'] : null,
+			// An object also when empty, so the abilities' output stays valid.
+			'section_starts' => (object) ( isset( $row['section_starts'] ) ? (array) json_decode( (string) $row['section_starts'], true ) : array() ),
 		);
 	}
 

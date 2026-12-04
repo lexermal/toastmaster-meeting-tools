@@ -17,9 +17,9 @@ $run = function ( $n, $i = null ) {
 	return $r;
 };
 $m = $run( 'create-meeting', array( 'date' => wp_date( 'Y-m-d', strtotime( 'next monday' ) ), 'theme' => 'New beginnings', 'word_of_day' => 'Momentum', 'template' => 'standard' ) );
-// One name per line of TMMT_Install::standard_agenda() (21 lines): Speaker Introductions, Speaker 4, Break, Evaluator 4 and Club Business stay open.
-$names = array( 'Lena', 'Lena', 'Omar', 'Sofia', 'Jonas', 'Priya', '', 'Anna', 'Erik', 'Maja', '', '', 'Karl', 'Eva', 'Nils', 'Ida', '', 'Priya', 'Jonas', 'Sofia', '' );
-$titles = array( 7 => array( 'My first job', 'icebreaker' ), 8 => array( 'Why I run at 6 am', 'standard' ), 9 => array( 'The art of saying no', 'standard' ) );
+// One name per line of TMMT_Install::standard_agenda() (20 lines): Speaker 4, Break, Evaluator 4 and Club Business stay open.
+$names = array( 'Lena', 'Lena', 'Omar', 'Sofia', 'Jonas', 'Priya', 'Anna', 'Erik', 'Maja', '', '', 'Karl', 'Eva', 'Nils', 'Ida', '', 'Priya', 'Jonas', 'Sofia', '' );
+$titles = array( 6 => array( 'My first job', 'icebreaker' ), 7 => array( 'Why I run at 6 am', 'standard' ), 8 => array( 'The art of saying no', 'standard' ) );
 foreach ( $m['agenda'] as $i => $item ) {
 	$in = array( 'item_id' => $item['id'], 'person_name' => $names[ $i ] );
 	if ( isset( $titles[ $i ] ) ) {
