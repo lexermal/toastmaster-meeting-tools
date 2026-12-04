@@ -170,10 +170,19 @@ try {
 	mentor.on( 'pageerror', ( e ) => mentor.errors.push( e.message ) );
 	await mentor.goto( `${ BASE }/progress/${ mentorCode }/` );
 	await page.reload();
-	ok( await mentor.locator( '.tmmt-mentee' ).isVisible() && page.url().includes( memberCode ) && await page.locator( '.tmmt-meeting' ).first().isVisible(), 'two personal links side by side in one browser' );
+	ok( await mentor.getByRole( 'button', { name: 'Your mentee' } ).isVisible() && page.url().includes( memberCode ) && await page.locator( '.tmmt-meeting' ).first().isVisible(), 'two personal links side by side in one browser' );
 	const card = mentor.locator( '.tmmt-mentee' );
-	ok( await card.count() === 1 && await card.getByText( 'Your mentee' ).isVisible(), 'mentor sees one card labelled "Your mentee"' );
-	await card.getByRole( 'link', { name: /Open Pia/ } ).click();
+	ok( ! ( await card.isVisible() ) && ! ( await page.getByRole( 'button', { name: /Your mentee/ } ).count() ), 'no mentee cards on the page; the button is for mentors only' );
+	await mentor.getByRole( 'button', { name: 'Your mentee' } ).click();
+	const box = mentor.locator( '#tmmt-mentees' );
+	ok( await box.getByRole( 'heading', { name: 'Your mentee' } ).isVisible() && await card.count() === 1 && await card.isVisible(), 'dialog "Your mentee" with one card' );
+	const before = mentor.url();
+	await card.click();
+	await box.locator( '.tmmt-banner' ).waitFor();
+	ok( mentor.url() === before && await box.isVisible(), 'the card opens the mentee inside the dialog' );
+	await box.getByRole( 'link', { name: 'All mentees' } ).click();
+	await card.click();
+	await box.locator( '.tmmt-banner' ).waitFor();
 	ok( await mentor.locator( '.tmmt-banner' ).getByText( 'Pia Progress' ).isVisible(), 'mentee view names the mentee' );
 	ok( await mentor.getByText( 'Not shared' ).first().isVisible() && ! ( await mentor.getByText( 'Pause more' ).count() ), 'mentor without consent: "Not shared"' );
 	await mentor.getByRole( 'button', { name: /^(Set a goal|Change goal)$/ } ).click();
@@ -184,8 +193,11 @@ try {
 	await noScroll( mentor, 'mentor page' );
 	await mentor.getByRole( 'button', { name: 'Save goal' } ).click();
 	await mentor.getByText( 'Saved.' ).waitFor();
+	ok( await box.isVisible(), 'after saving the mentee\'s goal the dialog is open again' );
 	const goal = JSON.parse( wp( `echo wp_json_encode( TMMT_Goals::get( 'pg-e1', 'presentation-mastery' ) );` ) );
 	ok( goal && goal.goal_type === 'speeches' && goal.target === '4' && goal.set_by === 'mentor', 'mentor changed the mentee\'s goal (set by mentor)' );
+	await box.getByRole( 'button', { name: 'Close' } ).click();
+	await mentor.waitForURL( ( u ) => ! u.search.includes( 'mentee' ) );
 	await mentor.getByRole( 'button', { name: 'Settings' } ).click();
 	ok( await mentor.getByLabel( 'E-mails about my mentees' ).isVisible(), 'mentor setting "e-mails about my mentees" shown' );
 
@@ -201,8 +213,8 @@ try {
 	await page.getByRole( 'dialog' ).getByText( 'Saved.' ).waitFor();
 	ok( ! ( await page.getByRole( 'button', { name: 'Save settings' } ).count() ), 'settings save on click, no save button' );
 	await mentor.goto( `${ BASE }/progress/${ mentorCode }/?tab=mentees&mentee=pg-e1` );
-	await mentor.locator( '.tmmt-meeting summary', { hasText: 'Oct' } ).first().click();
-	ok( await mentor.getByText( 'Pause more' ).isVisible(), 'with consent the mentor sees the evaluation' );
+	await mentor.locator( '#tmmt-mentees .tmmt-meeting summary', { hasText: 'Oct' } ).first().click();
+	ok( await mentor.locator( '#tmmt-mentees' ).getByText( 'Pause more' ).isVisible(), 'with consent the mentor sees the evaluation' );
 
 	// Replaced link fails; no code → no member.
 	wp( `TMMT_Personal_Link::regenerate( 'pg-e1' );` );

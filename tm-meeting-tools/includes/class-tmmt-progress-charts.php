@@ -15,8 +15,6 @@ defined( 'ABSPATH' ) || exit;
  */
 class TMMT_Progress_Charts {
 
-	/** Width of the SVG coordinate system; it scales to the card. */
-	const W = 340;
 
 	/**
 	 * The level being worked on, as a bar of its projects done. Finished and untouched levels are left
@@ -128,45 +126,78 @@ class TMMT_Progress_Charts {
 		if ( count( $points ) < 2 ) {
 			return '<p class="tmmt-muted">' . esc_html__( 'The chart shows up after 2 speeches with ratings. Each meeting\'s ratings are in Meetings.', 'tm-meeting-tools' ) . '</p>';
 		}
-		$h      = 160;
-		$top    = 10;
-		$bottom = 24;
-		$left   = 22;
-		$right  = 10;
-		$n      = count( $points );
-		$x      = static fn( $i ) => $left + ( $n > 1 ? $i * ( self::W - $left - $right ) / ( $n - 1 ) : 0 );
-		$y      = static fn( $v ) => $top + ( 5 - $v ) / 4 * ( $h - $top - $bottom );
-		$svg    = '';
-		foreach ( array( 1, 3, 5 ) as $v ) {
-			$svg .= sprintf( '<line class="tmmt-chart-grid" x1="%d" x2="%d" y1="%.1f" y2="%.1f"/>', $left, self::W - $right, $y( $v ), $y( $v ) );
-			$svg .= sprintf( '<text class="tmmt-chart-axis" x="%d" y="%.1f" text-anchor="end">%d★</text>', $left - 3, $y( $v ) + 4, $v );
-		}
-		$svg  .= sprintf( '<text class="tmmt-chart-axis" x="%d" y="%d">%s</text>', $left, $h - 6, esc_html( TMMT_Recommend_Text::date( $points[0]['date'] ) ) );
-		$svg  .= sprintf( '<text class="tmmt-chart-axis" x="%d" y="%d" text-anchor="end">%s</text>', self::W - $right, $h - 6, esc_html( TMMT_Recommend_Text::date( $points[ $n - 1 ]['date'] ) ) );
-		$names = array(
-			'ev' => __( 'Evaluator', 'tm-meeting-tools' ),
-			'au' => __( 'Audience', 'tm-meeting-tools' ),
+		$dates  = array();
+		$series = array(
+			1 => array(),
+			2 => array(),
 		);
-		$s     = 1;
-		foreach ( $names as $key => $name ) {
-			$line = array();
-			$dots = '';
-			foreach ( $points as $i => $p ) {
-				if ( null === $p[ $key ] ) {
-					continue;
+		$names  = array(
+			1 => array( 'ev', __( 'Evaluator', 'tm-meeting-tools' ) ),
+			2 => array( 'au', __( 'Audience', 'tm-meeting-tools' ) ),
+		);
+		foreach ( $points as $i => $p ) {
+			$dates[] = $p['date'];
+			foreach ( $names as $s => $name ) {
+				if ( null !== $p[ $name[0] ] ) {
+					/* translators: 1: source, 2: date, 3: average stars. */
+					$series[ $s ][ $i ] = array( $p[ $name[0] ], sprintf( __( '%1$s, %2$s: %3$s stars', 'tm-meeting-tools' ), $name[1], TMMT_Recommend_Text::date( $p['date'] ), number_format_i18n( $p[ $name[0] ], 1 ) ) );
 				}
-				$line[] = sprintf( '%.1f,%.1f', $x( $i ), $y( $p[ $key ] ) );
-				/* translators: 1: source, 2: date, 3: average stars. */
-				$dots .= sprintf( '<circle class="tmmt-chart-s%d" cx="%.1f" cy="%.1f" r="4"><title>%s</title></circle>', $s, $x( $i ), $y( $p[ $key ] ), esc_html( sprintf( __( '%1$s, %2$s: %3$s stars', 'tm-meeting-tools' ), $name, TMMT_Recommend_Text::date( $p['date'] ), number_format_i18n( $p[ $key ], 1 ) ) ) );
 			}
-			$svg .= count( $line ) > 1 ? '<polyline class="tmmt-chart-line tmmt-chart-l' . $s . '" points="' . implode( ' ', $line ) . '"/>' : '';
-			$svg .= $dots;
-			++$s;
 		}
 		$aria = __( 'Average stars per speech, evaluator and audience shown apart', 'tm-meeting-tools' );
-		$out  = '<svg class="tmmt-chart" viewBox="0 0 ' . self::W . ' ' . $h . '" role="img" aria-label="' . esc_attr( $aria ) . '">' . $svg . '</svg>';
+		$out  = self::line_chart(
+			$dates,
+			$series,
+			1,
+			5,
+			array(
+				1 => '1★',
+				3 => '3★',
+				5 => '5★',
+			),
+			$aria
+		);
 		$out .= '<ul class="tmmt-chart-legend"><li><span class="tmmt-key tmmt-key-s1"></span>' . esc_html__( 'Evaluator', 'tm-meeting-tools' ) . '</li><li><span class="tmmt-key tmmt-key-s2"></span>' . esc_html__( 'Audience (median)', 'tm-meeting-tools' ) . '</li></ul>';
 		$out .= '<p class="tmmt-muted tmmt-chart-note">' . esc_html__( 'Average of the criteria rated, per speech.', 'tm-meeting-tools' ) . '</p>';
 		return $out;
+	}
+
+	/**
+	 * A line chart as wide as its card. Positions are percentages instead of one scaled viewBox, so the
+	 * text and dots keep their size on a phone and on a wide screen.
+	 *
+	 * @param string[] $dates  X axis, one position per entry (Y-m-d).
+	 * @param array    $series Colour number (1 or 2) => date index => [value, hover text].
+	 * @param float    $min    Lowest Y.
+	 * @param float    $max    Highest Y.
+	 * @param array    $ticks  Y value => label.
+	 * @param string   $aria   Description.
+	 * @return string
+	 */
+	public static function line_chart( $dates, $series, $min, $max, $ticks, $aria ) {
+		$n    = count( $dates );
+		$x    = static fn( $i ) => round( $n > 1 ? 100 * $i / ( $n - 1 ) : 50, 2 );
+		$y    = static fn( $v ) => round( 100 * ( $max - $v ) / ( $max - $min ), 2 );
+		$grid = '';
+		$axis = '';
+		foreach ( $ticks as $v => $label ) {
+			$grid .= '<line class="tmmt-chart-grid" x1="0" x2="100%" y1="' . $y( $v ) . '%" y2="' . $y( $v ) . '%"/>';
+			$axis .= '<span style="top:' . $y( $v ) . '%">' . esc_html( $label ) . '</span>';
+		}
+		$lines = '';
+		$dots  = '';
+		foreach ( $series as $s => $points ) {
+			$line = array();
+			foreach ( $points as $i => $p ) {
+				$line[] = $x( $i ) . ',' . $y( $p[0] );
+				$dots  .= '<circle class="tmmt-chart-s' . (int) $s . '" cx="' . $x( $i ) . '%" cy="' . $y( $p[0] ) . '%" r="4"><title>' . esc_html( $p[1] ) . '</title></circle>';
+			}
+			$lines .= count( $line ) > 1 ? '<polyline class="tmmt-chart-line tmmt-chart-l' . (int) $s . '" vector-effect="non-scaling-stroke" points="' . implode( ' ', $line ) . '"/>' : '';
+		}
+		$out = '<div class="tmmt-plot" role="img" aria-label="' . esc_attr( $aria ) . '"><div class="tmmt-plot-y" aria-hidden="true">' . $axis . '</div>';
+		// polyline takes no percentages: the lines get their own stretched 100 x 100 box.
+		$out .= '<svg class="tmmt-plot-area" width="100%" height="100%">' . $grid . '<svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" overflow="visible">' . $lines . '</svg>' . $dots . '</svg>';
+		$ends = '<span>' . esc_html( TMMT_Recommend_Text::date( $dates[0] ) ) . '</span>' . ( $n > 1 ? '<span>' . esc_html( TMMT_Recommend_Text::date( $dates[ $n - 1 ] ) ) . '</span>' : '' );
+		return $out . '<div class="tmmt-plot-x" aria-hidden="true">' . $ends . '</div></div>';
 	}
 }

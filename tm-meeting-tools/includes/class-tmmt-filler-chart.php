@@ -1,8 +1,7 @@
 <?php
 /**
- * The filler chart on the progress page (plan 6.4a): fillers per minute per talk over time, the member's
- * top 3 filler words and the total; speeches as circles, Table Topics as squares. Inline SVG, no library,
- * no external request. Every point has a hover title.
+ * The filler chart on the progress page (plan 6.4a): all filler words per minute over time, one line for
+ * speeches and one for Table Topics, so a meeting where someone did both shows two points.
  *
  * @package TM_Meeting_Tools
  */
@@ -14,9 +13,6 @@ defined( 'ABSPATH' ) || exit;
  */
 class TMMT_Filler_Chart {
 
-	/** Categorical series colors in fixed order (one per top word); the total uses the text color. */
-	const COLORS = array( '#257de0', '#f47230', '#00a888' );
-
 	/**
 	 * Chart HTML.
 	 *
@@ -24,75 +20,46 @@ class TMMT_Filler_Chart {
 	 * @return string
 	 */
 	public static function render( $fillers ) {
-		$talks = $fillers['talks'];
 		if ( empty( $fillers['show_chart'] ) ) {
 			return '<p class="tmmt-muted">' . esc_html__( 'The chart shows up after 3 talks with filler counts and timing.', 'tm-meeting-tools' ) . '</p>';
 		}
-		$w      = 340;
-		$h      = 180;
-		$left   = 34;
-		$right  = 10;
-		$top    = 10;
-		$bottom = 28;
-		$series = array( '__total' => array_column( $talks, 'rate' ) ) + $fillers['series'];
-		$max    = max( 1, (float) max( array_map( 'max', $series ) ) );
-		$max    = ceil( $max );
-		$n      = count( $talks );
-		$x      = static fn( $i ) => $left + ( $n > 1 ? $i * ( $w - $left - $right ) / ( $n - 1 ) : ( $w - $left - $right ) / 2 );
-		$y      = static fn( $v ) => $top + ( 1 - $v / $max ) * ( $h - $top - $bottom );
-		$label  = __( 'Filler words per minute per talk', 'tm-meeting-tools' );
-
-		$svg = '<svg class="tmmt-chart" viewBox="0 0 ' . $w . ' ' . $h . '" role="img" aria-label="' . esc_attr( $label ) . '">';
-		// Recessive grid: three lines with their values.
-		foreach ( array( 0, $max / 2, $max ) as $v ) {
-			$svg .= sprintf( '<line class="tmmt-chart-grid" x1="%d" x2="%d" y1="%.1f" y2="%.1f"/>', $left, $w - $right, $y( $v ), $y( $v ) );
-			$svg .= sprintf( '<text class="tmmt-chart-axis" x="%d" y="%.1f" text-anchor="end">%s</text>', $left - 6, $y( $v ) + 4, esc_html( number_format_i18n( $v, $v < 10 && floor( $v ) != $v ? 1 : 0 ) ) ); // phpcs:ignore Universal.Operators.StrictComparisons
+		$kinds = array(
+			'speech'       => array( 1, __( 'Speeches', 'tm-meeting-tools' ) ),
+			'table_topics' => array( 2, __( 'Table Topics', 'tm-meeting-tools' ) ),
+		);
+		// Several talks of one kind on a day (two Table Topics answers) are averaged into one point.
+		$rates = array();
+		foreach ( $fillers['talks'] as $t ) {
+			$rates[ $t['date'] ][ $t['kind'] ][] = $t['rate'];
 		}
-		$svg .= sprintf( '<text class="tmmt-chart-axis" x="%d" y="%d">%s</text>', $left, $h - 8, esc_html( TMMT_Recommend_Text::date( $talks[0]['date'] ) ) );
-		$svg .= sprintf( '<text class="tmmt-chart-axis" x="%d" y="%d" text-anchor="end">%s</text>', $w - $right, $h - 8, esc_html( TMMT_Recommend_Text::date( $talks[ $n - 1 ]['date'] ) ) );
-
-		$i = 0;
-		foreach ( $fillers['series'] as $word => $values ) {
-			$svg .= self::line( $values, $x, $y, 'stroke:' . self::COLORS[ $i ], 'tmmt-chart-line' );
-			++$i;
+		ksort( $rates );
+		$series = array(
+			1 => array(),
+			2 => array(),
+		);
+		$max    = 1;
+		foreach ( array_values( $rates ) as $i => $day ) {
+			$date = array_keys( $rates )[ $i ];
+			foreach ( $day as $kind => $list ) {
+				$rate = array_sum( $list ) / count( $list );
+				$max  = max( $max, $rate );
+				/* translators: 1: Speeches or Table Topics, 2: date, 3: fillers per minute. */
+				$title                            = sprintf( __( '%1$s, %2$s: %3$s per minute', 'tm-meeting-tools' ), $kinds[ $kind ][1], TMMT_Recommend_Text::date( $date ), number_format_i18n( $rate, 1 ) );
+				$series[ $kinds[ $kind ][0] ][ $i ] = array( $rate, $title );
+			}
 		}
-		$svg .= self::line( $series['__total'], $x, $y, '', 'tmmt-chart-line tmmt-chart-total' );
-		foreach ( $talks as $k => $t ) {
-			/* translators: 1: date, 2: fillers per minute. */
-			$title = sprintf( __( '%1$s: %2$s per minute', 'tm-meeting-tools' ), TMMT_Recommend_Text::date( $t['date'] ), number_format_i18n( $t['rate'], 1 ) );
-			$cx    = $x( $k );
-			$cy    = $y( $t['rate'] );
-			$svg  .= 'speech' === $t['kind']
-				? sprintf( '<circle class="tmmt-chart-dot" cx="%.1f" cy="%.1f" r="4.5"><title>%s</title></circle>', $cx, $cy, esc_html( $title ) )
-				: sprintf( '<rect class="tmmt-chart-dot" x="%.1f" y="%.1f" width="9" height="9" rx="1.5"><title>%s</title></rect>', $cx - 4.5, $cy - 4.5, esc_html( $title ) );
+		// Even, so the middle grid line is a whole number.
+		$max    = (int) ( 2 * ceil( $max / 2 ) );
+		$ticks  = array(
+			0        => '0',
+			$max / 2 => (string) ( $max / 2 ),
+			$max     => (string) $max,
+		);
+		$legend = '';
+		foreach ( $kinds as $kind ) {
+			$legend .= '<li><span class="tmmt-key tmmt-key-s' . $kind[0] . '"></span>' . esc_html( $kind[1] ) . '</li>';
 		}
-		$svg .= '</svg>';
-
-		$legend = '<ul class="tmmt-chart-legend"><li><span class="tmmt-key tmmt-key-total"></span>' . esc_html__( 'All filler words', 'tm-meeting-tools' ) . '</li>';
-		$i      = 0;
-		foreach ( array_keys( $fillers['series'] ) as $word ) {
-			$legend .= '<li><span class="tmmt-key" style="background:' . esc_attr( self::COLORS[ $i++ ] ) . '"></span>' . esc_html( '"' . $word . '"' ) . '</li>';
-		}
-		$legend .= '<li><span class="tmmt-key-dot"></span>' . esc_html__( 'Speech', 'tm-meeting-tools' ) . '</li><li><span class="tmmt-key-square"></span>' . esc_html__( 'Table Topics', 'tm-meeting-tools' ) . '</li></ul>';
-
-		return '<figure class="tmmt-chart-wrap">' . $svg . $legend . '</figure>';
-	}
-
-	/**
-	 * Polyline of one series.
-	 *
-	 * @param float[]  $values Values per talk.
-	 * @param callable $x      Index to x.
-	 * @param callable $y      Value to y.
-	 * @param string   $style  Inline style.
-	 * @param string   $class  Class.
-	 * @return string
-	 */
-	private static function line( $values, $x, $y, $style, $class ) {
-		$points = array();
-		foreach ( array_values( $values ) as $i => $v ) {
-			$points[] = sprintf( '%.1f,%.1f', $x( $i ), $y( $v ) );
-		}
-		return '<polyline class="' . esc_attr( $class ) . '"' . ( $style ? ' style="' . esc_attr( $style ) . '"' : '' ) . ' points="' . implode( ' ', $points ) . '"/>';
+		$chart = TMMT_Progress_Charts::line_chart( array_keys( $rates ), $series, 0, $max, $ticks, __( 'All filler words per minute, speeches and Table Topics apart', 'tm-meeting-tools' ) );
+		return '<figure class="tmmt-chart-wrap">' . $chart . '<ul class="tmmt-chart-legend">' . $legend . '</ul></figure>';
 	}
 }

@@ -139,7 +139,7 @@ $ok( ! $f['show_chart'] && 'so' === $f['top3'][0], 'chart hidden below 3 talks; 
 $talks[] = $mk( 3, '2025-03-01', 'speech', 3, 300, array( 'um' => 3, 'bold' => 2 ) );
 $f       = TMMT_Summary_Parts::fillers( $talks, array( 'speech' => 1.0, 'table_topics' => 1.0 ) );
 $ok( $f['show_chart'] && 3 === count( $f['series']['so'] ) && ! in_array( 'bold', $f['top3'], true ), 'chart from 3 talks; series per talk; Word of the Day not a filler' );
-$ok( false !== strpos( TMMT_Filler_Chart::render( $f ), '<svg' ) && false !== strpos( TMMT_Filler_Chart::render( $f ), '<rect' ), 'chart SVG with Table Topics squares' );
+$ok( false !== strpos( TMMT_Filler_Chart::render( $f ), '<svg' ) && false !== strpos( TMMT_Filler_Chart::render( $f ), 'tmmt-chart-s2' ), 'chart SVG with a Table Topics line' );
 $latest = TMMT_Summary_Parts::latest_talk( $talks, array( 'speech' => 1.0, 'table_topics' => 1.0 ) );
 $ok( 0.6 === round( $latest['filler']['rate'], 1 ) && 'bold' === $latest['filler']['word_of_day_used'] && 2 === count( $latest['filler']['prev_rates'] ), 'latest talk: rate, Word of the Day used, previous rates' );
 

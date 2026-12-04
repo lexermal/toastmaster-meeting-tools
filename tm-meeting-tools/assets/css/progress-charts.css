@@ -8,11 +8,38 @@
 	margin: 0;
 }
 
-.tmmt-chart {
-	width: 100%;
-	/* Keeps the SVG text close to the page's text size on wide screens. */
-	max-width: 30rem;
-	height: auto;
+.tmmt-plot {
+	display: grid;
+	grid-template-columns: 2rem 1fr;
+	grid-template-rows: 9rem auto;
+	column-gap: 0.5rem;
+	padding: 0.5rem 0.35rem 0 0;
+}
+
+.tmmt-plot-y {
+	position: relative;
+}
+
+.tmmt-plot-y span {
+	position: absolute;
+	right: 0;
+	transform: translateY(-50%);
+}
+
+.tmmt-plot-y,
+.tmmt-plot-x {
+	color: var(--tmmt-muted);
+	font-size: 0.75rem;
+}
+
+.tmmt-plot-x {
+	grid-column: 2;
+	display: flex;
+	justify-content: space-between;
+	padding-top: 0.35rem;
+}
+
+.tmmt-plot-area {
 	display: block;
 	overflow: visible;
 }
@@ -22,27 +49,11 @@
 	stroke-width: 1;
 }
 
-.tmmt-chart-axis {
-	fill: var(--tmmt-muted);
-	font-size: 12px;
-}
-
 .tmmt-chart-line {
 	fill: none;
 	stroke-width: 2;
 	stroke-linejoin: round;
 	stroke-linecap: round;
-}
-
-.tmmt-chart-total {
-	stroke: var(--tmmt-fg);
-	stroke-width: 2.5;
-}
-
-.tmmt-chart-dot {
-	fill: var(--tmmt-fg);
-	stroke: var(--tmmt-surface);
-	stroke-width: 2;
 }
 
 .tmmt-chart-legend {
@@ -68,35 +79,8 @@
 	display: inline-block;
 }
 
-.tmmt-key-total {
-	background: var(--tmmt-fg);
-	height: 4px;
-}
-
 .tmmt-key-dot,
-.tmmt-key-square {
-	width: 0.6rem;
-	height: 0.6rem;
-	background: var(--tmmt-fg);
-	display: inline-block;
-	border-radius: 50%;
-}
-
-.tmmt-key-square {
-	border-radius: 2px;
-}
-
 /* Charts (class-tmmt-progress-charts.php): fixed series colours, they read on light and dark themes. */
-.tmmt-chart-label,
-.tmmt-chart-value {
-	fill: var(--tmmt-fg);
-	font-size: 12px;
-}
-
-.tmmt-chart-value {
-	font-variant-numeric: tabular-nums;
-}
-
 .tmmt-levels {
 	list-style: none;
 	margin: 0;

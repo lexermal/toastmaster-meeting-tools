@@ -23,31 +23,35 @@ class TMMT_Progress_View {
 	 */
 	public static function page( $viewer, $q ) {
 		$mentees = TMMT_Progress_Page::mentees( $viewer );
-		// The speech wishes are per path: the one shown, or the member's own while a mentee is open.
-		$path     = self::selected_path( self::summary( $viewer['tm_id'] ), 'mentees' === $q['tab'] ? '' : $q['path'] );
-		$settings = TMMT_Progress_Forms::settings( $viewer, (bool) $mentees, $path );
-		$out      = self::title_row() . self::dialog( 'tmmt-settings', __( 'Settings', 'tm-meeting-tools' ), $settings );
-		$out    .= '<div class="tmmt-progress-body" id="tmmt-tab">';
-		if ( 'mentees' === $q['tab'] && $mentees && '' !== $q['mentee'] ) {
-			$out .= TMMT_Progress_Mentees::render( $viewer, $mentees, $q );
-		} else {
-			$out .= self::overview( $viewer, $viewer, $q['path'], array(), $q['meeting'] );
-			if ( $mentees ) {
-				$out .= '<h3 class="tmmt-h" id="tmmt-mentees">' . esc_html( _n( 'Your mentee', 'Your mentees', count( $mentees ), 'tm-meeting-tools' ) ) . '</h3>' . TMMT_Progress_Mentees::render( $viewer, $mentees, $q );
-			}
+		$open = 'mentees' === $q['tab'] && wp_list_filter( $mentees, array( 'tm_id' => (string) $q['mentee'] ) );
+		// With a mentee open, path and meeting in the address are about them, not the viewer.
+		$path     = $open ? '' : $q['path'];
+		$settings = TMMT_Progress_Forms::settings( $viewer, (bool) $mentees, self::selected_path( self::summary( $viewer['tm_id'] ), $path ) );
+		$out      = self::title_row( (bool) $mentees ) . self::dialog( 'tmmt-settings', __( 'Settings', 'tm-meeting-tools' ), $settings );
+		if ( $mentees ) {
+			$body = TMMT_Progress_Mentees::render( $viewer, $mentees, $q ) . '<form method="dialog" class="tmmt-actions"><button type="submit" class="tmmt-btn">' . esc_html__( 'Close', 'tm-meeting-tools' ) . '</button></form>';
+			// Closing a dialog that the address opened goes back to the plain page.
+			$attrs = $open ? ' data-tmmt-open data-tmmt-home="' . esc_url( TMMT_Progress_Mentees::home() ) . '"' : '';
+			$out  .= self::dialog( 'tmmt-mentees', _n( 'Your mentee', 'Your mentees', count( $mentees ), 'tm-meeting-tools' ), $body, 'tmmt-dialog-wide', $attrs );
 		}
+		$out .= '<div class="tmmt-progress-body" id="tmmt-tab">' . self::overview( $viewer, $viewer, $path, array(), $open ? 0 : $q['meeting'] );
 		return $out . '</div>';
 	}
 
 	/**
-	 * The page heading with the settings gear on its right. Drawn here instead of the theme's title
+	 * The page heading with the settings gear (and for mentors the mentee button) on its right. Drawn here instead of the theme's title
 	 * (hidden by TMMT_Progress_Page::hide_theme_title) so both sit on one line.
 	 *
+	 * @param bool $is_mentor Has mentees.
 	 * @return string
 	 */
-	private static function title_row() {
+	private static function title_row( $is_mentor ) {
 		$gear = '<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z"/></svg>';
-		return '<div class="tmmt-title-row"><h1 class="tmmt-title">' . esc_html__( 'Progress overview', 'tm-meeting-tools' ) . '</h1><button type="button" class="tmmt-gear" data-tmmt-dialog="tmmt-settings" aria-haspopup="dialog" aria-label="' . esc_attr__( 'Settings', 'tm-meeting-tools' ) . '">' . $gear . '</button></div>';
+		$button = static fn( $dialog, $label, $icon ) => '<button type="button" class="tmmt-gear" data-tmmt-dialog="' . esc_attr( $dialog ) . '" aria-haspopup="dialog" aria-label="' . esc_attr( $label ) . '" title="' . esc_attr( $label ) . '">' . $icon . '</button>';
+		$people = '<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
+		$out    = '<div class="tmmt-title-row"><h1 class="tmmt-title">' . esc_html__( 'Progress overview', 'tm-meeting-tools' ) . '</h1><div class="tmmt-title-buttons">';
+		$out   .= $is_mentor ? $button( 'tmmt-mentees', __( 'Your mentees', 'tm-meeting-tools' ), $people ) : '';
+		return $out . $button( 'tmmt-settings', __( 'Settings', 'tm-meeting-tools' ), $gear ) . '</div></div>';
 	}
 
 	/**
@@ -56,10 +60,12 @@ class TMMT_Progress_View {
 	 * @param string $id    Dialog ID.
 	 * @param string $title Heading.
 	 * @param string $body  HTML.
+	 * @param string $class Extra class.
+	 * @param string $attrs Extra attributes, already escaped.
 	 * @return string
 	 */
-	public static function dialog( $id, $title, $body ) {
-		return '<dialog class="tmmt-dialog-box" id="' . esc_attr( $id ) . '" aria-labelledby="' . esc_attr( $id ) . '-h"><h3 class="tmmt-h3" id="' . esc_attr( $id ) . '-h">' . esc_html( $title ) . '</h3>' . $body . '</dialog>';
+	public static function dialog( $id, $title, $body, $class = '', $attrs = '' ) {
+		return '<dialog class="tmmt-dialog-box ' . esc_attr( $class ) . '" id="' . esc_attr( $id ) . '" aria-labelledby="' . esc_attr( $id ) . '-h"' . $attrs . '><h3 class="tmmt-h3" id="' . esc_attr( $id ) . '-h">' . esc_html( $title ) . '</h3>' . $body . '</dialog>';
 	}
 
 	/**

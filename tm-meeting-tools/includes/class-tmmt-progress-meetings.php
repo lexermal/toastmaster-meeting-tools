@@ -112,7 +112,7 @@ class TMMT_Progress_Meetings {
 		if ( '' === $body ) {
 			$body = '<p class="tmmt-muted">' . esc_html__( 'No meetings with a role or a speech yet.', 'tm-meeting-tools' ) . '</p>';
 		}
-		return TMMT_Progress_View::section( 'tmmt-meetings', $own ? __( 'Your meetings', 'tm-meeting-tools' ) : __( 'Meetings', 'tm-meeting-tools' ), $body );
+		return TMMT_Progress_View::section( 'tmmt-meetings' . ( $own ? '' : '-' . sanitize_key( $member['tm_id'] ) ), $own ? __( 'Your meetings', 'tm-meeting-tools' ) : __( 'Meetings', 'tm-meeting-tools' ), $body );
 	}
 
 	/**
