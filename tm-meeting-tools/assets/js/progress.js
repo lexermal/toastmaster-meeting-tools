@@ -74,9 +74,56 @@
 		} );
 	}
 
+	// The pie: pointing at, tapping or tabbing to a slice shows its numbers.
+	function pie( figure ) {
+		var tip = figure.querySelector( '.tmmt-plot-tip' );
+
+		function show( e ) {
+			var slice = e.target.closest( '[data-slice]' );
+			if ( ! slice ) {
+				tip.hidden = true;
+				return;
+			}
+			tip.textContent = '';
+			JSON.parse( slice.getAttribute( 'data-slice' ) ).forEach( function ( text, i ) {
+				var line = document.createElement( i ? 'span' : 'strong' );
+				line.textContent = text;
+				tip.appendChild( line );
+			} );
+			tip.hidden = false;
+			var rect = figure.getBoundingClientRect();
+			// Keyboard focus has no pointer position: use the middle of the slice.
+			var box = slice.getBoundingClientRect();
+			var x = ( undefined === e.clientX ? box.left + box.width / 2 : e.clientX ) - rect.left;
+			var y = ( undefined === e.clientY ? box.top + box.height / 2 : e.clientY ) - rect.top;
+			tip.style.left = Math.max( 0, Math.min( x + 12, rect.width - tip.offsetWidth ) ) + 'px';
+			tip.style.top = y + 12 + 'px';
+		}
+
+		function hide() {
+			tip.hidden = true;
+		}
+
+		figure.addEventListener( 'pointermove', show );
+		figure.addEventListener( 'pointerdown', show );
+		figure.addEventListener( 'focusin', show );
+		figure.addEventListener( 'focusout', hide );
+		figure.addEventListener( 'pointerleave', function ( e ) {
+			if ( 'touch' !== e.pointerType ) {
+				hide();
+			}
+		} );
+		document.addEventListener( 'pointerdown', function ( e ) {
+			if ( ! figure.contains( e.target ) ) {
+				hide();
+			}
+		} );
+	}
+
 	// Binds everything inside root: the page, and later each swapped-in mentee view.
 	function init( root ) {
 		root.querySelectorAll( '.tmmt-plot[data-tip]' ).forEach( chart );
+		root.querySelectorAll( '.tmmt-pie' ).forEach( pie );
 
 		root.querySelectorAll( '.tmmt-path-form select' ).forEach( function ( select ) {
 			select.addEventListener( 'change', function () {

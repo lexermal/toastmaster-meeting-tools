@@ -49,53 +49,53 @@ class TMMT_Progress_Charts {
 	}
 
 	/**
-	 * Speeches and roles per month, the last 12 months, as grouped columns.
+	 * All speeches and roles held so far as a pie: one slice for the speeches, one per role. Pointing at
+	 * (or tapping) a slice shows how often and when last (progress.js).
 	 *
-	 * @param string $tm_id Member.
+	 * @param array $s Summary (member row).
 	 * @return string
 	 */
-	public static function activity( $tm_id ) {
+	public static function activity( $s ) {
 		$today  = current_time( 'Y-m-d' );
-		$months = array();
-		$first  = strtotime( wp_date( 'Y-m-01', strtotime( $today . ' 12:00' ) ) . ' 12:00 -11 months' );
-		for ( $i = 0; $i < 12; $i++ ) {
-			$months[ wp_date( 'Y-m', strtotime( '+' . $i . ' months', $first ) ) ] = array( 0, 0 );
-		}
-		$seen = array();
-		foreach ( TMMT_Member_Data::items( $tm_id ) as $it ) {
-			$m = substr( $it['date'], 0, 7 );
-			if ( ! isset( $months[ $m ] ) || ( $it['date'] > $today && ! $it['completed'] ) ) {
-				continue;
+		$speech = array(
+			'label' => __( 'Speeches', 'tm-meeting-tools' ),
+			'count' => 0,
+			'last'  => '',
+		);
+		foreach ( TMMT_Member_Data::items( $s['tm_id'] ) as $it ) {
+			if ( ( $it['date'] < $today || $it['completed'] ) && ( '' !== $it['project'] || 'speaker' === $it['role'] ) ) {
+				++$speech['count'];
+				$speech['last'] = max( $speech['last'], $it['date'] );
 			}
-			$speech = '' !== $it['project'] || 'speaker' === $it['role'];
-			if ( ! $speech && ! $it['role'] ) {
-				continue;
-			}
-			// A role with two agenda points (Timekeeper introduction + report) counts once per meeting.
-			$k = $it['meeting_id'] . ':' . ( $speech ? 'speech' . $it['item_id'] : $it['role'] );
-			if ( isset( $seen[ $k ] ) || 'table_topic' === $it['role'] ) {
-				continue;
-			}
-			$seen[ $k ] = true;
-			++$months[ $m ][ $speech ? 0 : 1 ];
 		}
-		$max = max( 1, max( array_map( 'max', $months ) ) );
-		if ( ! array_sum( array_map( 'array_sum', $months ) ) ) {
-			return '<p class="tmmt-muted">' . esc_html__( 'No speeches or roles in the last 12 months yet.', 'tm-meeting-tools' ) . '</p>';
+		// The summary's roles leave out speaking and Table Topics.
+		$slices = array_values( array_filter( array_merge( array( $speech ), array_values( $s['roles'] ) ), static fn( $r ) => $r['count'] > 0 ) );
+		$total  = array_sum( array_column( $slices, 'count' ) );
+		if ( ! $total ) {
+			return '<p class="tmmt-muted">' . esc_html__( 'No speeches or roles yet.', 'tm-meeting-tools' ) . '</p>';
 		}
-		$cols = '';
-		foreach ( $months as $m => $v ) {
-			$ts = strtotime( $m . '-01 12:00' );
-			/* translators: 1: month, 2: speeches, 3: roles. */
-			$alt  = sprintf( __( '%1$s: speeches %2$d, roles %3$d', 'tm-meeting-tools' ), wp_date( 'M Y', $ts ), $v[0], $v[1] );
-			$bars = '';
-			foreach ( array( 0, 1 ) as $i ) {
-				$bars .= '<span class="tmmt-col-bar tmmt-key-s' . ( $i + 1 ) . '" style="height:' . (int) round( 100 * $v[ $i ] / $max ) . '%">' . ( $v[ $i ] ? '<span aria-hidden="true">' . (int) $v[ $i ] . '</span>' : '' ) . '</span>';
-			}
-			$cols .= '<li role="img" aria-label="' . esc_attr( $alt ) . '" title="' . esc_attr( $alt ) . '"><span class="tmmt-col-bars">' . $bars . '</span><span class="tmmt-col-month" aria-hidden="true">' . esc_html( wp_date( 'M', $ts ) ) . '</span></li>';
+		$paths  = '';
+		$legend = '';
+		$done   = 0;
+		// A point on the circle, clockwise from the top.
+		$at = static fn( $share ) => round( 50 + 50 * sin( 2 * M_PI * $share ), 3 ) . ' ' . round( 50 - 50 * cos( 2 * M_PI * $share ), 3 );
+		foreach ( $slices as $i => $r ) {
+			$colour = 'tmmt-pie-' . ( $i % 9 );
+			/* translators: %d: how often. */
+			$times = sprintf( _n( '%d time', '%d times', $r['count'], 'tm-meeting-tools' ), $r['count'] );
+			$days  = max( 0, (int) round( ( strtotime( $today ) - strtotime( $r['last'] ) ) / DAY_IN_SECONDS ) );
+			/* translators: 1: date, 2: days. */
+			$last = sprintf( _n( 'Last time: %1$s (%2$d day ago)', 'Last time: %1$s (%2$d days ago)', $days, 'tm-meeting-tools' ), TMMT_Recommend_Text::date( $r['last'] ) . ' ' . substr( $r['last'], 0, 4 ), $days );
+			$tip  = array( $r['label'], $times, $last );
+			$attr = ' class="tmmt-pie-slice ' . $colour . '" tabindex="0" role="img" aria-label="' . esc_attr( implode( ', ', $tip ) ) . '" data-slice="' . esc_attr( wp_json_encode( $tip ) ) . '"';
+			// An arc can't go all the way round: a single slice is a circle.
+			$paths  .= $r['count'] === $total
+				? '<circle cx="50" cy="50" r="50"' . $attr . '/>'
+				: '<path d="M50 50 L' . $at( $done / $total ) . ' A50 50 0 ' . ( 2 * $r['count'] > $total ? 1 : 0 ) . ' 1 ' . $at( ( $done + $r['count'] ) / $total ) . ' Z"' . $attr . '/>';
+			$legend .= '<li><span class="tmmt-key ' . $colour . '"></span>' . esc_html( $r['label'] ) . '</li>';
+			$done   += $r['count'];
 		}
-		$out = '<ul class="tmmt-columns">' . $cols . '</ul>';
-		return $out . '<ul class="tmmt-chart-legend"><li><span class="tmmt-key tmmt-key-s1"></span>' . esc_html__( 'Speeches', 'tm-meeting-tools' ) . '</li><li><span class="tmmt-key tmmt-key-s2"></span>' . esc_html__( 'Roles', 'tm-meeting-tools' ) . '</li></ul>';
+		return '<figure class="tmmt-pie"><svg viewBox="0 0 100 100">' . $paths . '</svg><ul class="tmmt-chart-legend">' . $legend . '</ul><div class="tmmt-plot-tip" hidden></div></figure>';
 	}
 
 	/**

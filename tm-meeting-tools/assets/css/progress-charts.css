@@ -149,53 +149,6 @@
 	background: #257de0;
 }
 
-/* Speeches and roles per month: columns that share the card's width. */
-.tmmt-columns {
-	list-style: none;
-	margin: 1rem 0 0;
-	padding: 0;
-	display: flex;
-	gap: 0.25rem;
-}
-
-.tmmt-columns li {
-	flex: 1 1 0;
-	min-width: 0;
-	text-align: center;
-}
-
-.tmmt-col-bars {
-	display: flex;
-	align-items: flex-end;
-	justify-content: center;
-	gap: 2px;
-	height: 8rem;
-	border-bottom: 1px solid var(--tmmt-line);
-}
-
-.tmmt-col-bar {
-	position: relative;
-	display: block;
-	width: 40%;
-	max-width: 1.25rem;
-	border-radius: 3px 3px 0 0;
-}
-
-.tmmt-col-bar > span {
-	position: absolute;
-	bottom: 100%;
-	left: 0;
-	right: 0;
-	font-size: 0.7rem;
-	line-height: 1.3;
-}
-
-.tmmt-col-month {
-	display: block;
-	font-size: 0.7rem;
-	color: var(--tmmt-muted);
-}
-
 .tmmt-chart-s1 {
 	fill: #257de0;
 }
@@ -231,4 +184,82 @@ circle.tmmt-chart-s2 {
 .tmmt-chart-note {
 	font-size: 0.85rem;
 	margin: 0.4rem 0 0;
+}
+
+/* Speeches and roles pie. */
+.tmmt-pie {
+	position: relative;
+	margin: 0;
+}
+
+.tmmt-pie svg {
+	display: block;
+	width: 100%;
+	max-width: 14rem;
+	height: auto;
+	margin: 0.5rem auto;
+}
+
+.tmmt-pie-slice {
+	stroke: var(--tmmt-surface);
+	stroke-width: 0.8;
+}
+
+.tmmt-pie-slice:hover,
+.tmmt-pie-slice:focus {
+	outline: none;
+	opacity: 0.8;
+}
+
+.tmmt-pie .tmmt-chart-legend {
+	justify-content: center;
+}
+
+.tmmt-pie .tmmt-key {
+	height: 0.6rem;
+}
+
+.tmmt-pie-0 {
+	fill: #257de0;
+	background: #257de0;
+}
+
+.tmmt-pie-1 {
+	fill: #f47230;
+	background: #f47230;
+}
+
+.tmmt-pie-2 {
+	fill: #00a888;
+	background: #00a888;
+}
+
+.tmmt-pie-3 {
+	fill: #9b5de5;
+	background: #9b5de5;
+}
+
+.tmmt-pie-4 {
+	fill: #e0b020;
+	background: #e0b020;
+}
+
+.tmmt-pie-5 {
+	fill: #e0457b;
+	background: #e0457b;
+}
+
+.tmmt-pie-6 {
+	fill: #4cb5d9;
+	background: #4cb5d9;
+}
+
+.tmmt-pie-7 {
+	fill: #8a6d4b;
+	background: #8a6d4b;
+}
+
+.tmmt-pie-8 {
+	fill: #7a8a99;
+	background: #7a8a99;
 }
