@@ -215,7 +215,7 @@ class TMMT_Progress_Charts {
 		$out = '<div class="tmmt-plot" role="img" aria-label="' . esc_attr( $aria ) . '" data-tip="' . esc_attr( wp_json_encode( $tip ) ) . '"><div class="tmmt-plot-y" aria-hidden="true">' . $axis . '</div>';
 		// polyline takes no percentages: the lines get their own stretched 100 x 100 box.
 		$out .= '<div class="tmmt-plot-box"><svg class="tmmt-plot-area" width="100%" height="100%">' . $grid . '<svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" overflow="visible">' . $lines . '</svg>' . $dots . '</svg>';
-		$out .= '<span class="tmmt-plot-guide" hidden></span><div class="tmmt-plot-tip" hidden></div></div>';
+		$out .= '<div class="tmmt-plot-tip" hidden></div></div>';
 		return $out . '<div class="tmmt-plot-x" aria-hidden="true">' . $times . '</div></div>';
 	}
 }

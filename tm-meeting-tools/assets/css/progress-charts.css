@@ -14,7 +14,6 @@
 	grid-template-rows: 9rem auto;
 	column-gap: 0.5rem;
 	padding: 0.5rem 0.5rem 0 0;
-	cursor: crosshair;
 	/* A finger can move along the chart and still scroll the page up and down. */
 	touch-action: pan-y;
 }
@@ -37,36 +36,25 @@
 	font-size: 0.75rem;
 }
 
-/* One upright date per point in time, so neighbours don't overlap on a phone. */
 .tmmt-plot-x {
 	grid-column: 2;
-	height: 3.5rem;
+	height: 2.75rem;
 	margin-top: 0.4rem;
 }
 
+/* Slanted, each ending under its point: easy to read and neighbours don't overlap on a phone. */
 .tmmt-plot-x span {
 	position: absolute;
 	top: 0;
-	writing-mode: vertical-rl;
 	line-height: 1;
 	white-space: nowrap;
-	transform: translateX(-50%) rotate(180deg);
-	/* rotate() flips the box, so "end" is what sits against the top. */
-	height: 100%;
-	text-align: end;
+	transform-origin: top right;
+	transform: translateX(-100%) rotate(-45deg);
 }
 
 .tmmt-plot-area {
 	display: block;
 	overflow: visible;
-}
-
-.tmmt-plot-guide {
-	position: absolute;
-	top: 0;
-	bottom: 0;
-	border-left: 1px dashed var(--tmmt-muted);
-	pointer-events: none;
 }
 
 .tmmt-plot-tip {
@@ -87,7 +75,6 @@
 	pointer-events: none;
 }
 
-.tmmt-plot-guide[hidden],
 .tmmt-plot-tip[hidden] {
 	display: none;
 }

@@ -28,11 +28,10 @@
 	function chart( plot ) {
 		var points = JSON.parse( plot.getAttribute( 'data-tip' ) );
 		var box = plot.querySelector( '.tmmt-plot-box' );
-		var guide = box.querySelector( '.tmmt-plot-guide' );
 		var tip = box.querySelector( '.tmmt-plot-tip' );
 
 		function hide() {
-			guide.hidden = tip.hidden = true;
+			tip.hidden = true;
 		}
 
 		function show( e ) {
@@ -53,9 +52,8 @@
 				line.appendChild( document.createTextNode( row[ 1 ] + ': ' + row[ 2 ] ) );
 				tip.appendChild( line );
 			} );
-			guide.hidden = tip.hidden = false;
-			guide.style.left = p.x + '%';
-			// Beside the guide, on whichever side has room.
+			tip.hidden = false;
+			// Beside the point in time, on whichever side has room.
 			var left = ( p.x / 100 ) * rect.width;
 			left = p.x > 50 ? left - tip.offsetWidth - 8 : left + 8;
 			tip.style.left = Math.max( 0, Math.min( left, rect.width - tip.offsetWidth ) ) + 'px';
