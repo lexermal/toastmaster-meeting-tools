@@ -12,7 +12,7 @@ It was built for [Malmö Toastmasters](https://malmo-tm.infinityfreeapp.com) but
 
 ### On the meeting page (phones)
 
-- **Agenda**: the meeting split into Meet and Greet, Introduction, Speeches, Break, Table Topics and Feedback, with the planned start time of each part. Empty speaker and evaluator slots take no time (at least one of each is always counted), and Table Topic speakers are part of the Table Topics Master's 11 minutes. Each prepared speech has a "Give Feedback" button.
+- **Agenda**: the meeting split into Meet and Greet, Introduction, Speeches, Break, Table Topics and Feedback, with the planned start time of each part. The meeting text above it shows two lines, with "Show more" for the rest. Empty speaker and evaluator slots take no time (at least one of each is always counted), and Table Topic speakers are part of the Table Topics Master's 11 minutes. Each prepared speech has a "Give Feedback" button.
 - **Timer** (timekeeper):
   - Steps through the timed agenda points, with Previous / Next buttons and a dropdown to jump.
   - Tap to start and stop, with a full-screen green / yellow / red signal and vibration on every colour change. The screen stays awake.

@@ -19,7 +19,8 @@ $tmmt_uid  = 'tmmt-' . (int) $meeting['id'];
 		<h1 class="tmmt-theme"><?php echo esc_html__( 'TM Meeting', 'tm-meeting-tools' ) . ( '' !== $meeting['theme'] ? ' &#45; ' . esc_html( $meeting['theme'] ) : '' ); ?></h1>
 		<p class="tmmt-date"><?php echo esc_html( $tmmt_date ); ?> <span aria-hidden="true">&middot;</span> <?php echo esc_html( $meeting['time'] ); ?></p>
 		<?php if ( '' !== $meeting['description'] ) : ?>
-			<p class="tmmt-description"><?php echo nl2br( esc_html( $meeting['description'] ) ); ?></p>
+			<p class="tmmt-description tmmt-description--clamped" id="<?php echo esc_attr( $tmmt_uid . '-description' ); ?>"><?php echo nl2br( esc_html( $meeting['description'] ) ); ?></p>
+			<button type="button" class="tmmt-link tmmt-more" aria-expanded="false" aria-controls="<?php echo esc_attr( $tmmt_uid . '-description' ); ?>" hidden><?php esc_html_e( 'Show more', 'tm-meeting-tools' ); ?></button>
 		<?php endif; ?>
 	</header>
 
