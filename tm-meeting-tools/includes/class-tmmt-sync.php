@@ -53,7 +53,7 @@ class TMMT_Sync {
 	 *
 	 * @param array $m es_meeting_id, date, time, theme, description, source (live|imported), hash, items, attendance.
 	 *                 items: role_type_id or role (agenda point name), slot, es_role_item_id, tm_id,
-	 *                 person_name, speech_title, path_name, level, project.
+	 *                 person_name, speech_title, path_name, level, project, green_sec, red_sec.
 	 *                 attendance: tm_id, answer (yes|no|maybe|''), attended. Left out = not touched.
 	 * @return array|WP_Error
 	 */
@@ -226,6 +226,22 @@ class TMMT_Sync {
 		$current = (string) $wpdb->get_var( $wpdb->prepare( "SELECT speech_title FROM $table WHERE id = %d", $id ) );
 		if ( '' !== $title && '' === $current ) {
 			$row['speech_title'] = $title;
+		}
+		$green = isset( $raw['green_sec'] ) ? (int) $raw['green_sec'] : 0;
+		$red   = isset( $raw['red_sec'] ) ? (int) $raw['red_sec'] : 0;
+		if ( $green > 0 && $red >= $green ) {
+			$row['green_sec']  = $green;
+			$row['yellow_sec'] = (int) ( ( $green + $red ) / 2 );
+			$row['red_sec']    = $red;
+		} elseif ( '' === $row['person_name'] ) {
+			// A vacated slot must not keep the timing of the speech that was there.
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name only.
+			$speech = $wpdb->get_var( $wpdb->prepare( 'SELECT r.category FROM ' . $table . ' i JOIN ' . tmmt_table( 'role_types' ) . ' r ON r.id = i.role_type_id WHERE i.id = %d', $id ) );
+			if ( 'speech' === $speech ) {
+				$row['green_sec']  = null;
+				$row['yellow_sec'] = null;
+				$row['red_sec']    = null;
+			}
 		}
 		$wpdb->update( $table, $row, array( 'id' => $id ) );
 	}

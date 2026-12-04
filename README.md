@@ -12,7 +12,7 @@ It was built for [Malmö Toastmasters](https://malmo-tm.infinityfreeapp.com) but
 
 ### On the meeting page (phones)
 
-- **Agenda**: the meeting split into Meet and Greet, Introduction, Speeches, Break, Table Topics and Feedback, with the planned start time of each part. Each prepared speech has a "Give Feedback" button.
+- **Agenda**: the meeting split into Meet and Greet, Introduction, Speeches, Break, Table Topics and Feedback, with the planned start time of each part. Empty speaker and evaluator slots take no time (at least one of each is always counted), and Table Topic speakers are part of the Table Topics Master's 11 minutes. Each prepared speech has a "Give Feedback" button.
 - **Timer** (timekeeper):
   - Steps through the timed agenda points, with Previous / Next buttons and a dropdown to jump.
   - Tap to start and stop, with a full-screen green / yellow / red signal and vibration on every colour change. The screen stays awake.
@@ -103,7 +103,7 @@ The plugin never sends e-mail itself: it queues it, and the club manager sends i
 ### Housekeeping
 
 - **Meet and Greet** takes 15 minutes and is the first point on the agenda: the meeting start (from tmclub.eu) is when Meet and Greet begins.
-- A meeting is marked **Completed** automatically 30 minutes after its planned end (start time plus all agenda times).
+- A meeting is marked **Completed** automatically 30 minutes after its planned end (start time plus the planned agenda times).
 - **Audience and evaluator feedback is deleted half a year (183 days) after it was given** (days set in *Settings*). The feedback card shows the date.
 - **Members not seen in a meeting for 270 days (9 months) are deleted** (days set in *Settings*, checked once a day). Adding a member by hand counts as seeing them. Paused members are kept.
 - **Membership**: new members are active, or inactive / departed when easy-Speak says so on the first sync. Later syncs do not overwrite it. An active member who misses 3 completed meetings becomes drifting, and after 8 inactive (both set in *Settings*); attending makes them active again. A paused member becomes active on the chosen date. Departed only changes by hand.
@@ -293,6 +293,8 @@ Permission: *public* means anyone; *tools* means the tools cookie or an admin; *
   "attendance": [{"tm_id": "112036", "answer": "yes", "attended": true}]
 }
 ```
+
+A speech item may carry `green_sec` and `red_sec` (easy-Speak's minimum and maximum); they set that slot's timing, yellow halfway.
 
 - The meeting is matched by `es_meeting_id`; a live meeting without one on the same date (made by hand or by the older sync) is linked. New live meetings start from the standard agenda, imported ones (`source: "imported"`, an old speech outside the synced window) are empty and marked completed.
 - Same `hash` as last time: nothing is written (`status: "unchanged"`).

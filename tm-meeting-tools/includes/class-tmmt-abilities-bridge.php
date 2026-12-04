@@ -35,6 +35,8 @@ class TMMT_Abilities_Bridge {
 				'path_name'       => $s::str( 'Pathways path of the speech.' ),
 				'level'           => array( 'type' => array( 'integer', 'null' ), 'minimum' => 1, 'maximum' => 5, 'description' => 'Pathways level of the project.' ),
 				'project'         => $s::str( 'Pathways project of the speech.' ),
+				'green_sec'       => $s::int( 'easy-Speak minimum time of this speech. With red_sec it sets the timing of the slot.' ),
+				'red_sec'         => $s::int( 'easy-Speak maximum time of this speech.' ),
 			),
 		);
 		$attendance = array(

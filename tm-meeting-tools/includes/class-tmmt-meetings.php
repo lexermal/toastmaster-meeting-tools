@@ -114,11 +114,45 @@ class TMMT_Meetings {
 			} catch ( Exception $e ) {
 				continue;
 			}
-			$end = $start->getTimestamp() + array_sum( wp_list_pluck( $m['agenda'], 'red_sec' ) );
+			$end = $start->getTimestamp() + array_sum( self::planned_seconds( $m['agenda'] ) );
 			if ( time() >= $end + 30 * MINUTE_IN_SECONDS ) {
 				self::update( $m['id'], array( 'status' => 'completed' ) );
 			}
 		}
+	}
+
+	/**
+	 * How long each agenda item takes in the schedule: its max (red) time, except
+	 * - speeches and evaluations nobody holds do not take place (there is always at least one of each),
+	 * - table topic speakers are part of the Table Topics Master's time.
+	 *
+	 * @param array[] $agenda Formatted items.
+	 * @return int[] Item ID => seconds.
+	 */
+	public static function planned_seconds( $agenda ) {
+		$roles = TMMT_Install::default_roles();
+		$out   = array();
+		$slots = array();
+		foreach ( $agenda as $item ) {
+			$out[ $item['id'] ] = $item['red_sec'];
+			if ( $roles[9][0] === $item['role_name'] ) {
+				$out[ $item['id'] ] = 0;
+			} elseif ( 'speech' === $item['category'] ) {
+				$slots['speech'][] = $item;
+			} elseif ( $roles[10][0] === $item['role_name'] ) {
+				$slots['evaluator'][] = $item;
+			}
+		}
+		foreach ( $slots as $items ) {
+			$held = array_filter( $items, static fn( $i ) => '' !== $i['person_name'] );
+			$keep = wp_list_pluck( $held ? $held : array_slice( $items, 0, 1 ), 'id' );
+			foreach ( $items as $item ) {
+				if ( ! in_array( $item['id'], $keep, true ) ) {
+					$out[ $item['id'] ] = 0;
+				}
+			}
+		}
+		return $out;
 	}
 
 	/**

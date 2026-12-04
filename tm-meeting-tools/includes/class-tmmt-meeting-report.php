@@ -110,7 +110,8 @@ class TMMT_Meeting_Report {
 			echo '<tr class="tmmt-col-ge"><td></td><td>' . esc_html( $n['about'] ) . $ge_lines( array( $n ) ) . '</td><td></td><td class="tmmt-col-real"></td><td></td><td class="tmmt-col-ah"></td>' . ( '' !== $wotd ? '<td class="tmmt-col-wotd"></td>' : '' ) . '</tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped here.
 		};
 		array_map( $extra, $before );
-		// Same planning as the meeting page: start time plus the red time of everything before.
+		// Same planning as the meeting page: start time plus the planned time of everything before.
+		$planned = TMMT_Meetings::planned_seconds( $meeting['agenda'] );
 		$at = self::seconds_of_day( $meeting['time'] );
 		foreach ( $meeting['agenda'] as $it ) {
 			$t    = isset( $by_item[ $it['id'] ] ) ? $by_item[ $it['id'] ] : null;
@@ -158,7 +159,7 @@ class TMMT_Meeting_Report {
 				echo '<td class="tmmt-col-wotd">' . esc_html( ! empty( $counts[ $wotd ] ) ? (string) $counts[ $wotd ] : '-' ) . '</td>';
 			}
 			echo '</tr>';
-			$at += $it['red_sec'];
+			$at += $planned[ $it['id'] ];
 		}
 		array_map( $extra, $after );
 		echo '</tbody></table></div>';

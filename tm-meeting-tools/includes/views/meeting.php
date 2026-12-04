@@ -36,7 +36,7 @@ $tmmt_uid  = 'tmmt-' . (int) $meeting['id'];
 			<?php
 			// Sections follow the agenda order: Meet and Greet is its own section, other roles before
 			// any speech, break or table topic are the introduction, roles after them are the feedback part. Each section shows its planned
-			// start: meeting start plus the max (red) time of everything before it.
+			// start: meeting start plus the planned time of everything before it.
 			$tmmt_labels   = array(
 				'meet_greet'  => __( 'Meet and Greet', 'tm-meeting-tools' ),
 				'intro'       => __( 'Introduction', 'tm-meeting-tools' ),
@@ -50,6 +50,7 @@ $tmmt_uid  = 'tmmt-' . (int) $meeting['id'];
 			$tmmt_at       = $tmmt_h * 3600 + $tmmt_m * 60;
 			$tmmt_sections = array();
 			$tmmt_main     = false;
+			$tmmt_planned  = TMMT_Meetings::planned_seconds( $meeting['agenda'] );
 			foreach ( $meeting['agenda'] as $tmmt_item ) {
 				if ( preg_match( '/meet\s*(and|&)\s*greet/i', $tmmt_item['role_name'] ) ) {
 					$tmmt_key = 'meet_greet';
@@ -66,9 +67,9 @@ $tmmt_uid  = 'tmmt-' . (int) $meeting['id'];
 					);
 				}
 				$tmmt_sections[ count( $tmmt_sections ) - 1 ]['items'][] = $tmmt_item;
-				$tmmt_at += $tmmt_item['red_sec'];
+				$tmmt_at += $tmmt_planned[ $tmmt_item['id'] ];
 			}
-			// Closing section: when everything above has run its max time. Heading only, no items.
+			// Closing section: when everything above has run its planned time. Heading only, no items.
 			$tmmt_sections[] = array(
 				'key'   => 'end',
 				'start' => sprintf( '%02d:%02d', intdiv( $tmmt_at, 3600 ) % 24, intdiv( $tmmt_at % 3600, 60 ) ),

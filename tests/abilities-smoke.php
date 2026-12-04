@@ -43,9 +43,9 @@ $m = $run(
 		'template'    => 'standard',
 	)
 );
-$ok( ! is_wp_error( $m ) && 19 === count( $m['agenda'] ), 'create-meeting with standard template has 19 items ' . $err( $m ) );
+$ok( ! is_wp_error( $m ) && 21 === count( $m['agenda'] ), 'create-meeting with standard template has 21 items ' . $err( $m ) );
 $mid = $m['id'];
-$ok( 'Speaker 1' === $m['agenda'][6]['label'] && 'Speaker 4' === $m['agenda'][9]['label'], 'numbered labels Speaker 1..4' );
+$ok( 'Speaker 1' === $m['agenda'][7]['label'] && 'Speaker 4' === $m['agenda'][10]['label'], 'numbered labels Speaker 1..4' );
 
 $bad = $run( 'create-meeting', array( 'date' => '2026-02-31' ) );
 $ok( is_wp_error( $bad ), 'invalid date rejected' );
