@@ -108,10 +108,10 @@ try {
 	ok( ! ( await page.locator( '#tmmt-goal-me-count' ).isVisible() ), 'goal form shows only the target field of the chosen type' );
 	await page.getByRole( 'button', { name: 'Save goal' } ).click();
 	await page.getByText( 'Saved.' ).waitFor();
-	ok( await page.getByRole( 'heading', { name: 'Goal: Complete Level 2' } ).isVisible() && page.url().includes( 'path=dynamic-leadership' ), 'goal saved for the selected path' );
+	ok( await page.getByRole( 'heading', { name: /^Goal: Complete Level 2 \(by / } ).isVisible() && page.url().includes( 'path=dynamic-leadership' ), 'goal saved for the selected path' );
 	ok( ! ( await page.getByText( 'Your wishes' ).count() ) && ! ( await page.getByRole( 'link', { name: 'Redo the survey' } ).count() ), 'no "Your wishes" section' );
 	const goalCard = page.locator( '[id^="tmmt-goal-pg"]' ).first();
-	ok( await goalCard.locator( '.tmmt-card-aside .tmmt-levels' ).isVisible(), 'level bar in the goal card' );
+	ok( await goalCard.locator( '.tmmt-lvl-track' ).isVisible(), 'level bar in the goal card' );
 	await goalCard.getByText( 'Show progress details' ).click();
 	ok( await goalCard.getByRole( 'heading', { name: 'Level 5' } ).isVisible(), '"Show progress details" lists all levels' );
 

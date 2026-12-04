@@ -121,21 +121,8 @@
 
 .tmmt-key-dot,
 /* Charts (class-tmmt-progress-charts.php): fixed series colours, they read on light and dark themes. */
-.tmmt-levels {
-	list-style: none;
-	margin: 0;
-	padding: 0;
-}
-
-.tmmt-levels li {
-	display: grid;
-	grid-template-columns: 4.5rem 1fr;
-	gap: 0.6rem;
-	align-items: center;
-	padding: 0.3rem 0;
-}
-
 .tmmt-lvl-track {
+	margin: 0 0 0.75rem;
 	height: 0.75rem;
 	border-radius: 999px;
 	background: var(--tmmt-line);
@@ -262,4 +249,17 @@ circle.tmmt-chart-s2 {
 .tmmt-pie-8 {
 	fill: #7a8a99;
 	background: #7a8a99;
+}
+
+/* White with a dark edge: readable on every slice colour. Lets the pointer through to the slice. */
+.tmmt-pie-share {
+	fill: #fff;
+	stroke: rgba(0, 0, 0, 0.55);
+	stroke-width: 1;
+	paint-order: stroke;
+	font-size: 5.5px;
+	font-weight: 700;
+	text-anchor: middle;
+	dominant-baseline: central;
+	pointer-events: none;
 }

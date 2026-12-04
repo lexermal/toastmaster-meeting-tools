@@ -17,35 +17,25 @@ class TMMT_Progress_Charts {
 
 
 	/**
-	 * The level being worked on, as a bar of its projects done. Finished and untouched levels are left
-	 * out; when none is half done, the current level shows with an empty bar. HTML bars, not SVG: they
-	 * keep the text size of the page at any width.
+	 * The level being worked on, as a full-width bar of its projects done. No visible label: the goal card
+	 * names the goal above it.
 	 *
 	 * @param array $p Path progress.
 	 * @return string
 	 */
 	public static function levels( $p ) {
-		$count = static fn( $l ) => count( array_filter( array_column( $l['slots'], 'done' ) ) );
-		$show  = array_filter( $p['levels'], static fn( $l ) => $count( $l ) > 0 && ! $l['complete'] );
-		if ( ! $show && null !== $p['current_level'] ) {
-			$show = array( $p['current_level'] => $p['levels'][ $p['current_level'] ] );
-		}
-		if ( ! $show ) {
-			// All five levels done: the text below the chart says so.
+		$level = $p['current_level'];
+		if ( null === $level ) {
+			// All five levels done: the progress details say so.
 			return '';
 		}
-		$rows = '';
-		foreach ( $show as $level => $l ) {
-			$total = count( $l['slots'] );
-			$done  = $count( $l );
-			/* translators: %d: level. */
-			$name = sprintf( __( 'Level %d', 'tm-meeting-tools' ), $level );
-			/* translators: 1: level, 2: projects done, 3: projects in the level. */
-			$alt   = sprintf( __( '%1$s: %2$d of %3$d projects done', 'tm-meeting-tools' ), $name, $done, $total );
-			$pct   = $total ? round( 100 * $done / $total ) : 0;
-			$rows .= '<li role="img" aria-label="' . esc_attr( $alt ) . '"><span class="tmmt-lvl-name">' . esc_html( $name ) . '</span><span class="tmmt-lvl-track"><span class="tmmt-lvl-bar" style="width:' . (int) $pct . '%"></span></span></li>';
-		}
-		return '<ul class="tmmt-levels">' . $rows . '</ul>';
+		$slots = $p['levels'][ $level ]['slots'];
+		$total = count( $slots );
+		$done  = count( array_filter( array_column( $slots, 'done' ) ) );
+		/* translators: 1: level, 2: projects done, 3: projects in the level. */
+		$alt = sprintf( __( 'Level %1$d: %2$d of %3$d projects done', 'tm-meeting-tools' ), $level, $done, $total );
+		$pct = $total ? round( 100 * $done / $total ) : 0;
+		return '<div class="tmmt-lvl-track" role="img" aria-label="' . esc_attr( $alt ) . '"><span class="tmmt-lvl-bar" style="width:' . (int) $pct . '%"></span></div>';
 	}
 
 	/**
@@ -75,6 +65,7 @@ class TMMT_Progress_Charts {
 			return '<p class="tmmt-muted">' . esc_html__( 'No speeches or roles yet.', 'tm-meeting-tools' ) . '</p>';
 		}
 		$paths  = '';
+		$shares = '';
 		$legend = '';
 		$done   = 0;
 		// A point on the circle, clockwise from the top.
@@ -83,19 +74,22 @@ class TMMT_Progress_Charts {
 			$colour = 'tmmt-pie-' . ( $i % 9 );
 			/* translators: %d: how often. */
 			$times = sprintf( _n( '%d time', '%d times', $r['count'], 'tm-meeting-tools' ), $r['count'] );
-			$days  = max( 0, (int) round( ( strtotime( $today ) - strtotime( $r['last'] ) ) / DAY_IN_SECONDS ) );
-			/* translators: 1: date, 2: days. */
-			$last = sprintf( _n( 'Last time: %1$s (%2$d day ago)', 'Last time: %1$s (%2$d days ago)', $days, 'tm-meeting-tools' ), TMMT_Recommend_Text::date( $r['last'] ) . ' ' . substr( $r['last'], 0, 4 ), $days );
+			/* translators: %s: date. */
+			$last = sprintf( __( 'Last time: %s', 'tm-meeting-tools' ), TMMT_Recommend_Text::date( $r['last'] ) . ' ' . substr( $r['last'], 0, 4 ) );
 			$tip  = array( $r['label'], $times, $last );
 			$attr = ' class="tmmt-pie-slice ' . $colour . '" tabindex="0" role="img" aria-label="' . esc_attr( implode( ', ', $tip ) ) . '" data-slice="' . esc_attr( wp_json_encode( $tip ) ) . '"';
 			// An arc can't go all the way round: a single slice is a circle.
 			$paths  .= $r['count'] === $total
 				? '<circle cx="50" cy="50" r="50"' . $attr . '/>'
 				: '<path d="M50 50 L' . $at( $done / $total ) . ' A50 50 0 ' . ( 2 * $r['count'] > $total ? 1 : 0 ) . ' 1 ' . $at( ( $done + $r['count'] ) / $total ) . ' Z"' . $attr . '/>';
+			// The share, written in the middle of the slice (a whole pie: in the centre).
+			$mid     = 2 * M_PI * ( $done + $r['count'] / 2 ) / $total;
+			$radius  = $r['count'] === $total ? 0 : 33;
+			$shares .= '<text class="tmmt-pie-share" x="' . round( 50 + $radius * sin( $mid ), 2 ) . '" y="' . round( 50 - $radius * cos( $mid ), 2 ) . '" aria-hidden="true">' . (int) round( 100 * $r['count'] / $total ) . '%</text>';
 			$legend .= '<li><span class="tmmt-key ' . $colour . '"></span>' . esc_html( $r['label'] ) . '</li>';
 			$done   += $r['count'];
 		}
-		return '<figure class="tmmt-pie"><svg viewBox="0 0 100 100">' . $paths . '</svg><ul class="tmmt-chart-legend">' . $legend . '</ul><div class="tmmt-plot-tip" hidden></div></figure>';
+		return '<figure class="tmmt-pie"><svg viewBox="0 0 100 100">' . $paths . $shares . '</svg><ul class="tmmt-chart-legend">' . $legend . '</ul><div class="tmmt-plot-tip" hidden></div></figure>';
 	}
 
 	/**
