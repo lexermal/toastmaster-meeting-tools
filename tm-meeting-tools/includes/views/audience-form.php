@@ -58,7 +58,7 @@ $tmmt_fid = 'tmmt-af-' . (int) $meeting['id'] . '-' . wp_rand( 100, 999 );
 		<textarea class="tmmt-input" id="<?php echo esc_attr( $tmmt_fid ); ?>-potential" name="potential" rows="4" maxlength="5000"></textarea>
 
 		<?php
-		// Optional stars on the evaluation form's criteria, in two groups.
+		// Optional stars on some of the evaluation form's criteria.
 		$tmmt_criteria = TMMT_Ratings::audience_labels();
 		$tmmt_star_row = static function ( $key, $label ) use ( $tmmt_fid ) {
 			$legend = $tmmt_fid . '-r-' . $key;
@@ -75,15 +75,9 @@ $tmmt_fid = 'tmmt-af-' . (int) $meeting['id'] . '-' . wp_rand( 100, 999 );
 		?>
 		<div class="tmmt-rate">
 			<?php
-			$tmmt_groups = array(
-				__( 'Rate impression', 'tm-meeting-tools' ) => TMMT_Ratings::FIRST,
-				__( 'Engagement', 'tm-meeting-tools' )                 => TMMT_Ratings::ENGAGEMENT,
-			);
-			foreach ( $tmmt_groups as $tmmt_heading => $tmmt_keys ) {
-				echo '<p class="tmmt-label">' . esc_html( $tmmt_heading ) . '</p>';
-				foreach ( $tmmt_keys as $tmmt_key ) {
-					$tmmt_star_row( $tmmt_key, $tmmt_criteria[ $tmmt_key ] );
-				}
+			echo '<p class="tmmt-label">' . esc_html__( 'What was your impression?', 'tm-meeting-tools' ) . '</p>';
+			foreach ( TMMT_Ratings::AUDIENCE as $tmmt_key ) {
+				$tmmt_star_row( $tmmt_key, $tmmt_criteria[ $tmmt_key ] );
 			}
 			?>
 		</div>

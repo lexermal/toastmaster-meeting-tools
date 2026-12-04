@@ -48,7 +48,7 @@ try {
 		await page.locator( '.tmmt-fb-speech' ).first().click();
 		ok( ( await page.locator( '.tmmt-fb-head' ).innerText() ) === 'Feedback for Rita Rating', `${ scheme }: form names the chosen speaker` );
 		const visibleRows = await page.locator( '.tmmt-rate-row:visible' ).count();
-		ok( visibleRows === 8 && await page.getByText( 'Engagement' ).isVisible(), `${ scheme }: 8 star rows in two groups (${ visibleRows })` );
+		ok( visibleRows === 6, `${ scheme }: 6 star rows (${ visibleRows })` );
 		await star( 'Easy to follow', 4 );
 		await star( 'Eye Contact', 2 );
 		await star( 'Eye Contact', 2 );

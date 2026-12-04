@@ -16,11 +16,8 @@ defined( 'ABSPATH' ) || exit;
  */
 class TMMT_Ratings {
 
-	/** The audience form's first group ("Rate impression"). */
-	const FIRST = array( 'clarity', 'vocal_variety', 'gestures', 'comfort_level' );
-
-	/** The audience form's second group ("Engagement"). */
-	const ENGAGEMENT = array( 'eye_contact', 'audience_awareness', 'interest', 'well_supported' );
+	/** What the audience form asks about, in its order: the criteria a listener can judge. */
+	const AUDIENCE = array( 'clarity', 'vocal_variety', 'gestures', 'eye_contact', 'audience_awareness', 'well_supported' );
 
 	/** Fewer ratings than this never show, so one person's rating can't be read off the result. */
 	const MIN_AUDIENCE = 3;
@@ -56,10 +53,8 @@ class TMMT_Ratings {
 			self::criteria(),
 			array(
 				'clarity'            => __( 'Easy to follow', 'tm-meeting-tools' ),
-				'comfort_level'      => __( 'Confident appearance', 'tm-meeting-tools' ),
 				'gestures'           => __( 'Supportive gestures', 'tm-meeting-tools' ),
 				'audience_awareness' => __( 'Connects with audience', 'tm-meeting-tools' ),
-				'interest'           => __( 'Interesting topic', 'tm-meeting-tools' ),
 				'well_supported'     => __( 'Strong examples', 'tm-meeting-tools' ),
 			)
 		);
