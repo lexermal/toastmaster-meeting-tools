@@ -21,7 +21,6 @@
 			pending: saved.pend || {},
 		};
 		let history = [];
-		let introOpen = false;
 		let queue = Promise.resolve();
 		let timer = null;
 		const persist = () => store.set( key, { sel: st.sel, pend: st.pending } );
@@ -217,14 +216,11 @@
 		}
 
 		/** Once the Word of the Day is set: a collapsed sample of what to say when the Toastmaster introduces the role. */
-		function introCard() {
+		function grammarianIntro() {
 			const blank = '________';
 			const p = ( text ) => h( 'p', null, text );
-			return h(
-				'details',
-				// Every tap redraws the panel; remember open/closed so the text stays open while counting.
-				{ class: 'tmmt-card tmmt-wotd-card tmmt-ah-intro', open: introOpen, ontoggle: ( e ) => ( introOpen = e.target.open ) },
-				h( 'summary', null, __( 'Example introduction of your role', 'tm-meeting-tools' ) ),
+			return T.introCard(
+				'grammarian',
 				p( __( '"Dear members and guests. As Grammarian, it is my responsibility to pay close attention to all speakers and listen carefully to their language usage. I\'ll note down repetitive filler words like um, ah, so and like. I\'ll also take note of any improper language, as well as any outstanding words, quotes, sayings, or thoughts. As Grammarian, it is also my duty to introduce the Word of the Day.', 'tm-meeting-tools' ) ),
 				h(
 					'ul',
@@ -292,7 +288,7 @@
 					'div',
 					{ class: 'tmmt-ah' },
 					h( 'h3', { class: 'tmmt-h' }, __( 'Grammarian', 'tm-meeting-tools' ) ),
-					ctx.meeting.word_of_day ? introCard() : wotdCard(),
+					ctx.meeting.word_of_day ? grammarianIntro() : wotdCard(),
 					h(
 						'div',
 						{ class: 'tmmt-timer-box' },

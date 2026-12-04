@@ -258,5 +258,25 @@
 		el.className = 'tmmt-msg' + ( type ? ' tmmt-msg--' + type : '' );
 	}
 
-	window.TMMT = { cfg, __, sprintf, run, h, fmt, verdict, verdictLabel, sections, people, store, vibrate, access, loadAccess, setUnlocked, gate, say, tools: {} };
+	const introsOpen = {};
+
+	/**
+	 * Collapsed sample of what to say when introducing a role. The tools redraw their panel often, so
+	 * open or closed is remembered per tool.
+	 */
+	function introCard( tool, ...content ) {
+		return helpCard( tool, __( 'Example introduction of your role', 'tm-meeting-tools' ), ...content );
+	}
+
+	/** The same collapsed card under another heading. */
+	function helpCard( tool, heading, ...content ) {
+		return h(
+			'details',
+			{ class: 'tmmt-card tmmt-wotd-card tmmt-ah-intro', open: !! introsOpen[ tool ], ontoggle: ( e ) => ( introsOpen[ tool ] = e.target.open ) },
+			h( 'summary', null, heading ),
+			content
+		);
+	}
+
+	window.TMMT = { introCard, helpCard, cfg, __, sprintf, run, h, fmt, verdict, verdictLabel, sections, people, store, vibrate, access, loadAccess, setUnlocked, gate, say, tools: {} };
 } )();

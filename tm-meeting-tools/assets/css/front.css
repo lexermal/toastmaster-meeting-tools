@@ -1292,12 +1292,6 @@ html.tmmt-noscroll body {
 	color: var(--tmmt-muted);
 }
 
-.tmmt-se-item-def {
-	font-size: 0.85rem;
-	font-style: italic;
-	color: var(--tmmt-muted);
-}
-
 .tmmt-se-item-note {
 	margin-top: 0.3rem !important;
 	font-size: 1.05rem;
@@ -1439,11 +1433,6 @@ html.tmmt-noscroll body {
 
 .tmmt-star-off {
 	opacity: 0.28;
-}
-
-.tmmt-se-choice .tmmt-stars-view {
-	display: block;
-	margin-bottom: 0.15rem;
 }
 
 /* Evaluator and audience stars side by side. */

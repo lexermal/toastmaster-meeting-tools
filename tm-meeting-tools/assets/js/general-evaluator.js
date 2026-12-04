@@ -339,6 +339,18 @@
 					'div',
 					{ class: 'tmmt-ge' },
 					h( 'h3', { class: 'tmmt-h' }, __( 'General Evaluator', 'tm-meeting-tools' ) ),
+					T.introCard(
+						'general-evaluator',
+						h( 'p', null, __( '"Dear members and guests. As General Evaluator, it is my responsibility to evaluate the meeting as a whole, so that our next meeting is even better.', 'tm-meeting-tools' ) ),
+						h(
+							'ul',
+							null,
+							h( 'li', null, __( 'I will observe how the meeting is prepared, how it runs and whether we keep to the time.', 'tm-meeting-tools' ) ),
+							h( 'li', null, __( 'I will also give feedback to the evaluators and the other role holders.', 'tm-meeting-tools' ) ),
+							h( 'li', null, __( 'At the end I will report what went well and where we can improve.', 'tm-meeting-tools' ) )
+						),
+						h( 'p', null, __( 'Thank you."', 'tm-meeting-tools' ) )
+					),
 					st.done
 						? h(
 								'p',

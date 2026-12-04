@@ -316,10 +316,37 @@
 		}
 
 		function intro() {
+			const speech = speakers().find( ( i ) => i.id === st.sel );
+			const blank = '________';
 			return h(
 				'div',
 				{ class: 'tmmt-se-intro' },
-				h( 'p', { class: 'tmmt-muted' }, __( 'This tool is only for the speech evaluator of a speech, not for every member to evaluate the speaker.', 'tm-meeting-tools' ) ),
+				// The evaluator gives a report rather than introducing a role: an opening and some tips.
+				T.helpCard(
+					'speech-evaluator',
+					__( 'How to give your report', 'tm-meeting-tools' ),
+					h( 'p', null, h( 'strong', null, __( 'You could start like this:', 'tm-meeting-tools' ) ) ),
+					h(
+						'p',
+						null,
+						sprintf(
+							/* translators: 1: speaker name, 2: speech title; blanks until a speech is chosen. */
+							__( '"Dear members and guests. Tonight I had the pleasure of evaluating %1$s and the speech \'%2$s\'. The goal of the speech was ________. What I liked most was ________."', 'tm-meeting-tools' ),
+							( speech && speech.person_name ) || blank,
+							( speech && speech.speech_title ) || blank
+						)
+					),
+					h( 'p', null, h( 'strong', null, __( 'Tips', 'tm-meeting-tools' ) ) ),
+					h(
+						'ul',
+						null,
+						h( 'li', null, __( 'Talk to the audience about the speaker by name ("Anna opened with a question"), not "you".', 'tm-meeting-tools' ) ),
+						h( 'li', null, __( 'Start with strengths, then one or two things to improve.', 'tm-meeting-tools' ) ),
+						h( 'li', null, __( 'Give a concrete moment from the speech as an example.', 'tm-meeting-tools' ) ),
+						h( 'li', null, __( 'Say it as your own view ("I would have liked..."), not as a fact.', 'tm-meeting-tools' ) ),
+						h( 'li', null, __( 'Conclude by repeating the strongest improvement hints.', 'tm-meeting-tools' ) )
+					)
+				),
 				h(
 					'details',
 					{ class: 'tmmt-se-about' },
@@ -343,8 +370,8 @@
 				schedule( speech.id );
 				draw();
 			};
-			// Stars and the definition; the level name (Developing ... Exemplary) is the stars' tooltip.
-			const option = ( k, def, i ) => h( 'button', { type: 'button', class: 'tmmt-se-choice', role: 'radio', 'aria-checked': String( ev.ratings[ c.key ] === k ), onclick: () => pick( k ) }, starsEl( i + 1, LEVELS[ i ].label ), h( 'span', null, def ) );
+			// Just the definition; the level name (Developing ... Exemplary) is its tooltip.
+			const option = ( k, def, i ) => h( 'button', { type: 'button', class: 'tmmt-se-choice', role: 'radio', title: LEVELS[ i ].label, 'aria-checked': String( ev.ratings[ c.key ] === k ), onclick: () => pick( k ) }, h( 'span', null, def ) );
 			return h(
 				'div',
 				{ class: 'tmmt-se-choices', role: 'radiogroup', 'aria-label': sprintf( __( 'Rating for %s', 'tm-meeting-tools' ), c.title ) },
@@ -475,7 +502,7 @@
 				next: svg( '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>' ),
 			};
 			const labels = { good: __( 'Strength', 'tm-meeting-tools' ), improve: __( 'To improve', 'tm-meeting-tools' ), next: NEXT_TIME };
-			const row = ( type, title, def, note, stars ) => {
+			const row = ( type, title, note, stars ) => {
 				const icon = h( 'span', { class: 'tmmt-se-icon tmmt-se-icon--' + type, role: 'img', 'aria-label': labels[ type ] } );
 				icon.innerHTML = icons[ type ];
 				return h(
@@ -486,14 +513,13 @@
 						'div',
 						{ class: 'tmmt-se-item-body' },
 						h( 'p', { class: 'tmmt-se-item-head' }, title, stars ? ' ' : null, stars || null ),
-						def ? h( 'p', { class: 'tmmt-se-item-def' }, def ) : null,
 						note ? h( 'p', { class: 'tmmt-se-item-note' }, note ) : null
 					)
 				);
 			};
 			const criterion = ( type ) => ( c ) => {
 				const r = ratingOf( c, ev.ratings[ c.key ] );
-				return row( type, c.title, r.def, ( ev.comments[ c.key ] || '' ).trim(), starsEl( r.stars, r.label ) );
+				return row( type, c.title, ( ev.comments[ c.key ] || '' ).trim(), starsEl( r.stars, r.label ) );
 			};
 			const next = ( ev.challenge || '' ).trim();
 			return h(
@@ -507,7 +533,7 @@
 					parts.strong.map( criterion( 'good' ) ),
 					parts.weak.map( criterion( 'improve' ) ),
 					parts.closing ? criterion( 'good' )( parts.closing ) : null,
-					next ? row( 'next', NEXT_TIME, '', next ) : null
+					next ? row( 'next', NEXT_TIME, next ) : null
 				),
 				h( 'button', { type: 'button', class: 'tmmt-btn tmmt-btn--block', onclick: () => edit( speech ) }, __( 'Edit evaluation', 'tm-meeting-tools' ) ),
 				abortButton( speech )

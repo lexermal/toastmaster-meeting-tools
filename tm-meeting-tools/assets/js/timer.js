@@ -587,6 +587,19 @@
 				'div',
 				{ class: 'tmmt-timer' },
 				h( 'h3', { class: 'tmmt-h' }, __( 'Timer', 'tm-meeting-tools' ) ),
+				T.introCard(
+					'timer',
+					h( 'p', null, __( '"Dear members and guests. As Timekeeper, it is my responsibility to help everyone stay within their time, so the meeting starts and ends as planned.', 'tm-meeting-tools' ) ),
+					h(
+						'ul',
+						null,
+						h( 'li', null, __( 'I will show a green card when you have reached your minimum time.', 'tm-meeting-tools' ) ),
+						h( 'li', null, __( 'A yellow card means it is time to start wrapping up.', 'tm-meeting-tools' ) ),
+						h( 'li', null, __( 'A red card means you have reached your maximum time.', 'tm-meeting-tools' ) ),
+						h( 'li', null, __( 'Later in the meeting I will report everyone\'s times.', 'tm-meeting-tools' ) )
+					),
+					h( 'p', null, __( 'Thank you."', 'tm-meeting-tools' ) )
+				),
 				// One bordered box for everything about the current role, so the timekeeper sees where to time.
 				h(
 					'div',

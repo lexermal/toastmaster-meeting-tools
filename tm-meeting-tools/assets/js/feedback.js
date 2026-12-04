@@ -81,7 +81,10 @@
 		);
 		form.querySelector( '.tmmt-fb-pick .tmmt-empty' ).hidden = speakers.length > 0;
 		// Update the heading (name or title may have changed), or go back to the list if the speech is gone.
-		form.tmmtChoose && form.tmmtChoose( form.querySelector( '[name=agenda_item_id]' ).value );
+		const thanking = form.querySelector( '.tmmt-fb-pick' ).hidden && form.querySelector( '.tmmt-fb-fields' ).hidden;
+		if ( ! thanking ) {
+			form.tmmtChoose && form.tmmtChoose( form.querySelector( '[name=agenda_item_id]' ).value );
+		}
 	}
 
 	function enhanceAudienceForm( form ) {
@@ -95,11 +98,14 @@
 		const itemInput = form.querySelector( '[name=agenda_item_id]' );
 		// Inside the meeting page the form sits in a panel next to the agenda.
 		const meetingRoot = form.closest( '.tmmt-meeting' );
-		const agendaPanel = meetingRoot && meetingRoot.querySelector( '[data-panel=agenda]' );
-		let thanksEl = form.querySelector( '[data-fb-thanks]' );
-		if ( agendaPanel ) {
-			thanksEl = h( 'p', { class: 'tmmt-msg', 'data-fb-thanks': '', role: 'status', 'aria-live': 'polite' } );
-			agendaPanel.prepend( thanksEl );
+		const thanksEl = form.querySelector( '[data-fb-thanks]' );
+		let thanksTimer = null;
+
+		/** Ends the "Thank you" screen early or on time; the form or list shows again. */
+		function endThanks() {
+			clearTimeout( thanksTimer );
+			thanksTimer = null;
+			T.say( thanksEl, '' );
 		}
 
 		/** Shows the form for one speech, or the list when the id is empty or no longer on the agenda. */
@@ -117,12 +123,18 @@
 		}
 		form.tmmtChoose = choose;
 		choose( '' );
+		window.addEventListener( 'hashchange', () => {
+			if ( thanksTimer && location.hash !== '#audience' && meetingRoot ) {
+				endThanks();
+				pick.hidden = false;
+			}
+		} );
 
 		form.addEventListener( 'click', ( e ) => {
 			const speech = e.target.closest( '.tmmt-fb-speech' );
 			if ( speech ) {
 				T.say( msg, '' );
-				T.say( thanksEl, '' );
+				endThanks();
 				choose( speech.dataset.item );
 				form.scrollIntoView( { block: 'start' } );
 			} else if ( e.target.closest( '[data-fb-back]' ) ) {
@@ -133,7 +145,7 @@
 			meetingRoot.querySelectorAll( '[data-feedback-for]' ).forEach( ( a ) =>
 				a.addEventListener( 'click', () => {
 					T.say( msg, '' );
-					T.say( thanksEl, '' );
+					endThanks();
 					choose( a.dataset.feedbackFor );
 					// The agenda may be scrolled far down, and its panel is only swapped on the hashchange that
 					// follows this click: go to the top of the page right away.
@@ -193,16 +205,24 @@
 			form.querySelectorAll( '.tmmt-rate-input:checked' ).forEach( ( input ) => ( input.checked = false ) );
 			Object.keys( last ).forEach( ( k ) => delete last[ k ] );
 			T.say( msg, '' );
+			// Only the thank you for five seconds, then back to where the person came from.
 			choose( '' );
-			// Back to where the person came from: the agenda inside the meeting page, else the list.
-			if ( agendaPanel ) {
-				location.hash = 'agenda';
+			pick.hidden = true;
+			T.say( thanksEl, __( 'Thank you for your feedback!', 'tm-meeting-tools' ), 'ok' );
+			if ( meetingRoot ) {
+				window.scrollTo( 0, 0 );
+			} else {
+				thanksEl.scrollIntoView( { block: 'center' } );
 			}
-			const thanks = __( 'Thank you for your feedback!', 'tm-meeting-tools' );
-			T.say( thanksEl, thanks, 'ok' );
-			thanksEl.scrollIntoView( { block: 'center' } );
-			// Only clear our own message: a newer one must stay visible.
-			setTimeout( () => thanksEl.textContent === thanks && T.say( thanksEl, '' ), 7000 );
+			thanksTimer = setTimeout( () => {
+				endThanks();
+				pick.hidden = false;
+				// Not if they have moved on to another tab meanwhile.
+				if ( meetingRoot && location.hash === '#audience' ) {
+					location.hash = 'agenda';
+					window.scrollTo( 0, 0 );
+				}
+			}, 5000 );
 		} );
 	}
 
