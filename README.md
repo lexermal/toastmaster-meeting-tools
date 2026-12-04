@@ -17,7 +17,7 @@ It was built for [Malmö Toastmasters](https://malmo-tm.infinityfreeapp.com) but
   - Steps through the timed agenda points, with Previous / Next buttons and a dropdown to jump.
   - Tap to start and stop, with a full-screen green / yellow / red signal and vibration on every colour change. The screen stays awake.
   - Each time is saved when you stop. The clock survives a locked phone or a reload.
-  - During Table Topics, typing a new speaker's name adds them to the agenda straight away. Guests can be ticked as "Guest", so they are timed but not rated.
+  - During Table Topics, typing a new speaker's name adds them to the agenda straight away. The name field suggests the club members (type to filter, or tap it for the whole list). Any other name is a guest, who is timed but not rated.
   - A live timing report below the timer, grouped by agenda section.
 - **Grammarian** (Ah-Counter and Grammarian in one):
   - One large button per filler word (ah, um, er, so, like, and, you know, well, repeat) plus a button for the Word of the Day. Every tap saves on its own, and -1 fixes a mistake.
@@ -269,6 +269,7 @@ Permission: *public* means anyone; *tools* means the tools cookie or an admin; *
 | `submit-feedback` | public with the form nonce (audience); tools (evaluation) | Typed feedback. |
 | `claim-speech-evaluation`, `list-speech-evaluation-claims`, `save-speech-evaluation` | tools | The Speech Evaluator: one phone claims a speech (device token), then saves its stars, comments and tip (`ratings`) plus a readable copy. |
 | `list-feedback`, `delete-feedback`, `get-results` | admin | All feedback and results for a meeting and/or person. |
+| `list-member-names` | tools | Member names (without departed members), for the timer's table topic speaker field. |
 | `list-members` | admin | Members with Toastmasters ID (tmclub.eu user ID) and when they were last synced. |
 | `set-mentors` | admin | Replace all mentors with those from tmclub.eu (`{"mentors": [{"tm_id", "mentor_tm_id", "mentor_name"}]}`). |
 | `sync-members` | admin | Add or update members from tmclub.eu (`{"members": [{"tm_id", "name", "membership"?, "attended_on"?, "es_username"?, "joined_on"?}]}`) and mark them as synced now. Matches by Toastmasters ID, then by name among members without one. `es_username` and `joined_on` (Y-m-d) are kept when left out. `list-members` also returns each member's `feature_flags`, `recaps_on`, `mentor_mails_on`, `consent_feedback`. |

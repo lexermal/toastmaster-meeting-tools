@@ -39,6 +39,12 @@
 		// True while a new table topic speaker is being created on the server (the clock already runs).
 		let creating = false;
 		let nameTimer = null;
+		// Member names to pick from; a table topic speaker whose name is not one of them is a guest.
+		let members = [];
+		let listOpen = false;
+		// What was typed since the list opened; '' shows every member.
+		let query = '';
+		let highlight = -1;
 		// Full screen shows only the coloured clock; stopping the timer leaves it again.
 		let full = false;
 		const els = {};
@@ -65,6 +71,32 @@
 				} );
 				render();
 			}
+		}
+
+		const norm = ( name ) => name.trim().replace( /\s+/g, ' ' ).toLowerCase();
+
+		/** Without a member list (never synced, or not loaded) nobody can be told apart, so nobody is a guest. */
+		const isGuest = ( name ) => members.length > 0 && norm( name ) !== '' && ! members.some( ( m ) => norm( m ) === norm( name ) );
+
+		async function loadMembers() {
+			const { data } = await run( 'list-member-names', null, 'read' );
+			if ( data ) {
+				members = data.names;
+				render();
+			}
+		}
+
+		/** Speakers named elsewhere (agenda editor) get their guest flag set when they are timed. */
+		async function syncGuest( item ) {
+			if ( ! members.length || ! item.person_name || item.is_guest === isGuest( item.person_name ) ) {
+				return;
+			}
+			const { error } = await run( 'update-agenda-item', { item_id: item.id, is_guest: isGuest( item.person_name ) } );
+			if ( error ) {
+				ctx.error( error.message );
+				return;
+			}
+			await ctx.reload();
 		}
 
 		/** Sends every unsaved time. Network errors keep them queued and retry. */
@@ -121,6 +153,9 @@
 			if ( isMaster( current() ) ) {
 				startNewSpeaker();
 				return;
+			}
+			if ( current().category === 'table_topic' ) {
+				syncGuest( current() );
 			}
 			st.startedAt = Date.now();
 			st.stopped = null;
@@ -213,10 +248,6 @@
 			render();
 		}
 
-		/**
-		 * On the Table Topics Master the clock times a new speaker: it starts at once, then the speaker
-		 * is added after the last table topic item and becomes the current item.
-		 */
 		/** Adds a table topic speaker after the last table topic item and makes it the current item. */
 		async function addSpeaker( name ) {
 			const role = ctx.tableTopicRole();
@@ -224,7 +255,7 @@
 				ctx.error( __( 'No table topic role exists. Add one in the settings.', 'tm-meeting-tools' ) );
 				return false;
 			}
-			const input = { meeting_id: ctx.meeting.id, role_type_id: role.id, person_name: name };
+			const input = { meeting_id: ctx.meeting.id, role_type_id: role.id, person_name: name, is_guest: isGuest( name ) };
 			const tt = ctx.meeting.agenda.filter( ( i ) => i.category === 'table_topic' );
 			if ( tt.length ) {
 				input.after_item_id = tt[ tt.length - 1 ].id;
@@ -267,7 +298,7 @@
 			if ( name === item.person_name ) {
 				return;
 			}
-			const { error } = await run( 'update-agenda-item', { item_id: item.id, person_name: name } );
+			const { error } = await run( 'update-agenda-item', { item_id: item.id, person_name: name, is_guest: isGuest( name ) } );
 			if ( error ) {
 				ctx.error( error.message );
 				return;
@@ -279,7 +310,7 @@
 		 * Table topic name typed: saved shortly after each keystroke, so the Ah-Counter sees the speaker
 		 * at once. On the master the first save adds the speaker; later keystrokes rename it.
 		 */
-		function nameTyped() {
+		function nameTyped( delay = 500 ) {
 			clearTimeout( nameTimer );
 			nameTimer = setTimeout( async () => {
 				const field = panel.querySelector( '.tmmt-tt-name' );
@@ -299,15 +330,85 @@
 				} else if ( item.category === 'table_topic' ) {
 					await rename( item, name );
 				}
-			}, 500 );
+			}, delay );
 		}
 
-		async function markGuest( item, on ) {
-			const { error } = await run( 'update-agenda-item', { item_id: item.id, is_guest: on } );
-			if ( error ) {
-				ctx.error( error.message );
+		/** Members matching the typed text at the start of the name or of any part of it. */
+		function matches() {
+			const q = norm( query );
+			return members.filter( ( m ) => ! q || norm( m ).startsWith( q ) || norm( m ).includes( ' ' + q ) );
+		}
+
+		/** Redraws only the suggestion list, so the input keeps focus and caret. */
+		function drawList() {
+			const input = panel.querySelector( '.tmmt-tt-name' );
+			const list = panel.querySelector( '.tmmt-suggest' );
+			if ( ! input || ! list ) {
+				return;
 			}
-			await ctx.reload();
+			const found = listOpen ? matches() : [];
+			highlight = Math.min( highlight, found.length - 1 );
+			list.replaceChildren(
+				...found.map( ( name, i ) =>
+					h(
+						'li',
+						{
+							id: 'tmmt-suggest-' + i,
+							role: 'option',
+							'aria-selected': String( i === highlight ),
+							// Keeps the focus in the input, so the list is not closed before the click arrives.
+							onmousedown: ( e ) => e.preventDefault(),
+							onclick: () => pickName( name ),
+						},
+						name
+					)
+				)
+			);
+			list.hidden = ! found.length;
+			input.setAttribute( 'aria-expanded', String( !! found.length ) );
+			if ( highlight >= 0 ) {
+				input.setAttribute( 'aria-activedescendant', 'tmmt-suggest-' + highlight );
+				list.children[ highlight ].scrollIntoView( { block: 'nearest' } );
+			} else {
+				input.removeAttribute( 'aria-activedescendant' );
+			}
+		}
+
+		function openList( typed = '' ) {
+			listOpen = true;
+			query = typed;
+			highlight = -1;
+			drawList();
+		}
+
+		function closeList() {
+			listOpen = false;
+			highlight = -1;
+			drawList();
+		}
+
+		function pickName( name ) {
+			const input = panel.querySelector( '.tmmt-tt-name' );
+			input.value = name;
+			closeList();
+			nameTyped( 0 );
+		}
+
+		function nameKey( e ) {
+			if ( e.key === 'ArrowDown' || e.key === 'ArrowUp' ) {
+				e.preventDefault();
+				if ( ! listOpen ) {
+					openList();
+				}
+				const count = matches().length;
+				highlight = count ? ( highlight + ( e.key === 'ArrowDown' ? 1 : highlight < 0 ? 0 : -1 ) + count ) % count : -1;
+				drawList();
+			} else if ( e.key === 'Enter' && listOpen && highlight >= 0 ) {
+				e.preventDefault();
+				pickName( matches()[ highlight ] );
+			} else if ( e.key === 'Escape' || e.key === 'Tab' ) {
+				closeList();
+			}
 		}
 
 		/** The clock on the Table Topics Master uses the table topic speaker's times. */
@@ -420,30 +521,39 @@
 			const short = ( text ) => ( text.length > 10 ? text.slice( 0, 10 ).trimEnd() + '.' : text );
 
 			// Table topics: the name of the speaker being timed. On the master it names the next new speaker.
+			// Type to filter the members or pick one; any other name is a guest.
 			const ttField = tt
 				? h(
 						'div',
 						{ class: 'tmmt-tt-field' },
 						h( 'label', { class: 'tmmt-label', for: 'tmmt-tt-name' }, __( 'Table topic speaker', 'tm-meeting-tools' ) ),
-						h( 'input', {
-							class: 'tmmt-input tmmt-tt-name',
-							id: 'tmmt-tt-name',
-							type: 'text',
-							placeholder: __( 'Name', 'tm-meeting-tools' ),
-							maxlength: 190,
-							value: master ? '' : item.person_name,
-							oninput: nameTyped,
-						} ),
-						// Only once the speaker exists (not on the master): guests are timed but not rated.
-						master
-							? null
-							: h(
-									'label',
-									{ class: 'tmmt-check' },
-									h( 'input', { type: 'checkbox', checked: item.is_guest, onchange: ( e ) => markGuest( item, e.target.checked ) } ),
-									' ',
-									__( 'Guest (not rated)', 'tm-meeting-tools' )
-							  )
+						h(
+							'div',
+							{ class: 'tmmt-combo' },
+							h( 'input', {
+								class: 'tmmt-input tmmt-tt-name',
+								id: 'tmmt-tt-name',
+								type: 'text',
+								role: 'combobox',
+								'aria-autocomplete': 'list',
+								'aria-controls': 'tmmt-suggest',
+								'aria-expanded': 'false',
+								// The browser's own suggestions would cover the member list.
+								autocomplete: 'off',
+								placeholder: __( 'Name', 'tm-meeting-tools' ),
+								maxlength: 190,
+								value: master ? '' : item.person_name,
+								onfocus: () => openList(),
+								onclick: () => ! listOpen && openList(),
+								onblur: closeList,
+								onkeydown: nameKey,
+								oninput: ( e ) => {
+									openList( e.target.value );
+									nameTyped();
+								},
+							} ),
+							h( 'ul', { class: 'tmmt-suggest', id: 'tmmt-suggest', role: 'listbox', hidden: true } )
+						)
 				  )
 				: null;
 
@@ -534,6 +644,9 @@
 		function render() {
 			const focused = document.activeElement;
 			const typing = focused && panel.contains( focused ) && focused.classList.contains( 'tmmt-tt-name' ) ? focused.value : null;
+			// Removing a focused input blurs it, which closes the list: remember how it was.
+			const wasOpen = listOpen;
+			const wasQuery = query;
 			panel.replaceChildren( renderTimer() );
 			if ( typing !== null ) {
 				const input = panel.querySelector( '.tmmt-tt-name' );
@@ -542,6 +655,9 @@
 					input.value = typing;
 					input.focus();
 					input.setSelectionRange( typing.length, typing.length );
+					listOpen = wasOpen;
+					query = wasQuery;
+					drawList();
 				}
 			}
 			tick();
@@ -561,6 +677,7 @@
 		}
 		render();
 		loadRecorded();
+		loadMembers();
 		if ( Object.keys( pending ).length ) {
 			flush();
 		}

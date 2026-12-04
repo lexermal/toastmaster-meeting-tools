@@ -621,6 +621,46 @@ html.tmmt-noscroll body {
 	margin: 0;
 }
 
+/* Member suggestions under the table topic speaker's name, laid over the clock. */
+.tmmt-combo {
+	position: relative;
+}
+
+.tmmt .tmmt-suggest {
+	position: absolute;
+	z-index: 5;
+	top: calc(100% + 4px);
+	left: 0;
+	right: 0;
+	max-height: 15rem;
+	overflow-y: auto;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	background: var(--tmmt-bg);
+	border: 1px solid var(--tmmt-line);
+	border-radius: 10px;
+	box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+}
+
+.tmmt-suggest[hidden] {
+	display: none;
+}
+
+.tmmt .tmmt-suggest li {
+	display: flex;
+	align-items: center;
+	min-height: 44px;
+	margin: 0;
+	padding: 0.4rem 0.75rem;
+	cursor: pointer;
+}
+
+.tmmt .tmmt-suggest li:hover,
+.tmmt .tmmt-suggest li[aria-selected="true"] {
+	background: var(--tmmt-line);
+}
+
 /* Previous / Next table topic speaker / Next stay on one row; long labels wrap inside the button. */
 .tmmt-nav-row {
 	display: flex;
@@ -990,7 +1030,6 @@ html.tmmt-noscroll body {
 	overflow-wrap: anywhere;
 }
 
-/* Guest tick box under the table topic speaker's name. */
 .tmmt-check {
 	display: inline-flex;
 	align-items: center;

@@ -133,6 +133,21 @@ class TMMT_Abilities_Tools {
 		);
 
 		TMMT_Abilities::add(
+			'list-member-names',
+			__( 'List member names', 'tm-meeting-tools' ),
+			__( 'Names of the club members (without departed ones), for picking table topic speakers in the timer.', 'tm-meeting-tools' ),
+			$s::input( array() ),
+			$s::obj( array( 'names' => $s::arr( $s::str( 'Member name.' ) ) ) ),
+			static function () {
+				// Names only: the tools password must not reveal the rest that list-members returns.
+				$members = array_filter( TMMT_Members::all(), static fn( $m ) => 'departed' !== $m['membership'] );
+				return array( 'names' => array_values( array_unique( wp_list_pluck( $members, 'name' ) ) ) );
+			},
+			$tools,
+			'read'
+		);
+
+		TMMT_Abilities::add(
 			'complete-meeting',
 			__( 'Complete meeting', 'tm-meeting-tools' ),
 			__( 'Marks the meeting as completed and returns the timing report.', 'tm-meeting-tools' ),
