@@ -200,6 +200,18 @@ class TMMT_Member_Data {
 	}
 
 	/**
+	 * Dates of all synced meetings, past and upcoming; used to count the meetings between two roles.
+	 *
+	 * @return string[] Y-m-d.
+	 */
+	public static function meeting_dates() {
+		global $wpdb;
+		$m = tmmt_table( 'meetings' );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name only.
+		return $wpdb->get_col( "SELECT DISTINCT meeting_date FROM $m WHERE source = 'live'" );
+	}
+
+	/**
 	 * Attendance at the last past synced meetings: there when easy-Speak says so or when they held a role.
 	 *
 	 * @param string $tm_id         Member.

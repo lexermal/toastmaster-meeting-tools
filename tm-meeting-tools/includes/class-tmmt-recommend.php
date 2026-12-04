@@ -45,7 +45,8 @@ class TMMT_Recommend {
 			'role_history'      => array(), // date, role (key), meeting_id; past, oldest first.
 			'upcoming_mine'     => array(), // date, role, meeting_id.
 			'open_slots'        => array(), // meeting_id, es_meeting_id, date, role, role_type_id, agenda_item_id, es_role_item_id, slot.
-			'roles_per_month'   => null,    // 1, 2 or null (every meeting).
+			'role_every'        => 1,       // A role at most every Nth meeting.
+			'meeting_dates'     => array(), // Y-m-d of all known meetings.
 			'role_try'          => '',
 			'role_avoid'        => '',
 			'latest_talk'       => null,    // kind, date, evaluator, audience, verdict, filler.
@@ -279,7 +280,7 @@ class TMMT_Recommend {
 
 	/**
 	 * Whether a meeting may get a role for this member: no role of theirs there
-	 * already, and the roles-per-month limit not reached. Counts why meetings were blocked.
+	 * already, and far enough from their other roles ("every Nth meeting"). Counts why meetings were blocked.
 	 *
 	 * @param string $date       Meeting date.
 	 * @param int    $meeting_id Meeting.
@@ -291,17 +292,20 @@ class TMMT_Recommend {
 		if ( in_array( $meeting_id, array_column( $in['upcoming_mine'], 'meeting_id' ), true ) ) {
 			return false;
 		}
-		if ( $in['roles_per_month'] ) {
-			$month    = substr( $date, 0, 7 );
-			$meetings = array();
-			foreach ( array_merge( $in['role_history'], $in['upcoming_mine'] ) as $r ) {
-				if ( substr( $r['date'], 0, 7 ) === $month && 'table_topic' !== $r['role'] ) {
-					$meetings[ $r['meeting_id'] ] = true;
+		if ( $in['role_every'] > 1 ) {
+			// Table Topics are not a role someone signs up for, so they don't count.
+			$roles = array_filter( array_merge( $in['role_history'], $in['upcoming_mine'] ), static fn( $r ) => 'table_topic' !== $r['role'] );
+			// Dates of the roles and the candidate too: they may be missing from the meeting list.
+			$dates = array_unique( array_merge( $in['meeting_dates'], array_column( $roles, 'date' ), array( $date ) ) );
+			foreach ( $roles as $r ) {
+				$from    = min( $date, $r['date'] );
+				$to      = max( $date, $r['date'] );
+				$between = count( array_filter( $dates, static fn( $d ) => $d > $from && $d <= $to ) );
+				// Before and after: a role already booked later also blocks the meetings close to it.
+				if ( $between < $in['role_every'] ) {
+					++$block['limit'];
+					return false;
 				}
-			}
-			if ( count( $meetings ) >= $in['roles_per_month'] ) {
-				++$block['limit'];
-				return false;
 			}
 		}
 		return true;

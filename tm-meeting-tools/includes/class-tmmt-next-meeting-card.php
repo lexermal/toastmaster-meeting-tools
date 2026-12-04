@@ -1,7 +1,7 @@
 <?php
 /**
  * Shortcode [tm_next_meeting_card]: a card with the date, time, theme and place of the next meeting,
- * for the home page, plus an "Add to calendar" (.ics) download.
+ * for the home page.
  *
  * @package TM_Meeting_Tools
  */
@@ -18,7 +18,6 @@ class TMMT_Next_Meeting_Card {
 	 */
 	public static function init() {
 		add_action( 'init', array( __CLASS__, 'register' ) );
-		add_action( 'template_redirect', array( __CLASS__, 'maybe_send_ics' ) );
 	}
 
 	/**
@@ -84,61 +83,7 @@ class TMMT_Next_Meeting_Card {
 		if ( $atts['button_text'] && $atts['button_url'] ) {
 			$out .= '<a class="tmmt-next-btn" href="' . esc_url( $atts['button_url'] ) . '">' . esc_html( $atts['button_text'] ) . '</a>';
 		}
-		$ics  = add_query_arg(
-			array(
-				'tm_ics' => $meeting['id'],
-				'loc'    => $atts['address'],
-			),
-			home_url( '/' )
-		);
-		$out .= '<a class="tmmt-next-ics" href="' . esc_url( $ics ) . '">' . esc_html__( 'Add to calendar', 'tm-meeting-tools' ) . '</a>';
 		$out .= '</div></div>';
 		return $out;
-	}
-
-	/**
-	 * Sends the .ics file for ?tm_ics=ID. Meeting dates are public, so no login is needed.
-	 */
-	public static function maybe_send_ics() {
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- public, read-only download.
-		if ( empty( $_GET['tm_ics'] ) ) {
-			return;
-		}
-		$meeting = TMMT_Meetings::get( absint( $_GET['tm_ics'] ) );
-		if ( ! $meeting ) {
-			return;
-		}
-		$location = isset( $_GET['loc'] ) ? tmmt_clean_line( wp_unslash( $_GET['loc'] ) ) : '';
-		// phpcs:enable
-		$start = tmmt_meeting_start( $meeting );
-		// The planned length as on the meeting page; a meeting without an agenda gets two hours.
-		$length = TMMT_Meetings::planned_length( $meeting );
-		$end    = $start + ( $length > 0 ? $length : 2 * HOUR_IN_SECONDS );
-		$esc    = fn( $s ) => str_replace( array( '\\', ';', ',', "\n" ), array( '\\\\', '\;', '\,', '\n' ), $s );
-		// UTC times, so the file needs no VTIMEZONE block and every calendar app converts it correctly.
-		$stamp = fn( $ts ) => gmdate( 'Ymd\THis\Z', $ts );
-		$lines = array(
-			'BEGIN:VCALENDAR',
-			'VERSION:2.0',
-			'PRODID:-//TM Meeting Tools//EN',
-			'BEGIN:VEVENT',
-			'UID:tm-meeting-' . $meeting['id'] . '@' . wp_parse_url( home_url(), PHP_URL_HOST ),
-			'DTSTAMP:' . $stamp( time() ),
-			'DTSTART:' . $stamp( $start ),
-			'DTEND:' . $stamp( $end ),
-			'SUMMARY:' . $esc( get_bloginfo( 'name' ) ),
-		);
-		if ( $meeting['theme'] ) {
-			$lines[] = 'DESCRIPTION:' . $esc( $meeting['theme'] );
-		}
-		if ( $location ) {
-			$lines[] = 'LOCATION:' . $esc( $location );
-		}
-		array_push( $lines, 'END:VEVENT', 'END:VCALENDAR' );
-		nocache_headers();
-		header( 'Content-Type: text/calendar; charset=utf-8' );
-		header( 'Content-Disposition: attachment; filename="meeting-' . $meeting['date'] . '.ics"' );
-		echo implode( "\r\n", $lines ) . "\r\n"; // phpcs:ignore WordPress.Security.EscapeOutput -- ICS text, escaped above.
-		exit;
 	}
 }

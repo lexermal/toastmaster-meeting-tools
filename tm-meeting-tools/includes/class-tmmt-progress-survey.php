@@ -2,7 +2,7 @@
 /**
  * The survey on the progress page (plan section 3), opened with &survey=<path id> (or 1 without a path),
  * from the progress page. Pre-filled with the last answers. Two cards: the goal for the path
- * first, then the rest (roles per month, speech pace, roles to try or avoid). Save or Cancel at the end.
+ * first, then the rest (how often a role, speech pace, roles to try or avoid). Save or Cancel at the end.
  * The "Roles and speeches" questions are in the page's settings as well.
  *
  * @package TM_Meeting_Tools
@@ -18,14 +18,14 @@ class TMMT_Progress_Survey {
 	/**
 	 * Option lists of the answers.
 	 *
-	 * @return array roles_per_month, speech_frequency (value => label).
+	 * @return array role_every, speech_frequency (value => label).
 	 */
 	private static function options() {
 		return array(
-			'roles_per_month'  => array(
-				'1'     => __( '1', 'tm-meeting-tools' ),
-				'2'     => __( '2', 'tm-meeting-tools' ),
-				'every' => __( 'Every meeting', 'tm-meeting-tools' ),
+			'role_every'       => array(
+				'1' => __( 'Every meeting', 'tm-meeting-tools' ),
+				'2' => __( 'Every second meeting', 'tm-meeting-tools' ),
+				'3' => __( 'Every third meeting', 'tm-meeting-tools' ),
 			),
 			'speech_frequency' => array(
 				'month'   => __( 'Every month', 'tm-meeting-tools' ),
@@ -86,7 +86,7 @@ class TMMT_Progress_Survey {
 		$roles   = array( '' => __( '(none)', 'tm-meeting-tools' ) ) + TMMT_Role_Ladder::labels();
 		unset( $roles['speaker'], $roles['table_topic'] );
 		$field = static fn( $key, $name, $label, $options, $value ) => TMMT_Progress_Forms::field( $prefix . '-' . $key, $label, TMMT_Progress_Forms::select( $prefix . '-' . $key, $name, $options, $value ) );
-		$out   = $field( 'rpm', 'roles_per_month', __( 'How many roles per month is fine for you?', 'tm-meeting-tools' ), $opts['roles_per_month'], isset( $member['roles_per_month'] ) ? $member['roles_per_month'] : 'every' );
+		$out   = $field( 'every', 'role_every', __( 'How often do you want to take a role?', 'tm-meeting-tools' ), $opts['role_every'], (string) TMMT_Survey::role_every( $member ) );
 		if ( '' === $path_id ) {
 			return $out;
 		}

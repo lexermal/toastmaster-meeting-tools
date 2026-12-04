@@ -1410,10 +1410,6 @@ html.tmmt-noscroll body {
 	text-decoration: none;
 }
 
-.tmmt-next .tmmt-next-ics {
-	font-size: 0.9rem;
-}
-
 .tmmt-next-on-dark {
 	--tmmt-fg: #fff;
 	--tmmt-muted: rgba(255, 255, 255, 0.78);

@@ -44,15 +44,15 @@ class TMMT_Report_View {
 		if ( $meeting ) {
 			TMMT_Meeting_Report::render( $meeting, $data, self::table_class( $context ) );
 			list( $speech, $other ) = self::split_speech_evaluations( $data['feedback'] );
-			self::speech_evaluations( $speech, $other );
-			self::feedback( array_values( array_filter( $other, static fn( $r ) => 'general' !== $r['kind'] ) ), $context );
+			list( $other, $cards ) = self::speech_evaluations( $speech, $other, $context );
+			self::feedback( array_values( array_filter( $other, static fn( $r ) => 'general' !== $r['kind'] ) ), $context, $cards );
 			return ob_get_clean();
 		}
 		self::timings( $data['timings'], $context );
 		self::fillers( $data['filler_counts'], $context );
 		list( $speech, $other ) = self::split_speech_evaluations( $data['feedback'] );
-		self::speech_evaluations( $speech, $other );
-		self::feedback( $other, $context );
+		list( $other, $cards ) = self::speech_evaluations( $speech, $other, $context );
+		self::feedback( $other, $context, $cards );
 		return ob_get_clean();
 	}
 
@@ -70,37 +70,49 @@ class TMMT_Report_View {
 
 	/**
 	 * The Speech Evaluator's evaluations, one card per speech: evaluator and audience stars side by side,
-	 * then the evaluator's comments and tip. Speeches with only audience stars get a card too. Old
-	 * evaluations saved as plain text (before ratings were stored as data) show their text.
+	 * the evaluator's comments and tip, and at the bottom what the audience wrote. Speeches with only
+	 * audience feedback get a card too. Old evaluations saved as plain text (before ratings were stored
+	 * as data) show their text.
 	 *
-	 * @param array $rows  Speech evaluations.
-	 * @param array $other The other feedback (audience stars come from here).
+	 * @param array  $rows    Speech evaluations.
+	 * @param array  $other   The other feedback (the audience's comes from here).
+	 * @param string $context admin|front. Officers in wp-admin see audience stars from the first one; the
+	 *                        shared results page only from TMMT_Ratings::MIN_AUDIENCE.
+	 * @return array{0: array, 1: bool} The other feedback not shown on a card, and whether there were cards.
 	 */
-	private static function speech_evaluations( $rows, $other ) {
+	private static function speech_evaluations( $rows, $other, $context ) {
 		$audience = array();
+		$rest     = array();
 		foreach ( $other as $r ) {
-			if ( 'audience' === $r['kind'] && $r['agenda_item_id'] && ! empty( $r['ratings']['criteria'] ) ) {
+			if ( 'audience' === $r['kind'] && $r['agenda_item_id'] ) {
 				$audience[ $r['agenda_item_id'] ][] = $r;
+			} else {
+				$rest[] = $r;
 			}
 		}
-		$medians = array_filter( array_map( array( 'TMMT_Ratings', 'audience_medians' ), $audience ) );
+		$min     = 'admin' === $context ? 1 : TMMT_Ratings::MIN_AUDIENCE;
+		$medians = array();
 		$cards   = array();
 		foreach ( $rows as $r ) {
 			$cards[ $r['agenda_item_id'] ? $r['agenda_item_id'] : 'e' . $r['id'] ] = $r;
 		}
-		foreach ( $medians as $item_id => $m ) {
-			if ( ! isset( $cards[ $item_id ] ) ) {
-				$first             = $audience[ $item_id ][0];
+		foreach ( $audience as $item_id => $given ) {
+			$medians[ $item_id ] = TMMT_Ratings::audience_medians( $given, $min );
+			$written             = array_filter( $given, static fn( $r ) => '' !== trim( $r['went_well'] . $r['potential'] . $r['body'] ) );
+			if ( ! isset( $cards[ $item_id ] ) && ( $medians[ $item_id ] || $written ) ) {
 				$cards[ $item_id ] = array(
-					'person_name'    => $first['person_name'],
-					'meeting_date'   => $first['meeting_date'],
+					'person_name'    => $given[0]['person_name'],
+					'meeting_date'   => $given[0]['meeting_date'],
 					'agenda_item_id' => $item_id,
 					'audience_only'  => true,
 				);
+			} elseif ( ! isset( $cards[ $item_id ] ) ) {
+				// Stars only and too few to show: no card.
+				$rest = array_merge( $rest, $given );
 			}
 		}
 		if ( ! $cards ) {
-			return;
+			return array( $rest, false );
 		}
 		echo '<h2 class="tmmt-h">' . esc_html__( 'Speech evaluations', 'tm-meeting-tools' ) . '</h2>';
 		echo '<div class="tmmt-feedback-list">';
@@ -127,9 +139,47 @@ class TMMT_Report_View {
 				// Saved before evaluations were stored as data: show the text as it was written.
 				echo '<p>' . nl2br( esc_html( $r['body'] ) ) . '</p>';
 			}
+			self::community_feedback( isset( $audience[ $key ] ) ? $audience[ $key ] : array() );
 			echo '</article>';
 		}
 		echo '</div>';
+		return array( $rest, true );
+	}
+
+	/**
+	 * What the audience wrote about one speech, anonymous, under the two questions of their form.
+	 *
+	 * @param array $rows Audience feedback for the speech.
+	 */
+	private static function community_feedback( $rows ) {
+		$questions = array(
+			'went_well' => __( 'What did you like?', 'tm-meeting-tools' ),
+			'potential' => __( 'What would make it even better?', 'tm-meeting-tools' ),
+			'body'      => __( 'Notes', 'tm-meeting-tools' ),
+		);
+		$out   = '';
+		$purge = null;
+		foreach ( $questions as $field => $question ) {
+			$texts = array_filter( array_map( static fn( $r ) => trim( $r[ $field ] ), $rows ), 'strlen' );
+			if ( $texts ) {
+				$out .= '<p><em>' . esc_html( $question ) . '</em></p><ul>';
+				foreach ( $texts as $text ) {
+					$out .= '<li>' . nl2br( esc_html( $text ) ) . '</li>';
+				}
+				$out .= '</ul>';
+			}
+		}
+		if ( '' === $out ) {
+			return;
+		}
+		// Same rule as TMMT_Results::purge_old_feedback(): the earliest of these to go. created_at is site time.
+		foreach ( $rows as $r ) {
+			$at    = strtotime( $r['created_at'] ) + tmmt_feedback_keep_days_for( $r['tm_id'] ) * DAY_IN_SECONDS;
+			$purge = null === $purge ? $at : min( $purge, $at );
+		}
+		echo '<h3>' . esc_html__( 'Community feedback', 'tm-meeting-tools' ) . '</h3>' . $out; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
+		/* translators: %s: date, e.g. 2 December 2026. */
+		echo '<p class="tmmt-muted">' . esc_html( sprintf( __( 'Community feedback is deleted from %s', 'tm-meeting-tools' ), date_i18n( get_option( 'date_format' ), $purge ) ) ) . '</p>';
 	}
 
 	/**
@@ -299,10 +349,15 @@ class TMMT_Report_View {
 	 * Feedback list.
 	 *
 	 * @param array  $rows    Feedback.
-	 * @param string $context admin|front.
+	 * @param string $context   admin|front.
+	 * @param bool   $has_cards Speech cards were shown above.
 	 */
-	private static function feedback( $rows, $context ) {
-		echo '<h2 class="tmmt-h">' . esc_html__( 'Feedback', 'tm-meeting-tools' ) . '</h2>';
+	private static function feedback( $rows, $context, $has_cards = false ) {
+		// Nothing left beside the speech cards: no empty section.
+		if ( ! $rows && $has_cards ) {
+			return;
+		}
+		echo '<h2 class="tmmt-h">' . esc_html( $has_cards ? __( 'Other feedback', 'tm-meeting-tools' ) : __( 'Feedback', 'tm-meeting-tools' ) ) . '</h2>';
 		if ( ! $rows ) {
 			echo '<p class="tmmt-muted">' . esc_html__( 'No feedback yet.', 'tm-meeting-tools' ) . '</p>';
 			return;

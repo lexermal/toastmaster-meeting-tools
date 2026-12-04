@@ -3,7 +3,7 @@
  * What the member tells us on the progress page: the survey (plan section 3: a member part, asked once,
  * and a part per path). The goal itself is saved through TMMT_Goals.
  *
- * Member part answers: roles_per_month (1|2|every). Path part answers: speech_frequency
+ * Member part answers: role_every (1|2|3: a role at most every Nth meeting). Path part answers: speech_frequency
  * (month|6weeks|2months|ready), role_try, role_avoid (role keys or '').
  *
  * @package TM_Meeting_Tools
@@ -16,7 +16,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class TMMT_Survey {
 
-	const ROLES_PER_MONTH  = array( '1', '2', 'every' );
+	const ROLE_EVERY       = array( '1', '2', '3' );
 	const SPEECH_FREQUENCY = array(
 		'month'   => 30,
 		'6weeks'  => 42,
@@ -66,7 +66,7 @@ class TMMT_Survey {
 		$roles = array_keys( TMMT_Role_Ladder::labels() );
 		if ( '' === $path_id ) {
 			$answers = array(
-				'roles_per_month' => isset( $raw['roles_per_month'] ) && in_array( $raw['roles_per_month'], self::ROLES_PER_MONTH, true ) ? $raw['roles_per_month'] : 'every',
+				'role_every' => isset( $raw['role_every'] ) && in_array( $raw['role_every'], self::ROLE_EVERY, true ) ? $raw['role_every'] : '1',
 			);
 		} else {
 			$answers = array(
@@ -107,13 +107,17 @@ class TMMT_Survey {
 	}
 
 	/**
-	 * Roles per month the member is fine with; null = every meeting.
+	 * The member takes a role at most every Nth meeting.
 	 *
 	 * @param array $answers Member part answers.
-	 * @return int|null
+	 * @return int 1, 2 or 3.
 	 */
-	public static function roles_per_month( $answers ) {
-		$v = isset( $answers['roles_per_month'] ) ? $answers['roles_per_month'] : 'every';
-		return 'every' === $v ? null : (int) $v;
+	public static function role_every( $answers ) {
+		if ( isset( $answers['role_every'] ) ) {
+			return (int) $answers['role_every'];
+		}
+		// Answers saved before 1.8.2 hold "roles per month". The club meets twice a month, so one role a
+		// month is every second meeting; two or "every" is every meeting.
+		return isset( $answers['roles_per_month'] ) && '1' === $answers['roles_per_month'] ? 2 : 1;
 	}
 }

@@ -114,6 +114,10 @@ class TMMT_Personal_Link {
 		if ( 'personal_link' !== $type && ! TMMT_Email_Queue::allowed( (string) $tm_id, $type ) ) {
 			return new WP_Error( 'tmmt_email_skipped', __( 'This e-mail is switched off for this member.', 'tm-meeting-tools' ) );
 		}
+		// Checked before regenerate(): without a page the link would lead nowhere and the old code be lost.
+		if ( '' === self::page_url() ) {
+			return new WP_Error( 'tmmt_no_progress_page', __( 'No link sent: there is no progress page yet. Add a published page with the shortcode [tm_progress] (for example /progress/), then try again.', 'tm-meeting-tools' ) );
+		}
 		$code = self::regenerate( $tm_id );
 		if ( is_wp_error( $code ) ) {
 			return $code;

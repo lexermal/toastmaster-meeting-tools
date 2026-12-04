@@ -71,7 +71,7 @@ class TMMT_Mentor_Mails {
 	 */
 	public static function survey_saved( $tm_id, $path_id ) {
 		if ( '' === $path_id ) {
-			$line = __( 'Answered the survey (roles per month)', 'tm-meeting-tools' );
+			$line = __( 'Answered the survey (how often to take a role)', 'tm-meeting-tools' );
 		} else {
 			$path = isset( TMMT_Pathways::paths()[ $path_id ] ) ? TMMT_Pathways::paths()[ $path_id ] : $path_id;
 			/* translators: %s: path. */

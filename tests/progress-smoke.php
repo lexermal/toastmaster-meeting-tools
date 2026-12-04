@@ -224,8 +224,11 @@ $ok( 'evaluator' === $n['role'] && 'role_to_try' === $n['reason'], 'survey "role
 $n = TMMT_Recommend::next_step( array( 'role_history' => array( $h( '2025-04-01', 'grammarian', 91 ), $h( '2025-04-15', 'grammarian', 92 ) ), 'role_avoid' => 'timekeeper' ) + $in );
 $ok( 'ah_counter' === $n['role'], 'survey "role to avoid" skipped' );
 $ok( ! TMMT_Role_Ladder::ready( 'general_evaluator', array( 'attended' => 9, 'speeches' => 5, 'table_topics' => 5, 'evaluations' => 1, 'distinct_roles' => 6, 'held' => array() ) ) && TMMT_Role_Ladder::ready( 'toastmaster', array( 'attended' => 9, 'speeches' => 5, 'table_topics' => 5, 'evaluations' => 1, 'distinct_roles' => 5, 'held' => array( 'tt_master', 'evaluator' ) ) ), 'gates: GE needs 2 evaluations; Toastmaster needs TTM + Evaluator + 5 roles' );
-$n = TMMT_Recommend::next_step( array( 'roles_per_month' => 1, 'role_history' => array( $h( '2025-03-01', 'timekeeper', 90 ), $h( '2025-05-02', 'grammarian', 93 ), $h( '2025-04-01', 'grammarian', 91 ) ) ) + $in );
-$ok( 'rest' === $n['type'] && 'roles_limit' === $n['reason'], 'roles-per-month limit reached → no role' );
+$every = array( 'role_history' => array( $h( '2025-04-01', 'grammarian', 91 ), $h( '2025-05-05', 'grammarian', 93 ) ), 'meeting_dates' => array( '2025-05-05', '2025-05-19', '2025-06-02', '2025-06-16' ), 'open_slots' => array( array( 'role' => 'timekeeper', 'date' => '2025-05-19', 'meeting_id' => 2 ) + $slots[0] ) ) + $in;
+$ok( 'role' === TMMT_Recommend::next_step( array( 'role_every' => 1 ) + $every )['type'], 'every meeting → the next meeting is fine' );
+$n = TMMT_Recommend::next_step( array( 'role_every' => 2 ) + $every );
+$ok( 'rest' === $n['type'] && 'roles_limit' === $n['reason'], 'every second meeting → not the meeting right after a role' );
+$ok( 2 === TMMT_Survey::role_every( array( 'roles_per_month' => '1' ) ) && 1 === TMMT_Survey::role_every( array( 'roles_per_month' => '2' ) ) && 3 === TMMT_Survey::role_every( array( 'role_every' => '3' ) ), 'old "roles per month" answers map to every Nth meeting' );
 $new = array( 'has_ice_breaker' => false, 'is_new' => true, 'role_history' => array(), 'speeches' => 0 ) + $in;
 $n   = TMMT_Recommend::next_step( $new );
 $ok( 'speech' === $n['type'] && 'ice_breaker' === $n['reason'] && 'Ice Breaker' === $n['project']['name'] && 'speaker' === $n['slot']['role'], 'new member: Ice Breaker first' );

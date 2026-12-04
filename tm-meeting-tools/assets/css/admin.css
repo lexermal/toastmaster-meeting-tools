@@ -539,6 +539,11 @@
 /* Meeting editor: the description takes a whole row below the short fields. */
 .tmmt-admin .tmmt-inline-form .tmmt-wide {
 	flex: 1 1 100%;
+}
+
+/* The width limit is on the children: on the flex item it would let the row move up next to the short
+   fields on a wide screen. */
+.tmmt-admin .tmmt-inline-form .tmmt-wide > * {
 	max-width: 46rem;
 }
 

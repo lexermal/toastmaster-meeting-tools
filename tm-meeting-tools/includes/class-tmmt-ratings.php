@@ -262,9 +262,10 @@ class TMMT_Ratings {
 	 * Audience median per criterion over feedback records (TMMT_Results::format()); only audience rows count.
 	 *
 	 * @param array[] $rows Feedback records, e.g. all audience feedback for one speech.
+	 * @param int     $min  Fewest ratings that show.
 	 * @return array<string,int> Only criteria with enough ratings.
 	 */
-	public static function audience_medians( $rows ) {
+	public static function audience_medians( $rows, $min = self::MIN_AUDIENCE ) {
 		$by = array();
 		foreach ( $rows as $r ) {
 			if ( 'audience' !== $r['kind'] || empty( $r['ratings']['criteria'] ) ) {
@@ -276,7 +277,7 @@ class TMMT_Ratings {
 		}
 		$out = array();
 		foreach ( array_keys( self::criteria() ) as $key ) {
-			$m = isset( $by[ $key ] ) ? self::median( $by[ $key ] ) : null;
+			$m = isset( $by[ $key ] ) ? self::median( $by[ $key ], $min ) : null;
 			if ( null !== $m ) {
 				$out[ $key ] = $m;
 			}
