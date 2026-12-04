@@ -167,14 +167,14 @@ delete_option( 'tmmt_email_toggles' );
 // Consent: feedback is kept longer for members who share it with their mentor.
 $wpdb->insert( $mt, array( 'name' => 'Mentor smoke Consent', 'tm_id' => 'ms-c', 'consent_feedback' => 1 ) );
 $purge_meeting = TMMT_Meetings::create( array( 'date' => '2026-01-12' ) );
-$old           = wp_date( 'Y-m-d H:i:s', time() - 30 * DAY_IN_SECONDS );
+$old           = wp_date( 'Y-m-d H:i:s', time() - 200 * DAY_IN_SECONDS );
 foreach ( array( 'ms-c', 'test-155341' ) as $who ) {
 	$wpdb->insert( $fb, array( 'meeting_id' => $purge_meeting['id'], 'person_name' => $who, 'tm_id' => $who, 'kind' => 'audience', 'went_well' => 'x', 'potential' => '', 'body' => '', 'created_at' => $old ) );
 }
 delete_transient( 'tmmt_purge_feedback' );
 TMMT_Results::purge_old_feedback();
 $left = $wpdb->get_col( $wpdb->prepare( "SELECT tm_id FROM $fb WHERE meeting_id = %d", $purge_meeting['id'] ) ); // phpcs:ignore
-$ok( array( 'ms-c' ) === $left, 'purge keeps 30-day-old feedback only for the consenting member' );
+$ok( array( 'ms-c' ) === $left, 'purge keeps 200-day-old feedback only for the consenting member' );
 $ok( 365 === tmmt_feedback_keep_days_for( 'ms-c' ) && tmmt_feedback_keep_days() === tmmt_feedback_keep_days_for( 'test-155341' ), 'retention per member' );
 TMMT_Meetings::delete( $purge_meeting['id'] );
 
