@@ -5,7 +5,58 @@
  * (The General Evaluator tool lives in general-evaluator.js.)
  */
 ( function ( T ) {
-	const { h, run, __ } = T;
+	const { h, run, __, store } = T;
+
+	/*
+	 * Feedback is sent in the background: the form answers at once, and what was typed waits on the
+	 * device until the server confirms it. Failures are silent on purpose.
+	 */
+	const QUEUE = 'tmmt_feedback_queue';
+	const KEEP_MS = 7 * 24 * 60 * 60 * 1000;
+	let sending = false;
+	let retry = null;
+
+	const queued = () => store.get( QUEUE, [] ).filter( ( q ) => Date.now() - q.at < KEEP_MS );
+
+	async function flush() {
+		// The form nonce of the page now open, so an entry kept from yesterday does not go out expired.
+		const nonce = document.querySelector( '.tmmt-audience-form [name=nonce]' );
+		if ( sending || ! nonce ) {
+			return;
+		}
+		sending = true;
+		clearTimeout( retry );
+		let next = queued()[ 0 ];
+		while ( next ) {
+			const { data, error } = await run( 'submit-feedback', Object.assign( { nonce: nonce.value }, next.input ) );
+			// No "saved" without an error: the host answered with a page of its own, not the plugin.
+			const saved = ! error && data && data.saved;
+			// Offline, server trouble, rate limit or an expired nonce can pass later; anything else never will.
+			const later = ! saved && ( ! error || [ 0, 403, 429 ].includes( error.status ) || error.status >= 500 );
+			if ( later ) {
+				retry = setTimeout( flush, 15000 );
+				break;
+			}
+			// Read again: more may have been added while this one was on its way.
+			const id = next.input.submission_id;
+			store.set( QUEUE, queued().filter( ( q ) => q.input.submission_id !== id ) );
+			next = queued()[ 0 ];
+		}
+		sending = false;
+	}
+
+	/** Queues one feedback; without working storage (private mode) it is sent once, directly. */
+	function send( input ) {
+		store.set( QUEUE, queued().concat( { at: Date.now(), input } ) );
+		if ( queued().some( ( q ) => q.input.submission_id === input.submission_id ) ) {
+			flush();
+		} else {
+			const nonce = document.querySelector( '.tmmt-audience-form [name=nonce]' );
+			run( 'submit-feedback', Object.assign( { nonce: nonce.value }, input ) );
+		}
+	}
+
+	window.addEventListener( 'online', flush );
 
 	/** Keeps the list of speeches fresh. Only prepared speeches get audience feedback, not table topics. */
 	function refreshAudienceOptions( form, meeting ) {
@@ -111,7 +162,7 @@
 			} );
 			return criteria;
 		};
-		form.addEventListener( 'submit', async ( e ) => {
+		form.addEventListener( 'submit', ( e ) => {
 			e.preventDefault();
 			const fd = new FormData( form );
 			const item = Number( fd.get( 'agenda_item_id' ) );
@@ -126,23 +177,17 @@
 				T.say( msg, __( 'Please give some stars or write something in at least one of the boxes.', 'tm-meeting-tools' ), 'error' );
 				return;
 			}
-			const btn = form.querySelector( 'button[type=submit]' );
-			btn.disabled = true;
-			const { error } = await run( 'submit-feedback', {
+			send( {
 				meeting_id: Number( form.dataset.meeting ),
 				kind: 'audience',
 				agenda_item_id: item,
 				went_well: great,
 				potential,
 				ratings: { criteria },
-				nonce: String( fd.get( 'nonce' ) || '' ),
 				website: String( fd.get( 'website' ) || '' ),
+				// Lets the server ignore a repeat when it saved the first try but the answer got lost.
+				submission_id: Date.now().toString( 36 ) + Math.random().toString( 36 ).slice( 2, 10 ),
 			} );
-			btn.disabled = false;
-			if ( error ) {
-				T.say( msg, error.status === 403 ? __( 'This form has expired. Please reload the page and try again.', 'tm-meeting-tools' ) : error.message, 'error' );
-				return;
-			}
 			form.querySelector( '[name=went_well]' ).value = '';
 			form.querySelector( '[name=potential]' ).value = '';
 			form.querySelectorAll( '.tmmt-rate-input:checked' ).forEach( ( input ) => ( input.checked = false ) );
@@ -160,6 +205,9 @@
 			setTimeout( () => thanksEl.textContent === thanks && T.say( thanksEl, '' ), 7000 );
 		} );
 	}
+
+	// Anything left over from an earlier visit goes out once the page is ready.
+	window.addEventListener( 'load', flush );
 
 	T.audience = { enhance: enhanceAudienceForm, refresh: refreshAudienceOptions };
 } )( window.TMMT );

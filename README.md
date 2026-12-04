@@ -30,7 +30,7 @@ It was built for [Malmö Toastmasters](https://malmo-tm.infinityfreeapp.com) but
   - Notes per meeting part, in agenda order: Setup, Meet and Greet, Opening, Toastmaster, Break, Table Topics Master, each evaluator, Ah-Counter, Grammarian, Timer, Closing and Overall impression.
   - Three guiding questions per part for inspiration.
   - Notes save while typing.
-- **Audience feedback**: anonymous "What did you like?" and "What would make it even better?" for each prepared speech. No login needed. It is protected by a form nonce, a honeypot field and rate limiting.
+- **Audience feedback**: anonymous "What did you like?" and "What would make it even better?" for each prepared speech. No login needed. The form answers at once and sends in the background, keeping the text on the device and retrying until the server confirms (for up to a week, silently). It is protected by a form nonce, a honeypot field and rate limiting.
   - Optional 1 to 5 stars on the 8 criteria of the evaluation form, in plainer words, in two groups: "Rate impression" and "Engagement". A second tap on the chosen star clears the row.
   - The audience result per criterion is the median (with an even count the lower of the two middle values) and is only shown once at least 3 people rated it. The number of ratings is never shown.
 - **Speech Evaluator**: the evaluation is saved as data (1 to 5 stars per criterion, a comment each and "Try this next time") in `feedback.ratings`, plus a readable copy in `body` for the e-ink report and the club manager's e-mails. Evaluations saved as plain text before still display.

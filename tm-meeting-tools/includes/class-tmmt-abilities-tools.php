@@ -253,6 +253,7 @@ class TMMT_Abilities_Tools {
 					'ratings'        => TMMT_Abilities_Tools::ratings_schema( false ),
 					'nonce'          => $s::str( 'Audience form nonce.', 64 ),
 					'website'        => $s::str( 'Honeypot. Leave empty.', 500 ),
+					'submission_id'  => $s::str( 'Made up by the sender; the same one again within a week is not saved twice.', 40 ),
 				),
 				array( 'meeting_id' )
 			),
@@ -491,9 +492,19 @@ class TMMT_Abilities_Tools {
 				return new WP_Error( 'tmmt_rate_limited', __( 'Too many submissions. Please wait a few minutes.', 'tm-meeting-tools' ), array( 'status' => 429 ) );
 			}
 		}
+		$seen = empty( $input['submission_id'] ) ? '' : 'tmmt_fb_' . md5( (string) $input['submission_id'] );
+		if ( $seen && get_transient( $seen ) ) {
+			return array(
+				'saved' => true,
+				'id'    => (int) get_transient( $seen ),
+			);
+		}
 		$res = TMMT_Results::submit_feedback( $input );
 		if ( is_wp_error( $res ) ) {
 			return $res;
+		}
+		if ( $seen ) {
+			set_transient( $seen, $res['id'], WEEK_IN_SECONDS );
 		}
 		return array(
 			'saved' => true,
