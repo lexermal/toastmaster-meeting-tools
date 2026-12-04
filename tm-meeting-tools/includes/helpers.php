@@ -219,12 +219,12 @@ function tmmt_member_inactive_meetings() {
 }
 
 /**
- * Days audience and evaluator feedback is kept.
+ * Days audience and evaluator feedback is kept (default half a year).
  *
  * @return int At least 1.
  */
 function tmmt_feedback_keep_days() {
-	return max( 1, (int) get_option( 'tmmt_feedback_keep_days', 7 ) );
+	return max( 1, (int) get_option( 'tmmt_feedback_keep_days', 183 ) );
 }
 
 /**

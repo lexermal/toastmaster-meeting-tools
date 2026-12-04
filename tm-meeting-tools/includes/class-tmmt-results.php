@@ -574,8 +574,7 @@ class TMMT_Results {
 	}
 
 	/**
-	 * Deletes audience and evaluator feedback some days after it was given (Settings, default 7): it is for the speaker to
-	 * read after the meeting, not to keep. Members who agreed that their mentor may see it keep it longer
+	 * Deletes audience and evaluator feedback some days after it was given (Settings, default 183: half a year). Members who agreed that their mentor may see it keep it longer
 	 * (Settings, default 365 days). The General Evaluator's notes stay.
 	 * Runs on page loads, at most once an hour.
 	 */

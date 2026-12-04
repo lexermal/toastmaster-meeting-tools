@@ -98,7 +98,7 @@ class TMMT_Progress_Meetings {
 	 * @param array   $member Member shown.
 	 * @param array[] $list   From meetings().
 	 * @param bool    $shared Feedback may be shown.
-	 * @param int     $open   Meeting that starts open (links from the speech list), 0 = none.
+	 * @param int     $open   Meeting that starts open (&meeting= in the address), 0 = none.
 	 * @param bool    $own    Whether the member looks at their own page.
 	 * @return string
 	 */

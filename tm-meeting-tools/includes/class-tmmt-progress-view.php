@@ -227,7 +227,6 @@ class TMMT_Progress_View {
 		}
 		$out .= self::recommendation( $s, $as_mentor, $shared );
 		if ( $row ) {
-			$out .= self::section( 'tmmt-speeches-' . $key, __( 'Speeches in this path', 'tm-meeting-tools' ), TMMT_Progress_Sections::speeches( $row['speeches'], $args ) );
 		}
 		$out .= TMMT_Progress_Meetings::render( $viewer, $member, $meeting, $args );
 		$out .= '<div class="tmmt-grid">';

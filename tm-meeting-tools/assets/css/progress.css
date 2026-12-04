@@ -289,25 +289,6 @@
 	padding-bottom: 0.4rem;
 }
 
-.tmmt-speeches {
-	list-style: none;
-	padding: 0;
-	margin: 0;
-}
-
-.tmmt-speech {
-	padding: 0.75rem 0;
-	border-bottom: 1px solid var(--tmmt-line);
-}
-
-.tmmt-speech:last-child {
-	border-bottom: 0;
-}
-
-.tmmt-speech-head {
-	margin-bottom: 0.15rem;
-}
-
 .tmmt-timing {
 	display: inline-block;
 	font-family: var(--tmmt-mono);

@@ -412,7 +412,7 @@ TMMT_Members::prune_inactive();
 $left = $wpdb->get_col( "SELECT id FROM $mt" ); // phpcs:ignore
 $ok( ! in_array( (string) $mid1, $left, true ), 'prune_inactive uses the days from Settings' );
 delete_option( 'tmmt_member_inactive_days' );
-$ok( 270 === tmmt_member_inactive_days() && 3 === tmmt_member_drifting_meetings() && 8 === tmmt_member_inactive_meetings() && 7 === tmmt_feedback_keep_days(), 'default periods: 270 days, 3 and 8 meetings, 7 days' );
+$ok( 270 === tmmt_member_inactive_days() && 3 === tmmt_member_drifting_meetings() && 8 === tmmt_member_inactive_meetings() && 183 === tmmt_feedback_keep_days(), 'default periods: 270 days, 3 and 8 meetings, 183 days' );
 
 // Membership and mentor.
 $find = static function ( $id ) {

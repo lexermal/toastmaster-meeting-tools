@@ -98,7 +98,7 @@ try {
 	ok( page.url().includes( memberCode ) && ( await page.locator( '.tmmt-path-form select' ).inputValue() ) === 'dynamic-leadership', 'path dropdown switches to Dynamic Leadership (&path=), code kept' );
 
 	// Change goal.
-	ok( await page.locator( '.tmmt-speeches' ).getByText( 'Hello', { exact: true } ).isVisible(), 'imported speech listed in its path' );
+	ok( ! ( await page.getByRole( 'heading', { name: 'Speeches in this path' } ).count() ), 'no "Speeches in this path" card' );
 	await page.getByRole( 'button', { name: 'Set a goal' } ).click();
 	await page.locator( '#tmmt-goal-me-type' ).selectOption( 'complete_level' );
 	await page.locator( '#tmmt-goal-me-level' ).selectOption( '2' );

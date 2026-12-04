@@ -1,7 +1,6 @@
 <?php
 /**
- * Sections of the progress page: level and projects, the speeches of a path (each linking to its
- * meeting, where timing and feedback are shown), roles held and attendance.
+ * Sections of the progress page: level and projects, roles held and attendance.
  *
  * @package TM_Meeting_Tools
  */
@@ -97,30 +96,6 @@ class TMMT_Progress_Sections {
 			$text .= ' ' . sprintf( __( '(green %1$s, red %2$s)', 'tm-meeting-tools' ), tmmt_format_time( $green ), tmmt_format_time( $red ) );
 		}
 		return '<span class="tmmt-timing tmmt-timing-' . esc_attr( (string) $verdict ) . '">' . esc_html( $text . ( $verdict && isset( $labels[ $verdict ] ) ? ' · ' . $labels[ $verdict ] : '' ) ) . '</span>';
-	}
-
-	/**
-	 * The speeches of a path, newest first, each linking to its meeting (timing and feedback are shown
-	 * there, per meeting).
-	 *
-	 * @param array[] $speeches Path speeches.
-	 * @param array   $args     Link args of the meetings view.
-	 * @return string
-	 */
-	public static function speeches( $speeches, $args ) {
-		if ( ! $speeches ) {
-			return '<p class="tmmt-muted">' . esc_html__( 'No speeches in this path yet.', 'tm-meeting-tools' ) . '</p>';
-		}
-		$out = '<ol class="tmmt-speeches">';
-		foreach ( $speeches as $sp ) {
-			$project = $sp['project'] . ( $sp['part'] ? ', ' . $sp['part'] : '' );
-			$title   = '' !== $sp['title'] ? $sp['title'] : $project;
-			$link    = '<a class="tmmt-link" href="' . esc_url( TMMT_Progress_Page::link( $args + array( 'meeting' => $sp['meeting_id'] ) ) . '#tmmt-meeting-' . (int) $sp['meeting_id'] ) . '">' . esc_html( $title ) . '</a>';
-			$out    .= '<li class="tmmt-speech"><p class="tmmt-speech-head"><span class="tmmt-muted">' . esc_html( TMMT_Recommend_Text::date( $sp['date'] ) ) . '</span> <strong>' . $link . '</strong></p>';
-			/* translators: %d: level. */
-			$out .= '<p class="tmmt-muted">' . esc_html( $project . ( $sp['level'] ? ' · ' . sprintf( __( 'Level %d', 'tm-meeting-tools' ), $sp['level'] ) : '' ) ) . '</p></li>';
-		}
-		return $out . '</ol>';
 	}
 
 	/**
