@@ -39,13 +39,11 @@ class TMMT_Filler_Chart {
 		);
 		$max    = 1;
 		foreach ( array_values( $rates ) as $i => $day ) {
-			$date = array_keys( $rates )[ $i ];
 			foreach ( $day as $kind => $list ) {
 				$rate = array_sum( $list ) / count( $list );
 				$max  = max( $max, $rate );
-				/* translators: 1: Speeches or Table Topics, 2: date, 3: fillers per minute. */
-				$title                            = sprintf( __( '%1$s, %2$s: %3$s per minute', 'tm-meeting-tools' ), $kinds[ $kind ][1], TMMT_Recommend_Text::date( $date ), number_format_i18n( $rate, 1 ) );
-				$series[ $kinds[ $kind ][0] ][ $i ] = array( $rate, $title );
+				/* translators: %s: filler words per minute. */
+				$series[ $kinds[ $kind ][0] ][ $i ] = array( $rate, sprintf( __( '%s per minute', 'tm-meeting-tools' ), number_format_i18n( $rate, 1 ) ) );
 			}
 		}
 		// Even, so the middle grid line is a whole number.
@@ -59,7 +57,7 @@ class TMMT_Filler_Chart {
 		foreach ( $kinds as $kind ) {
 			$legend .= '<li><span class="tmmt-key tmmt-key-s' . $kind[0] . '"></span>' . esc_html( $kind[1] ) . '</li>';
 		}
-		$chart = TMMT_Progress_Charts::line_chart( array_keys( $rates ), $series, 0, $max, $ticks, __( 'All filler words per minute, speeches and Table Topics apart', 'tm-meeting-tools' ) );
+		$chart = TMMT_Progress_Charts::line_chart( array_keys( $rates ), $series, 0, $max, $ticks, __( 'All filler words per minute, speeches and Table Topics apart', 'tm-meeting-tools' ), array_column( $kinds, 1, 0 ) );
 		return '<figure class="tmmt-chart-wrap">' . $chart . '<ul class="tmmt-chart-legend">' . $legend . '</ul></figure>';
 	}
 }

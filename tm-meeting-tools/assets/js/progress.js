@@ -24,8 +24,62 @@
 		}
 	}
 
+	// Line charts: pointing (or tapping) anywhere shows all values of the nearest point in time.
+	function chart( plot ) {
+		var points = JSON.parse( plot.getAttribute( 'data-tip' ) );
+		var box = plot.querySelector( '.tmmt-plot-box' );
+		var guide = box.querySelector( '.tmmt-plot-guide' );
+		var tip = box.querySelector( '.tmmt-plot-tip' );
+
+		function hide() {
+			guide.hidden = tip.hidden = true;
+		}
+
+		function show( e ) {
+			var rect = box.getBoundingClientRect();
+			var at = ( 100 * ( e.clientX - rect.left ) ) / rect.width;
+			var p = points.reduce( function ( best, next ) {
+				return Math.abs( next.x - at ) < Math.abs( best.x - at ) ? next : best;
+			} );
+			tip.textContent = '';
+			var head = document.createElement( 'strong' );
+			head.textContent = p.date;
+			tip.appendChild( head );
+			p.rows.forEach( function ( row ) {
+				var line = document.createElement( 'span' );
+				var key = document.createElement( 'i' );
+				key.className = 'tmmt-key tmmt-key-s' + row[ 0 ];
+				line.appendChild( key );
+				line.appendChild( document.createTextNode( row[ 1 ] + ': ' + row[ 2 ] ) );
+				tip.appendChild( line );
+			} );
+			guide.hidden = tip.hidden = false;
+			guide.style.left = p.x + '%';
+			// Beside the guide, on whichever side has room.
+			var left = ( p.x / 100 ) * rect.width;
+			left = p.x > 50 ? left - tip.offsetWidth - 8 : left + 8;
+			tip.style.left = Math.max( 0, Math.min( left, rect.width - tip.offsetWidth ) ) + 'px';
+		}
+
+		plot.addEventListener( 'pointermove', show );
+		plot.addEventListener( 'pointerdown', show );
+		// A finger lifting also "leaves": keep the tap's values on screen until the next tap elsewhere.
+		plot.addEventListener( 'pointerleave', function ( e ) {
+			if ( 'touch' !== e.pointerType ) {
+				hide();
+			}
+		} );
+		document.addEventListener( 'pointerdown', function ( e ) {
+			if ( ! plot.contains( e.target ) ) {
+				hide();
+			}
+		} );
+	}
+
 	// Binds everything inside root: the page, and later each swapped-in mentee view.
 	function init( root ) {
+		root.querySelectorAll( '.tmmt-plot[data-tip]' ).forEach( chart );
+
 		root.querySelectorAll( '.tmmt-path-form select' ).forEach( function ( select ) {
 			select.addEventListener( 'change', function () {
 				select.form.submit();
