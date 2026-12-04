@@ -57,6 +57,8 @@ require_once TMMT_DIR . 'includes/class-tmmt-member-mails.php';
 require_once TMMT_DIR . 'includes/class-tmmt-mentor-mails.php';
 require_once TMMT_DIR . 'includes/class-tmmt-filler-chart.php';
 require_once TMMT_DIR . 'includes/class-tmmt-progress-forms.php';
+require_once TMMT_DIR . 'includes/class-tmmt-progress-export.php';
+require_once TMMT_DIR . 'includes/class-tmmt-progress-next.php';
 require_once TMMT_DIR . 'includes/class-tmmt-progress-sections.php';
 require_once TMMT_DIR . 'includes/class-tmmt-progress-view.php';
 require_once TMMT_DIR . 'includes/class-tmmt-progress-charts.php';

@@ -1064,6 +1064,28 @@ html.tmmt-noscroll body {
 	margin-top: 0.3rem;
 }
 
+/* General Evaluator's 1 to 5 stars: big enough to tap, theme colours for light and dark. */
+.tmmt-ge-stars {
+	display: flex;
+	gap: 0.25rem;
+}
+
+.tmmt-ge-star {
+	min-width: 3rem;
+	min-height: 3rem;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--tmmt-line);
+	font-size: 2rem;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.tmmt-ge-star--on {
+	color: var(--tmmt-fg);
+}
+
 .tmmt-ge-done {
 	display: flex;
 	flex-wrap: wrap;

@@ -101,7 +101,7 @@ class TMMT_Meeting_Report {
 			$out = '';
 			foreach ( $notes as $n ) {
 				// Two notes on one row (Ah-Counter and Grammarian share the report): say which is which.
-				$out .= '<span class="tmmt-col-ge tmmt-ge-note"><br>' . ( count( $notes ) > 1 ? esc_html( $n['about'] ) . ': ' : '' ) . nl2br( esc_html( $n['body'] ) ) . '</span>';
+				$out .= '<span class="tmmt-col-ge tmmt-ge-note"><br>' . ( count( $notes ) > 1 ? esc_html( $n['about'] ) . ': ' : '' ) . nl2br( esc_html( TMMT_Ratings::ge_text( $n ) ) ) . '</span>';
 			}
 			return $out;
 		};

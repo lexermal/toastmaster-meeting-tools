@@ -114,39 +114,54 @@ class TMMT_Progress_Meetings {
 			$theme   = $meeting ? trim( (string) $meeting['theme'] ) : '';
 			// easy-Speak writes "TBA" until a theme is chosen; imported meetings have none.
 			$theme = '' === $theme || 'TBA' === strtoupper( $theme ) ? __( 'Meeting', 'tm-meeting-tools' ) : $theme;
-			$body .= '<details class="tmmt-meeting" id="tmmt-meeting-' . (int) $id . '"' . ( (int) $id === $open ? ' open' : '' ) . '><summary><span class="tmmt-meeting-main"><span class="tmmt-meeting-date">' . esc_html( $date ) . '</span><span class="tmmt-meeting-title">' . esc_html( $theme ) . '</span>' . self::roles_line( $m, $shared ) . '</span><span class="tmmt-chevron" aria-hidden="true">›</span></summary>';
+			$body .= '<details class="tmmt-meeting" id="tmmt-meeting-' . (int) $id . '"' . ( (int) $id === $open ? ' open' : '' ) . '><summary><span class="tmmt-meeting-main"><span class="tmmt-meeting-date">' . esc_html( $date ) . '</span><span class="tmmt-meeting-title">' . esc_html( $theme ) . '</span>' . self::roles_line( $m, $shared, $member['tm_id'] ) . '</span><span class="tmmt-chevron" aria-hidden="true">›</span></summary>';
 			$body .= '<div class="tmmt-meeting-body">' . self::detail( $member, $m, $shared ) . '</div></details>';
 		}
 		if ( '' === $body ) {
 			$body = '<p class="tmmt-muted">' . esc_html__( 'No meetings with a role or a speech yet.', 'tm-meeting-tools' ) . '</p>';
 		}
-		return TMMT_Progress_View::section( 'tmmt-meetings' . ( $own ? '' : '-' . sanitize_key( $member['tm_id'] ) ), $own ? __( 'Your meetings', 'tm-meeting-tools' ) : __( 'Meetings', 'tm-meeting-tools' ), $body );
+		// Only on the own page: the file holds everything, including what others wrote.
+		$export = $own && $list ? '<a class="tmmt-btn" href="' . esc_url( TMMT_Progress_Page::link( array( 'export' => 'meetings' ) ) ) . '" download>' . esc_html__( 'Export data', 'tm-meeting-tools' ) . '</a>' : '';
+		return TMMT_Progress_View::section( 'tmmt-meetings' . ( $own ? '' : '-' . sanitize_key( $member['tm_id'] ) ), $own ? __( 'Your meetings', 'tm-meeting-tools' ) : __( 'Meetings', 'tm-meeting-tools' ), $body, '', $export );
 	}
 
 	/**
-	 * What the member did, each speech with its overall stars (average of the rated criteria). Evaluator
-	 * and audience stay apart. Only speeches are rated; other roles have no stars.
+	 * What the member did, each with its stars. A speech: one rating, halfway between the evaluator's and
+	 * the audience's average (opened, the two stay apart). A role: the General Evaluator's stars. Table
+	 * Topics answers are rated nowhere.
 	 *
-	 * @param array $m      From meetings().
-	 * @param bool  $shared Feedback may be shown.
+	 * @param array  $m      From meetings().
+	 * @param bool   $shared Feedback may be shown.
+	 * @param string $tm_id  Member.
 	 * @return string
 	 */
-	private static function roles_line( $m, $shared ) {
-		$stars = '';
+	private static function roles_line( $m, $shared, $tm_id ) {
+		$speech = array();
 		foreach ( $shared ? $m['speeches'] : array() as $item ) {
-			$r = TMMT_Member_Data::ratings( $item );
-			foreach ( array(
-				'evaluator' => __( 'Evaluator', 'tm-meeting-tools' ),
-				'audience'  => __( 'Audience', 'tm-meeting-tools' ),
-			) as $key => $name ) {
+			$r       = TMMT_Member_Data::ratings( $item );
+			$sources = array();
+			foreach ( array( 'evaluator', 'audience' ) as $key ) {
 				if ( $r[ $key ] ) {
-					$stars .= '<span class="tmmt-meeting-stars">' . esc_html( $name ) . ' ' . TMMT_Ratings::stars_html( (int) round( array_sum( $r[ $key ] ) / count( $r[ $key ] ) ) ) . '</span>';
+					$sources[] = array_sum( $r[ $key ] ) / count( $r[ $key ] );
 				}
 			}
+			if ( $sources ) {
+				$speech[] = array_sum( $sources ) / count( $sources );
+			}
 		}
-		$out = '';
+		$labels = TMMT_Role_Ladder::labels();
+		$held   = array_keys( array_intersect( $labels, $m['what'] ) );
+		$given  = $shared ? TMMT_Ratings::ge_role_ratings( $tm_id, $held ) : array();
+		$out    = '';
 		foreach ( $m['what'] as $label ) {
-			$out .= '<span class="tmmt-meeting-role"><span>' . esc_html( $label ) . '</span>' . ( __( 'Speech', 'tm-meeting-tools' ) === $label ? $stars : '' ) . '</span>';
+			$role  = array_search( $label, $labels, true );
+			$stars = null;
+			if ( __( 'Speech', 'tm-meeting-tools' ) === $label ) {
+				$stars = $speech ? array_sum( $speech ) / count( $speech ) : null;
+			} elseif ( false !== $role && isset( $given[ $role ][ $m['date'] ] ) ) {
+				$stars = $given[ $role ][ $m['date'] ];
+			}
+			$out .= '<span class="tmmt-meeting-role"><span>' . esc_html( $label ) . '</span>' . ( null === $stars ? '' : '<span class="tmmt-meeting-stars">' . TMMT_Ratings::stars_html( (int) round( $stars ) ) . '</span>' ) . '</span>';
 		}
 		return '<span class="tmmt-meeting-roles">' . $out . '</span>';
 	}
@@ -195,8 +210,10 @@ class TMMT_Progress_Meetings {
 		}
 		$ge = '';
 		foreach ( wp_list_filter( $mine['feedback'], array( 'kind' => 'general' ) ) as $n ) {
-			if ( '' !== trim( $n['body'] ) ) {
-				$ge .= '<p><strong>' . esc_html( $n['about'] ) . ':</strong> ' . nl2br( esc_html( $n['body'] ) ) . '</p>';
+			$text = trim( $n['body'] );
+			$n_st = TMMT_Ratings::ge_stars( $n );
+			if ( '' !== $text || $n_st ) {
+				$ge .= '<p><strong>' . esc_html( $n['about'] ) . ':</strong> ' . ( $n_st ? TMMT_Ratings::stars_html( $n_st ) . ' ' : '' ) . nl2br( esc_html( $text ) ) . '</p>';
 			}
 		}
 		foreach ( $roles as $label => $body ) {

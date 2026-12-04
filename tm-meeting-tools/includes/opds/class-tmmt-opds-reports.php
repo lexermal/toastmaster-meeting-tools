@@ -358,7 +358,7 @@ class TMMT_OPDS_Reports {
 			$text = '';
 			foreach ( $notes as $n ) {
 				if ( $n['about'] === $t['label'] && ( ! $t['item'] || $n['agenda_item_id'] === $t['item'] ) ) {
-					$text = trim( $n['body'] );
+					$text = TMMT_Ratings::ge_text( $n );
 				}
 			}
 			if ( '' === $text ) {

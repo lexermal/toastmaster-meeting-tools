@@ -1,7 +1,7 @@
 /**
- * General Evaluator: pick a role or agenda section, write notes on it. Notes save on their own while
- * typing (one record per topic, overwritten), and the live report below lists every topic's notes.
- * Notes not yet saved survive a reload or a locked phone (kept in localStorage).
+ * General Evaluator: pick a role or agenda section, give it 1 to 5 stars and write notes on it. Both save
+ * on their own (one record per topic, overwritten), and the live report below lists every topic.
+ * Anything not yet saved survives a reload or a locked phone (kept in localStorage).
  */
 ( function ( T ) {
 	const { h, run, __, sprintf, store } = T;
@@ -12,11 +12,11 @@
 		const key = 'tmmt_ge_' + ctx.meeting.id;
 		const saved = store.get( key, {} );
 		// done: submitted after the last topic, so the card is hidden and only the report shows.
-		const st = { sel: saved.sel || '', pending: saved.pend || {}, done: !! saved.done };
+		const st = { sel: saved.sel || '', pending: saved.pend || {}, stars: saved.stars || {}, done: !! saved.done };
 		let history = [];
 		let queue = Promise.resolve();
 		let timer = null;
-		const persist = () => store.set( key, { sel: st.sel, pend: st.pending, done: st.done } );
+		const persist = () => store.set( key, { sel: st.sel, pend: st.pending, stars: st.stars, done: st.done } );
 
 		/**
 		 * The agenda items a topic is about. Roles are matched by label because role names are free text;
@@ -147,6 +147,28 @@
 			return r ? r.body : '';
 		}
 
+		/** 1 to 5, or 0 when not rated yet. */
+		function starsFor( topicKey ) {
+			if ( topicKey in st.stars ) {
+				return st.stars[ topicKey ];
+			}
+			const r = history.find( ( x ) => isRecordOf( x, topicKey ) );
+			return ( r && r.ratings && r.ratings.stars ) || 0;
+		}
+		const starText = ( n ) => '★'.repeat( n ) + '☆'.repeat( 5 - n );
+		const unsaved = () => [ ...new Set( [ ...Object.keys( st.pending ), ...Object.keys( st.stars ) ] ) ];
+		// A rating is required for everything that happens: the three parts that are never on the agenda, and
+		// whatever has an agenda point. A role this meeting doesn't have can't be rated.
+		const needsStars = ( k ) => [ 'setup', 'closing', 'overall' ].includes( k ) || itemsFor( k ).length > 0;
+		const missing = ( k ) => needsStars( k ) && ! starsFor( k );
+
+		function rate( topicKey, n ) {
+			st.stars[ topicKey ] = n;
+			persist();
+			render();
+			flush();
+		}
+
 		function change( topicKey, text ) {
 			st.pending[ topicKey ] = text;
 			persist();
@@ -165,22 +187,31 @@
 		// Saves run one after another, so the first save has created the record before the next one overwrites it.
 		function flush() {
 			clearTimeout( timer );
-			Object.keys( st.pending ).forEach( ( k ) => {
+			unsaved().forEach( ( k ) => {
 				queue = queue.then( () => send( k ) );
 			} );
 		}
 
 		async function send( topicKey ) {
-			if ( ! ( topicKey in st.pending ) ) {
+			if ( ! ( topicKey in st.pending ) && ! ( topicKey in st.stars ) ) {
 				return;
 			}
 			const text = st.pending[ topicKey ];
+			const stars = st.stars[ topicKey ];
 			const who = peopleFor( topicKey );
-			const input = { meeting_id: ctx.meeting.id, topic: topicOf( topicKey ), person_name: isRole( topicKey ) && who[ 0 ] ? who[ 0 ] : '', body: text };
+			const input = { meeting_id: ctx.meeting.id, topic: topicOf( topicKey ), person_name: isRole( topicKey ) && who[ 0 ] ? who[ 0 ] : '' };
+			// Only what changed is sent; the server keeps the other field.
+			if ( text !== undefined ) {
+				input.body = text;
+			}
+			if ( stars ) {
+				input.stars = stars;
+			}
 			if ( itemIdOf( topicKey ) ) {
 				// The evaluator was taken off the agenda: nothing left to save the notes on.
 				if ( ! itemsFor( topicKey ).length ) {
 					delete st.pending[ topicKey ];
+					delete st.stars[ topicKey ];
 					persist();
 					return;
 				}
@@ -195,11 +226,14 @@
 				return;
 			}
 			history = history.filter( ( x ) => ! isRecordOf( x, topicKey ) ).concat( data.feedback ? [ data.feedback ] : [] );
-			// Only drop the pending text if nothing new was typed while this save was on its way.
+			// Only drop what is pending if it did not change while this save was on its way.
 			if ( st.pending[ topicKey ] === text ) {
 				delete st.pending[ topicKey ];
-				persist();
 			}
+			if ( st.stars[ topicKey ] === stars ) {
+				delete st.stars[ topicKey ];
+			}
+			persist();
 			render();
 		}
 
@@ -209,7 +243,13 @@
 			flush();
 			await queue;
 			btn.disabled = false;
-			if ( Object.keys( st.pending ).length ) {
+			if ( unsaved().length ) {
+				return;
+			}
+			const open = ordered().find( ( t ) => missing( t.key ) );
+			if ( open ) {
+				go( open.key );
+				ctx.error( sprintf( __( 'Please give stars for: %s', 'tm-meeting-tools' ), open.option || open.label ) );
 				return;
 			}
 			st.done = true;
@@ -242,11 +282,12 @@
 					ordered().map( ( t ) => {
 						const notes = notesFor( t.key ).trim();
 						const who = peopleFor( t.key ).join( ', ' );
+						const stars = starsFor( t.key );
 						return h(
 							'li',
 							{ class: 'tmmt-report-row' },
 							h( 'span', { class: 'tmmt-report-who' }, h( 'strong', null, t.label ), who ? h( 'span', { class: 'tmmt-muted' }, who ) : null ),
-							notes ? null : h( 'span', { class: 'tmmt-report-num' }, '-' ),
+							stars || ! notes ? h( 'span', { class: 'tmmt-report-num' }, stars ? starText( stars ) : '-' ) : null,
 							notes ? h( 'p', { class: 'tmmt-ah-note' }, notes ) : null
 						);
 					} )
@@ -268,11 +309,16 @@
 			// Saves re-render the panel; keep someone typing in the notes box where they are.
 			const el = document.activeElement;
 			const typing = el && el.id === 'tmmt-ge-notes' ? [ el.selectionStart, el.selectionEnd ] : null;
+			const starred = el && el.dataset && el.dataset.star;
 			draw();
 			const box = typing && panel.querySelector( '#tmmt-ge-notes' );
 			if ( box ) {
 				box.focus();
 				box.setSelectionRange( typing[ 0 ], typing[ 1 ] );
+			}
+			const star = starred && panel.querySelector( '[data-star="' + starred + '"]' );
+			if ( star ) {
+				star.focus();
 			}
 		}
 
@@ -318,6 +364,26 @@
 									who.length ? h( 'p', { class: 'tmmt-muted tmmt-ge-who' }, who.join( ', ' ) ) : null
 								),
 								questions[ topicOf( topic.key ) ] ? h( 'ul', { class: 'tmmt-ge-questions', 'aria-label': __( 'Questions for inspiration', 'tm-meeting-tools' ) }, questions[ topicOf( topic.key ) ].map( ( q ) => h( 'li', null, q ) ) ) : null,
+								h( 'p', { class: 'tmmt-label', id: 'tmmt-ge-stars-label' }, needsStars( topic.key ) ? __( 'Rating (required)', 'tm-meeting-tools' ) : __( 'Rating', 'tm-meeting-tools' ) ),
+								h(
+									'div',
+									{ class: 'tmmt-ge-stars', role: 'radiogroup', 'aria-labelledby': 'tmmt-ge-stars-label' },
+									[ 1, 2, 3, 4, 5 ].map( ( n ) =>
+										h(
+											'button',
+											{
+												type: 'button',
+												class: 'tmmt-ge-star' + ( n <= starsFor( topic.key ) ? ' tmmt-ge-star--on' : '' ),
+												role: 'radio',
+												'data-star': n,
+												'aria-checked': String( n === starsFor( topic.key ) ),
+												'aria-label': sprintf( __( '%d of 5 stars', 'tm-meeting-tools' ), n ),
+												onclick: () => rate( topic.key, n ),
+											},
+											'★'
+										)
+									)
+								),
 								h( 'label', { class: 'tmmt-label', for: 'tmmt-ge-notes' }, __( 'Notes', 'tm-meeting-tools' ) ),
 								h( 'textarea', {
 									class: 'tmmt-input tmmt-ah-notes',
@@ -333,7 +399,7 @@
 									{ class: 'tmmt-nav-row' },
 									h( 'button', { type: 'button', class: 'tmmt-btn', onclick: () => go( topics[ idx - 1 ].key ), disabled: idx === 0 }, __( 'Previous', 'tm-meeting-tools' ) ),
 									next
-										? h( 'button', { type: 'button', class: 'tmmt-btn', onclick: () => go( next.key ) }, sprintf( __( 'Next (%s)', 'tm-meeting-tools' ), short( next.short || next.label ) ) )
+										? h( 'button', { type: 'button', class: 'tmmt-btn', disabled: missing( topic.key ), onclick: () => go( next.key ) }, sprintf( __( 'Next (%s)', 'tm-meeting-tools' ), short( next.short || next.label ) ) )
 										: h( 'button', { type: 'button', class: 'tmmt-btn tmmt-btn--primary', onclick: ( e ) => submit( e.currentTarget ) }, __( 'Submit', 'tm-meeting-tools' ) )
 								)
 							),

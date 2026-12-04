@@ -319,10 +319,10 @@ class TMMT_Results {
 	}
 
 	/**
-	 * Saves the General Evaluator's notes on one topic (a role or an agenda section), replacing earlier
-	 * notes on that topic for this meeting. Empty notes remove the record.
+	 * Saves the General Evaluator's stars and notes on one topic (a role or an agenda section). A field
+	 * that is not sent keeps its saved value; with neither stars nor notes left the record is removed.
 	 *
-	 * @param array $data meeting_id, topic (key of tmmt_ge_topics()), person_name, body, agenda_item_id (evaluator only).
+	 * @param array $data meeting_id, topic (key of tmmt_ge_topics()), person_name, body, stars (1-5), agenda_item_id (evaluator only).
 	 * @return array|null|WP_Error The saved record, or null when removed.
 	 */
 	public static function save_ge_notes( $data ) {
@@ -343,9 +343,12 @@ class TMMT_Results {
 		}
 		$table = tmmt_table( 'feedback' );
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name only.
-		$id   = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $table WHERE meeting_id = %d AND kind = 'general' AND about = %s AND COALESCE(agenda_item_id, 0) = %d", $meeting_id, $about, (int) $item ) );
-		$body = tmmt_clean_text( isset( $data['body'] ) ? $data['body'] : '' );
-		if ( '' === trim( $body ) ) {
+		$old   = $wpdb->get_row( $wpdb->prepare( "SELECT id, body, ratings FROM $table WHERE meeting_id = %d AND kind = 'general' AND about = %s AND COALESCE(agenda_item_id, 0) = %d", $meeting_id, $about, (int) $item ), ARRAY_A );
+		$id    = $old ? (int) $old['id'] : 0;
+		$body  = isset( $data['body'] ) ? tmmt_clean_text( $data['body'] ) : ( $old ? (string) $old['body'] : '' );
+		$stars = isset( $data['stars'] ) ? (int) $data['stars'] : TMMT_Ratings::ge_stars( array( 'ratings' => json_decode( $old ? (string) $old['ratings'] : '', true ) ) );
+		$stars = $stars >= 1 && $stars <= 5 ? $stars : 0;
+		if ( '' === trim( $body ) && ! $stars ) {
 			if ( $id ) {
 				$wpdb->delete( $table, array( 'id' => $id ), array( '%d' ) );
 			}
@@ -359,6 +362,7 @@ class TMMT_Results {
 			'kind'        => 'general',
 			'about'       => $about,
 			'body'        => $body,
+			'ratings'     => $stars ? wp_json_encode( array( 'stars' => $stars ) ) : null,
 		);
 		$row['tm_id'] = tmmt_tm_id_for( $row['person_name'], (int) $item );
 		if ( $id ) {

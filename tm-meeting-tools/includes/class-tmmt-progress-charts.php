@@ -158,12 +158,41 @@ class TMMT_Progress_Charts {
 	}
 
 	/**
+	 * A smooth path through the points. Monotone (Steffen's method): the curve never swings above or below
+	 * the values it connects, so it can't show 5.3 stars or a negative filler rate.
+	 *
+	 * @param array[] $p At least two [x, y], x ascending.
+	 * @return string SVG path data.
+	 */
+	private static function curve( $p ) {
+		$n     = count( $p );
+		$slope = array();
+		for ( $i = 0; $i < $n - 1; $i++ ) {
+			$slope[ $i ] = ( $p[ $i + 1 ][1] - $p[ $i ][1] ) / max( 0.001, $p[ $i + 1 ][0] - $p[ $i ][0] );
+		}
+		$m = array( $slope[0] );
+		for ( $i = 1; $i < $n - 1; $i++ ) {
+			$h0    = $p[ $i ][0] - $p[ $i - 1 ][0];
+			$h1    = $p[ $i + 1 ][0] - $p[ $i ][0];
+			$mean  = ( $slope[ $i - 1 ] * $h1 + $slope[ $i ] * $h0 ) / max( 0.001, $h0 + $h1 );
+			$m[ $i ] = ( ( $slope[ $i - 1 ] <=> 0 ) + ( $slope[ $i ] <=> 0 ) ) * min( abs( $slope[ $i - 1 ] ), abs( $slope[ $i ] ), abs( $mean ) / 2 );
+		}
+		$m[ $n - 1 ] = $slope[ $n - 2 ];
+		$d           = 'M' . $p[0][0] . ' ' . $p[0][1];
+		for ( $i = 0; $i < $n - 1; $i++ ) {
+			$third = ( $p[ $i + 1 ][0] - $p[ $i ][0] ) / 3;
+			$d    .= ' C' . round( $p[ $i ][0] + $third, 2 ) . ' ' . round( $p[ $i ][1] + $m[ $i ] * $third, 2 ) . ' ' . round( $p[ $i + 1 ][0] - $third, 2 ) . ' ' . round( $p[ $i + 1 ][1] - $m[ $i + 1 ] * $third, 2 ) . ' ' . $p[ $i + 1 ][0] . ' ' . $p[ $i + 1 ][1];
+		}
+		return $d;
+	}
+
+	/**
 	 * A line chart as wide as its card. Positions are percentages instead of one scaled viewBox, so the
 	 * text and dots keep their size on a phone and on a wide screen. Every point in time is labelled, and
 	 * progress.js shows all values of the one nearest the pointer (data-tip).
 	 *
 	 * @param string[] $dates  X axis, one position per entry (Y-m-d).
-	 * @param array    $series Colour number (1 or 2) => date index => [value, value as text].
+	 * @param array    $series Colour number (1 to 8) => date index => [value, value as text].
 	 * @param float    $min    Lowest Y.
 	 * @param float    $max    Highest Y.
 	 * @param array    $ticks  Y value => label.
@@ -186,10 +215,10 @@ class TMMT_Progress_Charts {
 		foreach ( $series as $s => $points ) {
 			$line = array();
 			foreach ( $points as $i => $p ) {
-				$line[] = $x( $i ) . ',' . $y( $p[0] );
+				$line[] = array( $x( $i ), $y( $p[0] ) );
 				$dots  .= '<circle class="tmmt-chart-s' . (int) $s . '" cx="' . $x( $i ) . '%" cy="' . $y( $p[0] ) . '%" r="4"/>';
 			}
-			$lines .= count( $line ) > 1 ? '<polyline class="tmmt-chart-line tmmt-chart-l' . (int) $s . '" vector-effect="non-scaling-stroke" points="' . implode( ' ', $line ) . '"/>' : '';
+			$lines .= count( $line ) > 1 ? '<path class="tmmt-chart-line tmmt-chart-l' . (int) $s . '" vector-effect="non-scaling-stroke" d="' . self::curve( $line ) . '"/>' : '';
 		}
 		$tip   = array();
 		$times = '';
@@ -197,7 +226,10 @@ class TMMT_Progress_Charts {
 			$label = TMMT_Recommend_Text::date( $date );
 			$rows  = array();
 			foreach ( $names as $s => $name ) {
-				$rows[] = array( $s, $name, isset( $series[ $s ][ $i ] ) ? $series[ $s ][ $i ][1] : '–' );
+				// Two lines: say "–" for a missing one. More: list only those with a value that day.
+				if ( isset( $series[ $s ][ $i ] ) || count( $names ) <= 2 ) {
+					$rows[] = array( $s, $name, isset( $series[ $s ][ $i ] ) ? $series[ $s ][ $i ][1] : '–' );
+				}
 			}
 			$tip[]  = array(
 				'x'    => $x( $i ),
@@ -207,9 +239,66 @@ class TMMT_Progress_Charts {
 			$times .= '<span style="left:' . $x( $i ) . '%">' . esc_html( $label ) . '</span>';
 		}
 		$out = '<div class="tmmt-plot" role="img" aria-label="' . esc_attr( $aria ) . '" data-tip="' . esc_attr( wp_json_encode( $tip ) ) . '"><div class="tmmt-plot-y" aria-hidden="true">' . $axis . '</div>';
-		// polyline takes no percentages: the lines get their own stretched 100 x 100 box.
+		// A path takes no percentages: the lines get their own stretched 100 x 100 box.
 		$out .= '<div class="tmmt-plot-box"><svg class="tmmt-plot-area" width="100%" height="100%">' . $grid . '<svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" overflow="visible">' . $lines . '</svg>' . $dots . '</svg>';
 		$out .= '<div class="tmmt-plot-tip" hidden></div></div>';
 		return $out . '<div class="tmmt-plot-x" aria-hidden="true">' . $times . '</div></div>';
+	}
+
+	/**
+	 * The General Evaluator's stars per role over time: one line per role, one point per rated meeting. The
+	 * legend gives each role's median. The General Evaluator is never rated, so that role is left out.
+	 *
+	 * @param array $s      Summary (member row).
+	 * @param bool  $shared Whether the viewer may see feedback (a mentor needs the member's consent).
+	 * @return string
+	 */
+	public static function roles( $s, $shared ) {
+		$held = array_diff_key( $s['roles'], array( 'general_evaluator' => true ) );
+		if ( ! $held ) {
+			return '<p class="tmmt-muted">' . esc_html__( 'No roles yet.', 'tm-meeting-tools' ) . '</p>';
+		}
+		if ( ! $shared ) {
+			return TMMT_Progress_View::not_shared();
+		}
+		$ratings = TMMT_Ratings::ge_role_ratings( $s['tm_id'], array_keys( $s['roles'] ) );
+		$medians = TMMT_Ratings::ge_role_medians( $s['tm_id'], array_keys( $s['roles'] ) );
+		$dates   = array();
+		foreach ( array_intersect_key( $ratings, $held ) as $by_date ) {
+			$dates += $by_date;
+		}
+		ksort( $dates );
+		$dates  = array_keys( $dates );
+		$series = array();
+		$names  = array();
+		$legend = '';
+		$colour = 0;
+		foreach ( $held as $role => $r ) {
+			++$colour;
+			$names[ $colour ]  = $r['label'];
+			$series[ $colour ] = array();
+			foreach ( $dates as $i => $date ) {
+				if ( isset( $ratings[ $role ][ $date ] ) ) {
+					$v = $ratings[ $role ][ $date ];
+					$series[ $colour ][ $i ] = array( $v, number_format_i18n( $v, floor( $v ) == $v ? 0 : 1 ) . '★' ); // phpcs:ignore Universal.Operators.StrictComparisons
+				}
+			}
+			/* translators: %d: median stars, 1 to 5. */
+			$spoken  = isset( $medians[ $role ] ) ? sprintf( __( 'median %d of 5 stars', 'tm-meeting-tools' ), $medians[ $role ] ) : '';
+			$median  = isset( $medians[ $role ] )
+				? '<strong title="' . esc_attr( $spoken ) . '"><span aria-hidden="true">' . (int) $medians[ $role ] . '★</span><span class="screen-reader-text">' . esc_html( $spoken ) . '</span></strong>'
+				: '<span class="tmmt-muted">' . esc_html__( 'not rated yet', 'tm-meeting-tools' ) . '</span>';
+			$legend .= '<li><span class="tmmt-key tmmt-key-s' . $colour . '"></span>' . esc_html( $r['label'] ) . ' ' . $median . '</li>';
+		}
+		$chart = '';
+		if ( $dates ) {
+			$ticks = array(
+				1 => '1★',
+				3 => '3★',
+				5 => '5★',
+			);
+			$chart = self::line_chart( $dates, $series, 1, 5, $ticks, __( 'Stars per role over time', 'tm-meeting-tools' ), $names );
+		}
+		return $chart . '<ul class="tmmt-chart-legend tmmt-roles-legend">' . $legend . '</ul>';
 	}
 }

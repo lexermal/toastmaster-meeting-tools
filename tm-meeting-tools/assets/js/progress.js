@@ -226,6 +226,30 @@
 			} );
 			update();
 		} );
+
+		// The sign-up check mark: sent in the background, then the line shows the new state.
+		root.querySelectorAll( 'form.tmmt-take' ).forEach( function ( form ) {
+			form.addEventListener( 'submit', function ( e ) {
+				e.preventDefault();
+				var button = form.querySelector( 'button' );
+				button.disabled = true;
+				fetch( form.getAttribute( 'action' ), { method: 'POST', body: new URLSearchParams( new FormData( form ) ), credentials: 'same-origin' } )
+					.then( function ( response ) {
+						return response.text();
+					} )
+					.then( function ( html ) {
+						var done = new DOMParser().parseFromString( html, 'text/html' ).querySelector( '.tmmt-todo span.tmmt-take' );
+						if ( ! done ) {
+							throw new Error( 'not saved' );
+						}
+						form.replaceWith( done );
+					} )
+					.catch( function () {
+						button.disabled = false;
+						window.alert( t.notSaved );
+					} );
+			} );
+		} );
 	}
 
 	init( document );

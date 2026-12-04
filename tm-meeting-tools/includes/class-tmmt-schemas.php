@@ -351,7 +351,7 @@ class TMMT_Schemas {
 				'created_at' => array( 'type' => 'string' ),
 				'ratings'    => array(
 					'type'        => array( 'object', 'null' ),
-					'description' => 'Star ratings (1 to 5) per criterion: {criteria: {clarity: 4, ...}}; the Speech Evaluator adds comments {criterion: text} and tip.',
+					'description' => 'Star ratings (1 to 5) per criterion: {criteria: {clarity: 4, ...}}; the Speech Evaluator adds comments {criterion: text} and tip. General Evaluator records: {stars: 4}.',
 				),
 			)
 		);

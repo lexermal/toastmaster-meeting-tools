@@ -292,10 +292,6 @@
 	white-space: nowrap;
 }
 
-.tmmt-next-step {
-	font-weight: 600;
-}
-
 .tmmt-badge {
 	font-size: 0.75rem;
 	font-weight: 700;
@@ -356,10 +352,6 @@
 	padding: 0.75rem 1rem;
 	border: 2px solid var(--tmmt-fg);
 	border-radius: var(--tmmt-radius);
-}
-
-.tmmt-card-accent {
-	border-left: 4px solid var(--tmmt-fg);
 }
 
 
@@ -527,4 +519,74 @@
 	white-space: nowrap;
 	padding: 0.35rem 0.75rem;
 	font-size: 0.875rem;
+}
+
+/* Recommendations in the goal card. */
+.tmmt-todo {
+	margin: 0 0 0.5rem;
+	padding-left: 1.2rem;
+}
+
+.tmmt-todo li {
+	margin: 0 0 0.75rem;
+}
+
+.tmmt-progress .tmmt-todo p {
+	margin: 0.1rem 0 0;
+}
+
+/* An open meeting stands out from the card, so it is clear where its summary ends. */
+.tmmt-meeting[open] {
+	margin: 0.5rem -0.5rem;
+	padding: 0 0.5rem;
+	border: 1px solid var(--tmmt-line);
+	border-radius: var(--tmmt-radius);
+	background: var(--tmmt-bg);
+}
+
+.tmmt-todo-line {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+}
+
+.tmmt-take {
+	flex: none;
+	margin: 0;
+}
+
+.tmmt-take-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 2.25rem;
+	height: 2.25rem;
+	padding: 0;
+	border: 1px solid var(--tmmt-fg);
+	border-radius: 50%;
+	background: transparent;
+	color: inherit;
+	cursor: pointer;
+}
+
+.tmmt-take-btn:hover,
+.tmmt-take-btn:focus-visible {
+	background: var(--tmmt-fg);
+	color: var(--tmmt-bg);
+}
+
+.tmmt-take-btn:disabled {
+	opacity: 0.5;
+}
+
+/* Smaller, with room above the level bar. */
+.tmmt-card-head {
+	margin-bottom: 0.75rem;
+}
+
+.tmmt-card-head > .tmmt-btn {
+	min-height: 32px;
+	padding: 0.2rem 0.7rem;
+	font-size: 0.8rem;
 }

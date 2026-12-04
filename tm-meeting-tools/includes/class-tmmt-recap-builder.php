@@ -298,7 +298,7 @@ class TMMT_Recap_Builder {
 	}
 
 	/**
-	 * The General Evaluator's notes on the member's role(s).
+	 * The General Evaluator's stars and notes on the member's role(s).
 	 *
 	 * @param array[] $feedback Member's feedback.
 	 * @return string
@@ -306,8 +306,9 @@ class TMMT_Recap_Builder {
 	private static function ge_notes( $feedback ) {
 		$out = '';
 		foreach ( wp_list_filter( $feedback, array( 'kind' => 'general' ) ) as $n ) {
-			if ( '' !== trim( $n['body'] ) ) {
-				$out .= TMMT_Mail_Html::labelled( $n['about'], $n['body'] );
+			$text = TMMT_Ratings::ge_text( $n );
+			if ( '' !== $text ) {
+				$out .= TMMT_Mail_Html::labelled( $n['about'], $text );
 			}
 		}
 		return '' !== $out ? TMMT_Mail_Html::h( __( 'From the General Evaluator', 'tm-meeting-tools' ) ) . $out : '';

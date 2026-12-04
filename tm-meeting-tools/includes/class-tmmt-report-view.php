@@ -334,6 +334,9 @@ class TMMT_Report_View {
 			}
 			// Feedback from a named role holder says who gave it; audience feedback stays anonymous.
 			$from = 'evaluation' === $r['kind'] && '' !== $r['giver_name'] ? $r['giver_name'] : ( 'general' === $r['kind'] ? __( 'General Evaluator', 'tm-meeting-tools' ) : '' );
+			if ( 'general' === $r['kind'] ) {
+				$r['body'] = TMMT_Ratings::ge_text( $r );
+			}
 			foreach ( array( 'went_well' => 'great', 'potential' => 'pot', 'body' => 'notes' ) as $field => $bucket ) {
 				if ( '' !== trim( $r[ $field ] ) ) {
 					$groups[ $key ][ $bucket ][] = array(

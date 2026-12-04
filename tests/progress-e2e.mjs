@@ -8,6 +8,7 @@
  * Docker and deletes them again.
  *   node tests/progress-e2e.mjs [baseUrl] [screenshotDir]
  */
+import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -109,6 +110,7 @@ try {
 	await page.getByRole( 'button', { name: 'Save goal' } ).click();
 	await page.getByText( 'Saved.' ).waitFor();
 	ok( await page.getByRole( 'heading', { name: /^Goal: Complete Level 2 \(by / } ).isVisible() && page.url().includes( 'path=dynamic-leadership' ), 'goal saved for the selected path' );
+	ok( ! ( await page.getByRole( 'heading', { name: 'Your next step' } ).count() ) && await page.locator( '.tmmt-todo li' ).first().isVisible(), 'recommendations are in the goal card, no next step card' );
 	ok( ! ( await page.getByText( 'Your wishes' ).count() ) && ! ( await page.getByRole( 'link', { name: 'Redo the survey' } ).count() ), 'no "Your wishes" section' );
 	const goalCard = page.locator( '[id^="tmmt-goal-pg"]' ).first();
 	ok( await goalCard.locator( '.tmmt-lvl-track' ).isVisible(), 'level bar in the goal card' );
@@ -156,6 +158,11 @@ try {
 	await page.goto( surveyUrl );
 	ok( ( await page.locator( '#tmmt-freq' ).inputValue() ) === '2months', 'a change in the settings is saved' );
 	await page.getByRole( 'link', { name: 'Cancel' } ).click();
+
+	// Export: a CSV of the own meetings.
+	const [ download ] = await Promise.all( [ page.waitForEvent( 'download' ), page.getByRole( 'link', { name: 'Export data' } ).click() ] );
+	const csv = readFileSync( await download.path(), 'utf8' ).trim().split( '\n' );
+	ok( download.suggestedFilename().endsWith( '.csv' ) && csv[ 0 ].includes( 'Evaluator Clarity' ) && csv[ 0 ].includes( '""um""' ) && csv.length > 1, 'export: CSV with one row per meeting and a column per value' );
 
 	// Meetings: own feedback per meeting.
 	await page.locator( '.tmmt-meeting summary', { hasText: 'Oct' } ).first().click();

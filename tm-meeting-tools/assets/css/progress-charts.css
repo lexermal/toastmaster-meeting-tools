@@ -263,3 +263,94 @@ circle.tmmt-chart-s2 {
 	dominant-baseline: central;
 	pointer-events: none;
 }
+
+/* Further line colours (roles chart); 1 and 2 are above. */
+circle.tmmt-chart-s3 {
+	fill: #00a888;
+	stroke: var(--tmmt-surface);
+	stroke-width: 2;
+}
+
+.tmmt-chart-l3 {
+	stroke: #00a888;
+}
+
+.tmmt-key-s3 {
+	background: #00a888;
+	height: 0.6rem;
+}
+
+circle.tmmt-chart-s4 {
+	fill: #9b5de5;
+	stroke: var(--tmmt-surface);
+	stroke-width: 2;
+}
+
+.tmmt-chart-l4 {
+	stroke: #9b5de5;
+}
+
+.tmmt-key-s4 {
+	background: #9b5de5;
+	height: 0.6rem;
+}
+
+circle.tmmt-chart-s5 {
+	fill: #e0b020;
+	stroke: var(--tmmt-surface);
+	stroke-width: 2;
+}
+
+.tmmt-chart-l5 {
+	stroke: #e0b020;
+}
+
+.tmmt-key-s5 {
+	background: #e0b020;
+	height: 0.6rem;
+}
+
+circle.tmmt-chart-s6 {
+	fill: #e0457b;
+	stroke: var(--tmmt-surface);
+	stroke-width: 2;
+}
+
+.tmmt-chart-l6 {
+	stroke: #e0457b;
+}
+
+.tmmt-key-s6 {
+	background: #e0457b;
+	height: 0.6rem;
+}
+
+circle.tmmt-chart-s7 {
+	fill: #4cb5d9;
+	stroke: var(--tmmt-surface);
+	stroke-width: 2;
+}
+
+.tmmt-chart-l7 {
+	stroke: #4cb5d9;
+}
+
+.tmmt-key-s7 {
+	background: #4cb5d9;
+	height: 0.6rem;
+}
+
+circle.tmmt-chart-s8 {
+	fill: #8a6d4b;
+	stroke: var(--tmmt-surface);
+	stroke-width: 2;
+}
+
+.tmmt-chart-l8 {
+	stroke: #8a6d4b;
+}
+
+.tmmt-key-s8 {
+	background: #8a6d4b;
+	height: 0.6rem;
+}

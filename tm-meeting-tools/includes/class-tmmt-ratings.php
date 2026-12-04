@@ -175,15 +175,88 @@ class TMMT_Ratings {
 	}
 
 	/**
+	 * The General Evaluator's stars on one of their records (ratings {stars: 1-5}), 0 when not rated.
+	 *
+	 * @param array $row Feedback record of kind "general".
+	 * @return int
+	 */
+	public static function ge_stars( $row ) {
+		return isset( $row['ratings']['stars'] ) ? max( 0, min( 5, (int) $row['ratings']['stars'] ) ) : 0;
+	}
+
+	/**
+	 * Stars and notes of a General Evaluator record as plain text, the stars on their own first line.
+	 *
+	 * @param array $row Feedback record of kind "general".
+	 * @return string '' when it has neither.
+	 */
+	public static function ge_text( $row ) {
+		$n = self::ge_stars( $row );
+		return trim( ( $n ? self::stars( $n ) : '' ) . "\n" . trim( $row['body'] ) );
+	}
+
+	/**
+	 * The General Evaluator's stars per role the member held, over time.
+	 *
+	 * @param string   $tm_id Member.
+	 * @param string[] $held  Role keys the member's page lists.
+	 * @return array<string,array> Role key => meeting date => stars (the average when a meeting has more than one).
+	 */
+	public static function ge_role_ratings( $tm_id, $held ) {
+		global $wpdb;
+		// Topic => role key. Setup, Meet and Greet, Opening, Break, Closing and Overall are no role in that list.
+		$roles  = array(
+			'toastmaster' => 'toastmaster',
+			'ah_counter'  => 'ah_counter',
+			'grammarian'  => 'grammarian',
+			'timer'       => 'timekeeper',
+			'tt_master'   => 'tt_master',
+			'evaluator'   => 'evaluator',
+		);
+		$topics = array_flip( tmmt_ge_topics() );
+		$table  = tmmt_table( 'feedback' );
+		$m      = tmmt_table( 'meetings' );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names only.
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT x.about, x.ratings, m.meeting_date FROM $table x JOIN $m m ON m.id = x.meeting_id WHERE x.kind = 'general' AND x.tm_id = %s AND x.ratings IS NOT NULL ORDER BY m.meeting_date, x.id", $tm_id ), ARRAY_A );
+		$by   = array();
+		foreach ( $rows as $r ) {
+			$topic = isset( $topics[ $r['about'] ] ) ? $topics[ $r['about'] ] : '';
+			$n     = self::ge_stars( array( 'ratings' => json_decode( $r['ratings'], true ) ) );
+			if ( ! $n || ! isset( $roles[ $topic ] ) ) {
+				continue;
+			}
+			$role = $roles[ $topic ];
+			// The combined "Grammarian and Ah-Counter" role is listed as Grammarian only.
+			if ( 'ah_counter' === $role && ! in_array( $role, $held, true ) ) {
+				$role = 'grammarian';
+			}
+			$by[ $role ][ $r['meeting_date'] ][] = $n;
+		}
+		return array_map( static fn( $dates ) => array_map( static fn( $v ) => array_sum( $v ) / count( $v ), $dates ), $by );
+	}
+
+	/**
+	 * Median of the General Evaluator's stars per role the member held, one value per meeting. One rater, so it
+	 * shows from the first rating.
+	 *
+	 * @param string   $tm_id Member.
+	 * @param string[] $held  Role keys the member's page lists.
+	 * @return array<string,int> Role key => stars.
+	 */
+	public static function ge_role_medians( $tm_id, $held ) {
+		return array_map( static fn( $v ) => self::median( array_map( 'round', array_values( $v ) ), 1 ), self::ge_role_ratings( $tm_id, $held ) );
+	}
+
+	/**
 	 * Median of whole-star ratings, or null below MIN_AUDIENCE ratings. With an even count the lower of
 	 * the two middle values: a whole star that never flatters, and one 1 against one 5 can't move it.
 	 *
 	 * @param int[] $values Ratings.
 	 * @return int|null
 	 */
-	public static function median( $values ) {
+	public static function median( $values, $min = self::MIN_AUDIENCE ) {
 		$values = array_values( array_map( 'intval', (array) $values ) );
-		if ( count( $values ) < self::MIN_AUDIENCE ) {
+		if ( count( $values ) < $min ) {
 			return null;
 		}
 		sort( $values );

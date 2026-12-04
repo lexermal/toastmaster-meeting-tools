@@ -234,6 +234,7 @@ foreach ( $ge as $topic => $n ) {
 			'topic'       => $topic,
 			'person_name' => $n[0],
 			'body'        => $n[1],
+			'stars'       => 3 + strlen( $topic ) % 3,
 		)
 	);
 }
@@ -251,6 +252,7 @@ foreach ( $ev_notes as $label => $text ) {
 			'agenda_item_id' => $by[ $label ]['id'],
 			'person_name'    => $by[ $label ]['person_name'],
 			'body'           => $text,
+			'stars'          => 3 + (int) substr( $label, -1 ) % 3,
 		)
 	);
 }

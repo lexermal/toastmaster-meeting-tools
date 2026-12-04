@@ -129,6 +129,9 @@ class TMMT_Progress_Page {
 		if ( 'POST' === ( isset( $_SERVER['REQUEST_METHOD'] ) ? $_SERVER['REQUEST_METHOD'] : '' ) && isset( $_POST['tmmt_action'] ) ) {
 			self::handle_post( wp_unslash( $_POST ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- cleaned per field.
 		}
+		if ( isset( $_GET['export'] ) && self::viewer() ) {
+			TMMT_Progress_Export::send( self::viewer() );
+		}
 		// phpcs:enable
 	}
 
@@ -315,6 +318,21 @@ class TMMT_Progress_Page {
 			}
 			$target = reset( $mentee );
 			$by     = 'mentor';
+		}
+		if ( 'take' === $action ) {
+			// The check button: the slot comes from the stored recommendation, never from the form. The click is
+			// the confirmation; a sign-up already asked for is not asked again.
+			$next = TMMT_Progress_View::summary( $viewer['tm_id'] )['recommendation']['next'];
+			$ok   = TMMT_Progress_Next::bookable( $viewer['tm_id'], $next );
+			if ( $ok && '' === TMMT_Take_Role::requested( $viewer['tm_id'], $next['slot'] ) ) {
+				$code = TMMT_Take_Role::create( $viewer['tm_id'], $next['slot'] );
+				$ok   = ! is_wp_error( $code );
+				if ( $ok ) {
+					TMMT_Take_Role::confirm( $code );
+				}
+			}
+			wp_safe_redirect( $ok ? $back : add_query_arg( 'tmmt_msg', 'expired', $back ) );
+			exit;
 		}
 		$path   = isset( $post['path'] ) ? sanitize_key( $post['path'] ) : '';
 		$result = true;

@@ -211,7 +211,7 @@ class TMMT_Progress_View {
 		$key       = sanitize_key( $member['tm_id'] );
 		$row       = '' !== $path ? self::path_row( $member['tm_id'], $path ) : null;
 		if ( ! $row ) {
-			$out .= self::section( 'tmmt-goal-' . $key, __( 'Goal', 'tm-meeting-tools' ), '<p class="tmmt-muted">' . esc_html( $as_mentor ? __( 'No Pathways path yet.', 'tm-meeting-tools' ) : __( 'We don\'t know your Pathways path yet. Tell us in the survey to see your progress and set a goal.', 'tm-meeting-tools' ) ) . '</p>' . ( $as_mentor ? '' : '<p class="tmmt-actions"><a class="tmmt-btn tmmt-btn--primary" href="' . esc_url( TMMT_Progress_Page::link( array( 'survey' => '1' ) ) ) . '">' . esc_html__( 'Open the survey', 'tm-meeting-tools' ) . '</a></p>' ) );
+			$out .= self::section( 'tmmt-goal-' . $key, __( 'Goal', 'tm-meeting-tools' ), '<p class="tmmt-muted">' . esc_html( $as_mentor ? __( 'No Pathways path yet.', 'tm-meeting-tools' ) : __( 'We don\'t know your Pathways path yet. Tell us in the survey to see your progress and set a goal.', 'tm-meeting-tools' ) ) . '</p>' . ( $as_mentor ? '' : '<p class="tmmt-actions"><a class="tmmt-btn tmmt-btn--primary" href="' . esc_url( TMMT_Progress_Page::link( array( 'survey' => '1' ) ) ) . '">' . esc_html__( 'Open the survey', 'tm-meeting-tools' ) . '</a></p>' ) . TMMT_Progress_Next::render( $viewer, $s, $as_mentor, $shared ) );
 		} else {
 			$goal   = $row['goal'];
 			/* translators: 1: the goal, e.g. "Complete Level 2", 2: date. */
@@ -225,20 +225,17 @@ class TMMT_Progress_View {
 			if ( ! $as_mentor && $goal && 'contest' === $goal['goal_type'] && 'done' !== $goal['status'] ) {
 				$body .= '<div class="tmmt-actions">' . TMMT_Progress_Forms::open( 'goal_done', $viewer, array( 'path' => $path ), 'tmmt-inline' ) . '<button type="submit" class="tmmt-btn">' . esc_html__( 'Mark as done', 'tm-meeting-tools' ) . '</button></form></div>';
 			}
-			$body .= TMMT_Progress_Sections::level( $row['progress'] );
+			$body .= TMMT_Progress_Next::render( $viewer, $s, $as_mentor, $shared ) . TMMT_Progress_Sections::level( $row['progress'] );
 			// The change button sits in the card's top right corner, next to the heading.
 			$button = TMMT_Progress_Forms::goal( $viewer, $path, $goal, $as_mentor ? $member['tm_id'] : '' );
 			$out   .= self::section( 'tmmt-goal-' . $key, $title, $body, '', $button );
-		}
-		$out .= self::recommendation( $s, $as_mentor, $shared );
-		if ( $row ) {
 		}
 		$out .= TMMT_Progress_Meetings::upcoming( $member );
 		$out .= '<div class="tmmt-grid">';
 		$out .= self::section( 'tmmt-activity-' . $key, __( 'Speeches and roles', 'tm-meeting-tools' ), TMMT_Progress_Charts::activity( $s ) );
 		$out .= self::section( 'tmmt-ratings-' . $key, __( 'Speech ratings over time', 'tm-meeting-tools' ), $shared ? TMMT_Progress_Charts::ratings( $member['tm_id'] ) : self::not_shared() );
 		$out .= self::section( 'tmmt-fillers-' . $key, __( 'Filler words per minute', 'tm-meeting-tools' ), $shared ? TMMT_Filler_Chart::render( $s['fillers'] ) : self::not_shared() );
-		return $out . '</div>' . TMMT_Progress_Sections::roles( $s ) . TMMT_Progress_Meetings::history( $viewer, $member, $meeting );
+		return $out . '</div>' . self::section( 'tmmt-roles-' . $key, __( 'Roles', 'tm-meeting-tools' ), TMMT_Progress_Charts::roles( $s, $shared ) ) . TMMT_Progress_Meetings::history( $viewer, $member, $meeting );
 	}
 
 	/**
@@ -283,30 +280,6 @@ class TMMT_Progress_View {
 	 */
 	public static function not_shared() {
 		return '<p class="tmmt-muted tmmt-not-shared">' . esc_html__( 'Not shared', 'tm-meeting-tools' ) . '</p>';
-	}
-
-	/**
-	 * Latest recommendation: next step and tips.
-	 *
-	 * @param array $s         Summary.
-	 * @param bool  $as_mentor Mentor view.
-	 * @param bool  $shared    Whether this viewer may see feedback.
-	 * @return string
-	 */
-	private static function recommendation( $s, $as_mentor, $shared ) {
-		$r    = $s['recommendation'];
-		$body = '<p class="tmmt-next-step">' . esc_html( TMMT_Recommend_Text::next_step( $r['next'] ) ) . '</p>';
-		if ( ! empty( $r['next']['resource'] ) ) {
-			$body .= self::resource( $r['next']['resource'] );
-		}
-		// Praise and tips come from ratings, filler counts and timing: a mentor needs the mentee's consent.
-		foreach ( $shared ? $r['praise'] : array() as $p ) {
-			$body .= '<p>' . esc_html( TMMT_Recommend_Text::praise( $p ) ) . '</p>';
-		}
-		foreach ( $shared ? $r['tips'] : array() as $tip ) {
-			$body .= '<p>' . esc_html( TMMT_Recommend_Text::tip( $tip ) ) . '</p>' . ( $tip['resource'] ? self::resource( $tip['resource'] ) : '' );
-		}
-		return self::section( 'tmmt-next-' . sanitize_key( $s['tm_id'] ), $as_mentor ? __( 'Next step', 'tm-meeting-tools' ) : __( 'Your next step', 'tm-meeting-tools' ), $body, 'tmmt-card-accent' );
 	}
 
 	/**

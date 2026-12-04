@@ -166,6 +166,22 @@ class TMMT_Take_Role {
 	}
 
 	/**
+	 * Where this member's latest sign-up for a slot stands, from whichever link or button made it.
+	 *
+	 * @param string $tm_id Member.
+	 * @param array  $slot  es_meeting_id, es_role_item_id, slot.
+	 * @return string '' when never asked, else pending|assigned|taken|failed.
+	 */
+	public static function requested( $tm_id, $slot ) {
+		foreach ( array_reverse( self::codes(), true ) as $code => $c ) {
+			if ( $c['tm_id'] === (string) $tm_id && '' !== $c['request'] && $c['es_meeting_id'] === (string) $slot['es_meeting_id'] && $c['es_role_item_id'] === (string) $slot['es_role_item_id'] && (int) $c['slot'] === (int) $slot['slot'] ) {
+				return self::state( (string) $code )['state'];
+			}
+		}
+		return '';
+	}
+
+	/**
 	 * Books the slot: one take_role request per code, ever (single use). A second call changes nothing.
 	 *
 	 * @param string $code Code.

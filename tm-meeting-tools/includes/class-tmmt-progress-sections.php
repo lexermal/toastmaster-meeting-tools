@@ -1,6 +1,6 @@
 <?php
 /**
- * Sections of the progress page: level and projects, and roles held.
+ * Sections of the progress page: level and projects, and the timing of a talk.
  *
  * @package TM_Meeting_Tools
  */
@@ -11,18 +11,6 @@ defined( 'ABSPATH' ) || exit;
  * Progress page sections.
  */
 class TMMT_Progress_Sections {
-
-	/**
-	 * A section with a heading.
-	 *
-	 * @param string $id    Anchor.
-	 * @param string $title Heading.
-	 * @param string $body  HTML.
-	 * @return string
-	 */
-	private static function section( $id, $title, $body ) {
-		return '<section class="tmmt-card" id="' . esc_attr( $id ) . '" aria-labelledby="' . esc_attr( $id ) . '-h"><h3 class="tmmt-h3" id="' . esc_attr( $id ) . '-h">' . esc_html( $title ) . '</h3>' . $body . '</section>';
-	}
 
 	/**
 	 * The goal card's fold: next project and every level. The current level's bar is drawn by the charts.
@@ -96,29 +84,5 @@ class TMMT_Progress_Sections {
 			$text .= ' ' . sprintf( __( '(green %1$s, red %2$s)', 'tm-meeting-tools' ), tmmt_format_time( $green ), tmmt_format_time( $red ) );
 		}
 		return '<span class="tmmt-timing tmmt-timing-' . esc_attr( (string) $verdict ) . '">' . esc_html( $text . ( $verdict && isset( $labels[ $verdict ] ) ? ' · ' . $labels[ $verdict ] : '' ) ) . '</span>';
-	}
-
-	/**
-	 * Roles held with how often and "last time: N days ago".
-	 *
-	 * @param array $s Summary.
-	 * @return string
-	 */
-	public static function roles( $s ) {
-		$out = '';
-		if ( $s['roles'] ) {
-			$out .= '<ul class="tmmt-list">';
-			foreach ( $s['roles'] as $r ) {
-				/* translators: 1: how often, 2: role, e.g. "3x Toastmaster". */
-				$what = sprintf( __( '%1$dx %2$s', 'tm-meeting-tools' ), $r['count'], $r['label'] );
-				/* translators: %d: days. */
-				$ago  = sprintf( _n( 'last time: %d day ago', 'last time: %d days ago', $r['days_since'], 'tm-meeting-tools' ), $r['days_since'] );
-				$out .= '<li class="tmmt-row"><span>' . esc_html( $what ) . '</span><span class="tmmt-muted">' . esc_html( $ago ) . '</span></li>';
-			}
-			$out .= '</ul>';
-		} else {
-			$out .= '<p class="tmmt-muted">' . esc_html__( 'No roles yet.', 'tm-meeting-tools' ) . '</p>';
-		}
-		return self::section( 'tmmt-roles-' . sanitize_key( $s['tm_id'] ), __( 'Roles', 'tm-meeting-tools' ), $out );
 	}
 }

@@ -264,13 +264,14 @@ class TMMT_Abilities_Tools {
 		TMMT_Abilities::add(
 			'save-general-evaluation',
 			__( 'Save General Evaluator notes', 'tm-meeting-tools' ),
-			__( 'Saves the General Evaluator\'s notes on one role, evaluator or agenda section, replacing earlier notes on it for this meeting. Empty notes remove them.', 'tm-meeting-tools' ),
+			__( 'Saves the General Evaluator\'s star rating and notes on one role, evaluator or agenda section for this meeting. A field left out keeps its saved value; with neither left the record is removed.', 'tm-meeting-tools' ),
 			$s::input(
 				array(
 					'meeting_id'  => $s::int( 'Meeting ID.', 1 ),
 					'topic'       => $s::enum( 'What the notes are about.', array_keys( tmmt_ge_topics() ) ),
 					'person_name' => $s::str( 'Who holds the role (empty for a section).' ),
 					'body'        => $s::str( 'The notes.', 5000 ),
+					'stars'       => $s::int( 'How well it went, 1 to 5 stars.', 1 ) + array( 'maximum' => 5 ),
 					'agenda_item_id' => $s::int( 'The evaluator\'s agenda item (required for topic evaluator).' ),
 				),
 				array( 'meeting_id', 'topic' )
