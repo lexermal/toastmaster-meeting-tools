@@ -138,7 +138,7 @@ class TMMT_Sync {
 	/**
 	 * Fills the agenda slots. A slot is found by its easy-Speak role item and slot, else it takes the
 	 * first agenda item of that agenda point that no easy-Speak slot holds yet (the standard agenda's
-	 * empty lines), else it is added after the last item of that agenda point. Items added on the day
+	 * empty lines), else it is added after the last item of that agenda point (a first Table Topic slot after the Table Topics Master). Items added on the day
 	 * (table topic speakers from the timer) are never touched.
 	 *
 	 * @param int     $meeting_id Meeting.
@@ -182,6 +182,12 @@ class TMMT_Sync {
 			if ( ! $id ) {
 				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name only.
 				$after = (int) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $table WHERE meeting_id = %d AND role_type_id = %d ORDER BY position DESC, id DESC LIMIT 1", $meeting_id, $role['id'] ) );
+				// The first Table Topic slot of a meeting goes with the Table Topics, not to the end of the
+				// agenda, where it would open a second Table Topics section.
+				if ( ! $after && 'table_topic' === $role['category'] ) {
+					$tt    = array_filter( TMMT_Meetings::items( $meeting_id ), static fn( $i ) => 'table_topic' === $i['category'] );
+					$after = $tt ? end( $tt )['id'] : 0;
+				}
 				$added = TMMT_Meetings::add_item( $meeting_id, array( 'role_type_id' => $role['id'] ) + ( $after ? array( 'after_item_id' => $after ) : array() ) );
 				if ( is_wp_error( $added ) ) {
 					$warnings[] = $added->get_error_message();
