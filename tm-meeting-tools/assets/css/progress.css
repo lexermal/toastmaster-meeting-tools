@@ -412,7 +412,7 @@
 
 .tmmt-meeting > summary {
 	display: grid;
-	grid-template-columns: 6.5rem 1fr auto;
+	grid-template-columns: 1fr auto;
 	gap: 0.5rem;
 	align-items: center;
 	min-height: 44px;
@@ -425,7 +425,7 @@
 	display: none;
 }
 
-.tmmt-meeting > summary:hover .tmmt-meeting-what {
+.tmmt-meeting > summary:hover .tmmt-meeting-title {
 	text-decoration: underline;
 }
 
@@ -443,13 +443,39 @@
 	border-top: 1px dashed var(--tmmt-line);
 }
 
+.tmmt-meeting-main,
+.tmmt-meeting-date,
+.tmmt-meeting-title {
+	display: block;
+}
+
 .tmmt-meeting-date {
 	color: var(--tmmt-muted);
+	font-size: 0.75rem;
 	font-variant-numeric: tabular-nums;
 }
 
-.tmmt-meeting-what {
+.tmmt-meeting-title {
 	font-weight: 600;
+}
+
+.tmmt-meeting-roles {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.15rem 1rem;
+	font-size: 0.875rem;
+}
+
+.tmmt-meeting-role {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0 0.6rem;
+}
+
+.tmmt-meeting-stars {
+	color: var(--tmmt-muted);
+	white-space: nowrap;
 }
 
 .tmmt-chevron {
@@ -512,4 +538,8 @@
 .tmmt-progress a.tmmt-mentee:hover,
 .tmmt-progress a.tmmt-mentee:focus-visible {
 	border-color: var(--tmmt-fg);
+}
+
+.tmmt-meeting-stars .tmmt-star-on {
+	color: var(--tmmt-fg);
 }

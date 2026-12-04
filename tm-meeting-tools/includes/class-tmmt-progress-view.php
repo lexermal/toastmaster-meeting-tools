@@ -228,12 +228,12 @@ class TMMT_Progress_View {
 		$out .= self::recommendation( $s, $as_mentor, $shared );
 		if ( $row ) {
 		}
-		$out .= TMMT_Progress_Meetings::render( $viewer, $member, $meeting, $args );
+		$out .= TMMT_Progress_Meetings::upcoming( $member );
 		$out .= '<div class="tmmt-grid">';
 		$out .= self::section( 'tmmt-activity-' . $key, __( 'Speeches and roles per month', 'tm-meeting-tools' ), TMMT_Progress_Charts::activity( $member['tm_id'] ) );
 		$out .= self::section( 'tmmt-ratings-' . $key, __( 'Speech ratings over time', 'tm-meeting-tools' ), $shared ? TMMT_Progress_Charts::ratings( $member['tm_id'] ) : self::not_shared() );
 		$out .= self::section( 'tmmt-fillers-' . $key, __( 'Filler words per minute', 'tm-meeting-tools' ), $shared ? TMMT_Filler_Chart::render( $s['fillers'] ) : self::not_shared() );
-		return $out . '</div>' . TMMT_Progress_Sections::roles( $s );
+		return $out . '</div>' . TMMT_Progress_Sections::roles( $s ) . TMMT_Progress_Meetings::history( $viewer, $member, $meeting );
 	}
 
 	/**

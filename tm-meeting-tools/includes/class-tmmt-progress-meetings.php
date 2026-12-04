@@ -17,40 +17,42 @@ defined( 'ABSPATH' ) || exit;
 class TMMT_Progress_Meetings {
 
 	/**
-	 * Roles coming up and the accordion.
+	 * The accordion of past meetings.
 	 *
 	 * @param array $viewer  Member viewing.
 	 * @param array $member  Member shown.
 	 * @param int   $meeting Meeting to open (0 = list).
-	 * @param array $args    Link args of this view (tab, mentee).
 	 * @return string
 	 */
-	public static function render( $viewer, $member, $meeting, $args ) {
+	public static function history( $viewer, $member, $meeting ) {
 		$shared = $viewer['tm_id'] === $member['tm_id'] || $member['consent_feedback'];
-		$list   = self::meetings( $member['tm_id'] );
-		return self::upcoming( $member ) . self::listing( $member, $list, $shared, $meeting, $viewer['tm_id'] === $member['tm_id'] );
+		return self::listing( $member, self::meetings( $member['tm_id'] ), $shared, $meeting, $viewer['tm_id'] === $member['tm_id'] );
 	}
 
 	/**
 	 * Past meetings the member took part in, newest first.
 	 *
 	 * @param string $tm_id Member.
-	 * @return array<int,array> meeting_id => meeting_id, date, source, what (labels).
+	 * @return array<int,array> meeting_id => meeting_id, date, source, what (labels), speeches (agenda item IDs).
 	 */
 	public static function meetings( $tm_id ) {
 		$today = current_time( 'Y-m-d' );
 		$out   = array();
-		$add   = static function ( $id, $date, $source, $label ) use ( &$out ) {
+		$add   = static function ( $id, $date, $source, $label, $speech = 0 ) use ( &$out ) {
 			if ( ! isset( $out[ $id ] ) ) {
 				$out[ $id ] = array(
 					'meeting_id' => $id,
 					'date'       => $date,
 					'source'     => $source,
 					'what'       => array(),
+					'speeches'   => array(),
 				);
 			}
 			if ( '' !== $label && ! in_array( $label, $out[ $id ]['what'], true ) ) {
 				$out[ $id ]['what'][] = $label;
+			}
+			if ( $speech ) {
+				$out[ $id ]['speeches'][ $speech ] = $speech;
 			}
 		};
 		foreach ( TMMT_Member_Data::items( $tm_id ) as $i ) {
@@ -58,13 +60,15 @@ class TMMT_Progress_Meetings {
 				continue;
 			}
 			$label = $i['role'] ? TMMT_Role_Ladder::label( $i['role'] ) : $i['role_name'];
+			$speech = 0;
 			if ( '' !== $i['project'] || 'speaker' === $i['role'] ) {
-				$label = __( 'Speech', 'tm-meeting-tools' );
+				$label  = __( 'Speech', 'tm-meeting-tools' );
+				$speech = $i['item_id'];
 			} elseif ( 'table_topic' === $i['role'] ) {
 				// Same label as the talk below, so one answer isn't listed twice.
 				$label = __( 'Table Topics', 'tm-meeting-tools' );
 			}
-			$add( $i['meeting_id'], $i['date'], $i['source'], $label );
+			$add( $i['meeting_id'], $i['date'], $i['source'], $label, $speech );
 		}
 		// Table Topics answers counted by name only have no agenda link to the member.
 		foreach ( TMMT_Member_Data::talks( $tm_id ) as $t ) {
@@ -80,7 +84,7 @@ class TMMT_Progress_Meetings {
 	 * @param array $member Member.
 	 * @return string
 	 */
-	private static function upcoming( $member ) {
+	public static function upcoming( $member ) {
 		$s = TMMT_Progress_View::summary( $member['tm_id'] );
 		if ( ! $s['upcoming_roles'] ) {
 			return '';
@@ -105,14 +109,46 @@ class TMMT_Progress_Meetings {
 	private static function listing( $member, $list, $shared, $open, $own ) {
 		$body = '';
 		foreach ( $list as $id => $m ) {
-			$date  = TMMT_Recommend_Text::date( $m['date'] ) . ' ' . wp_date( 'Y', strtotime( $m['date'] . ' 12:00' ) );
-			$body .= '<details class="tmmt-meeting" id="tmmt-meeting-' . (int) $id . '"' . ( (int) $id === $open ? ' open' : '' ) . '><summary><span class="tmmt-meeting-date">' . esc_html( $date ) . '</span><span class="tmmt-meeting-what">' . esc_html( implode( ', ', $m['what'] ) ) . '</span><span class="tmmt-chevron" aria-hidden="true">›</span></summary>';
+			$date    = TMMT_Recommend_Text::date( $m['date'] ) . ' ' . wp_date( 'Y', strtotime( $m['date'] . ' 12:00' ) );
+			$meeting = TMMT_Meetings::get( $id, false );
+			$theme   = $meeting ? trim( (string) $meeting['theme'] ) : '';
+			// easy-Speak writes "TBA" until a theme is chosen; imported meetings have none.
+			$theme = '' === $theme || 'TBA' === strtoupper( $theme ) ? __( 'Meeting', 'tm-meeting-tools' ) : $theme;
+			$body .= '<details class="tmmt-meeting" id="tmmt-meeting-' . (int) $id . '"' . ( (int) $id === $open ? ' open' : '' ) . '><summary><span class="tmmt-meeting-main"><span class="tmmt-meeting-date">' . esc_html( $date ) . '</span><span class="tmmt-meeting-title">' . esc_html( $theme ) . '</span>' . self::roles_line( $m, $shared ) . '</span><span class="tmmt-chevron" aria-hidden="true">›</span></summary>';
 			$body .= '<div class="tmmt-meeting-body">' . self::detail( $member, $m, $shared ) . '</div></details>';
 		}
 		if ( '' === $body ) {
 			$body = '<p class="tmmt-muted">' . esc_html__( 'No meetings with a role or a speech yet.', 'tm-meeting-tools' ) . '</p>';
 		}
 		return TMMT_Progress_View::section( 'tmmt-meetings' . ( $own ? '' : '-' . sanitize_key( $member['tm_id'] ) ), $own ? __( 'Your meetings', 'tm-meeting-tools' ) : __( 'Meetings', 'tm-meeting-tools' ), $body );
+	}
+
+	/**
+	 * What the member did, each speech with its overall stars (average of the rated criteria). Evaluator
+	 * and audience stay apart. Only speeches are rated; other roles have no stars.
+	 *
+	 * @param array $m      From meetings().
+	 * @param bool  $shared Feedback may be shown.
+	 * @return string
+	 */
+	private static function roles_line( $m, $shared ) {
+		$stars = '';
+		foreach ( $shared ? $m['speeches'] : array() as $item ) {
+			$r = TMMT_Member_Data::ratings( $item );
+			foreach ( array(
+				'evaluator' => __( 'Evaluator', 'tm-meeting-tools' ),
+				'audience'  => __( 'Audience', 'tm-meeting-tools' ),
+			) as $key => $name ) {
+				if ( $r[ $key ] ) {
+					$stars .= '<span class="tmmt-meeting-stars">' . esc_html( $name ) . ' ' . TMMT_Ratings::stars_html( (int) round( array_sum( $r[ $key ] ) / count( $r[ $key ] ) ) ) . '</span>';
+				}
+			}
+		}
+		$out = '';
+		foreach ( $m['what'] as $label ) {
+			$out .= '<span class="tmmt-meeting-role"><span>' . esc_html( $label ) . '</span>' . ( __( 'Speech', 'tm-meeting-tools' ) === $label ? $stars : '' ) . '</span>';
+		}
+		return '<span class="tmmt-meeting-roles">' . $out . '</span>';
 	}
 
 	/**
