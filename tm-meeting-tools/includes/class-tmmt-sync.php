@@ -138,7 +138,8 @@ class TMMT_Sync {
 	/**
 	 * Fills the agenda slots. A slot is found by its easy-Speak role item and slot, else it takes the
 	 * first agenda item of that agenda point that no easy-Speak slot holds yet (the standard agenda's
-	 * empty lines), else it is added after the last item of that agenda point (a first Table Topic slot after the Table Topics Master). Items added on the day
+	 * empty lines), else it is added after the last item of that agenda point (a first Table Topic slot after the Table Topics Master).
+	 * Speaker and evaluator slots nobody needs are removed afterwards. Items added on the day
 	 * (table topic speakers from the timer) are never touched.
 	 *
 	 * @param int     $meeting_id Meeting.
@@ -198,7 +199,32 @@ class TMMT_Sync {
 			$taken[ $id ] = true;
 			self::fill_item( $id, $es_item, $slot, $raw );
 		}
+		self::remove_unused_slots( $meeting_id );
 		return $warnings;
+	}
+
+	/**
+	 * Takes the speaker and evaluator slots nobody needs off the agenda, so no tool lists them. A later
+	 * sync adds a slot again once someone signs up. A slot with a speech title or recorded results stays.
+	 *
+	 * @param int $meeting_id Meeting.
+	 */
+	private static function remove_unused_slots( $meeting_id ) {
+		global $wpdb;
+		$agenda = TMMT_Meetings::items( $meeting_id );
+		$unused = TMMT_Meetings::unused_slots( $agenda );
+		foreach ( $agenda as $item ) {
+			if ( ! in_array( $item['id'], $unused, true ) || '' !== $item['speech_title'] ) {
+				continue;
+			}
+			foreach ( array( 'timings', 'filler_counts', 'feedback' ) as $table ) {
+				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name only.
+				if ( $wpdb->get_var( $wpdb->prepare( 'SELECT 1 FROM ' . tmmt_table( $table ) . ' WHERE agenda_item_id = %d LIMIT 1', $item['id'] ) ) ) {
+					continue 2;
+				}
+			}
+			TMMT_Meetings::remove_item( $item['id'] );
+		}
 	}
 
 	/**

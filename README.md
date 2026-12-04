@@ -12,7 +12,7 @@ It was built for [Malmö Toastmasters](https://malmo-tm.infinityfreeapp.com) but
 
 ### On the meeting page (phones)
 
-- **Agenda**: the meeting split into Meet and Greet, Introduction, Speeches, Break, Table Topics and Feedback, with the planned start time of each part. The meeting text above it shows two lines, with "Show more" for the rest. Empty speaker and evaluator slots take no time (at least one of each is always counted), and Table Topic speakers are part of the Table Topics Master's 11 minutes. Each prepared speech has a "Give Feedback" button.
+- **Agenda**: the meeting split into Meet and Greet, Introduction, Speeches, Break, Table Topics and Feedback, with the planned start time of each part. The meeting text above it shows two lines, with "Show more" for the rest. Speaker slots without a speaker, and open evaluator slots beyond one per speech, take no time (the easy-Speak sync leaves them off the agenda altogether; one of each always stays), and Table Topic speakers are part of the Table Topics Master's 11 minutes. Each prepared speech has a "Give Feedback" button.
 - **Timer** (timekeeper):
   - Steps through the timed agenda points, with Previous / Next buttons and a dropdown to jump.
   - Tap to start and stop, with a full-screen green / yellow / red signal and vibration on every colour change. The screen stays awake.
@@ -30,7 +30,7 @@ It was built for [Malmö Toastmasters](https://malmo-tm.infinityfreeapp.com) but
   - Notes per meeting part, in agenda order: Setup, Meet and Greet, Opening, Toastmaster, Break, Table Topics Master, each evaluator, Ah-Counter, Grammarian, Timer, Closing and Overall impression.
   - Three guiding questions per part for inspiration.
   - Notes save while typing.
-- **Audience feedback**: anonymous "What did they do great?" and "Where do they have potential?" for each prepared speech. No login needed. It is protected by a form nonce, a honeypot field and rate limiting.
+- **Audience feedback**: anonymous "What did you like?" and "What would make it even better?" for each prepared speech. No login needed. It is protected by a form nonce, a honeypot field and rate limiting.
   - Optional 1 to 5 stars on the 8 criteria of the evaluation form, in plainer words, in two groups: "Rate impression" and "Engagement". A second tap on the chosen star clears the row.
   - The audience result per criterion is the median (with an even count the lower of the two middle values) and is only shown once at least 3 people rated it. The number of ratings is never shown.
 - **Speech Evaluator**: the evaluation is saved as data (1 to 5 stars per criterion, a comment each and "Try this next time") in `feedback.ratings`, plus a readable copy in `body` for the e-ink report and the club manager's e-mails. Evaluations saved as plain text before still display.
@@ -129,6 +129,7 @@ To update, upload the new zip the same way ("Replace current with uploaded"). Da
 | Speech feedback form | `[tm_feedback_form]` | Only the anonymous audience form, which works well behind a QR code. |
 | (none) | `[tm_next_meeting]`, `[tm_next_meeting format="H:i" empty="soon"]` | The next meeting's date (default format `l j F`, e.g. "Monday 7 December") as plain text, for sentences such as a thank-you page. `empty` is shown when no meeting is planned. |
 | (none) | `[tm_next_meeting_card address="Grynbodgatan 20, Malmö" button_text="Visit a free meeting" button_url="/visit" note="Free for guests" on_dark="1" empty="Every second Monday"]` | A card with the next meeting's date, "Doors open" time (the meeting start), theme, address (linked to a map), a button and an "Add to calendar" (.ics) download. All attributes are optional; `on_dark` gives white text for a dark hero image. Without `empty`, nothing is shown when no meeting is planned. Pages with the card are excluded from page caches, so the date is never stale. |
+| (none) | `[tm_upcoming_meetings limit="5" empty=""]` | The coming meetings with date, start time, theme ("Club meeting" without one) and the meeting text (two lines, "Show more"). Not page cached. |
 | Meeting results (private) | `[tm_meeting_report]` | The results with meeting and person filters. It only renders for admins, or on a page protected with a WordPress page password. |
 | (none) | `[tm_progress]` | The [member progress page](#member-progress-page). Put it on one page (e.g. `/progress/`); personal links and e-mails point to the first published page that has it. Without a valid link it shows a short note and the forgot-link form (when that e-mail is switched on). |
 
@@ -299,6 +300,7 @@ A speech item may carry `green_sec` and `red_sec` (easy-Speak's minimum and maxi
 - The meeting is matched by `es_meeting_id`; a live meeting without one on the same date (made by hand or by the older sync) is linked. New live meetings start from the standard agenda, imported ones (`source: "imported"`, an old speech outside the synced window) are empty and marked completed.
 - Same `hash` as last time: nothing is written (`status: "unchanged"`).
 - Each item names its agenda point by `role_type_id` or by `role` (exact agenda point name). A slot is found by `es_role_item_id` + `slot` + agenda point, else it takes the next agenda line of that agenda point no easy-Speak slot holds yet, else a line is added after the last one of that agenda point. Open slots (no `tm_id` / `person_name`) are stored as empty lines, so open roles can be found later. The speech title only fills an empty one. Lines added on the day by the timer are never touched.
+- After filling the slots, speaker slots without a speaker and open evaluator slots beyond one per speech are removed (one of each always stays; a slot with a speech title or recorded results stays). A later sync adds them again once someone signs up.
 - `attendance` replaces the meeting's attendance (`answer`: `yes`, `no`, `maybe` or `""`); leave it out to keep it.
 - Output: `{"meetings": [{"es_meeting_id", "meeting_id", "status": "created"|"updated"|"unchanged"|"error", "warnings": [], "error": ""}]}`.
 

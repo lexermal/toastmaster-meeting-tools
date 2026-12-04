@@ -48,9 +48,23 @@ class TMMT_Install {
 			if ( $from && (int) $from < 12 ) {
 				self::match_easyspeak_agenda();
 			}
+			if ( $from && (int) $from < 13 ) {
+				self::resync_upcoming_meetings();
+			}
 			// 11 added meetings.description: dbDelta in activate() adds the column, and NULL reads as no
 			// description, so there is nothing to fill in.
 		}
+	}
+
+	/**
+	 * Version 13 made the sync leave unused speaker and evaluator slots off the agenda. Forgetting the
+	 * hashes makes the next sync rewrite the meetings still to come, although easy-Speak did not change.
+	 */
+	private static function resync_upcoming_meetings() {
+		global $wpdb;
+		$table = tmmt_table( 'meetings' );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name only.
+		$wpdb->query( $wpdb->prepare( "UPDATE $table SET sync_hash = '' WHERE meeting_date >= %s", current_time( 'Y-m-d' ) ) );
 	}
 
 	/**

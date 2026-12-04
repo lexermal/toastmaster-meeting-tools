@@ -51,10 +51,10 @@ $tmmt_fid = 'tmmt-af-' . (int) $meeting['id'] . '-' . wp_rand( 100, 999 );
 		<h2 class="tmmt-fb-head"><?php echo wp_kses( sprintf( __( 'Feedback for %s', 'tm-meeting-tools' ), '<span class="tmmt-fb-name"></span>' ), array( 'span' => array( 'class' => true ) ) ); ?></h2>
 		<p class="tmmt-fb-title"></p>
 
-		<label class="tmmt-label" for="<?php echo esc_attr( $tmmt_fid ); ?>-great"><?php esc_html_e( 'What did they do great?', 'tm-meeting-tools' ); ?></label>
+		<label class="tmmt-label" for="<?php echo esc_attr( $tmmt_fid ); ?>-great"><?php esc_html_e( 'What did you like?', 'tm-meeting-tools' ); ?></label>
 		<textarea class="tmmt-input" id="<?php echo esc_attr( $tmmt_fid ); ?>-great" name="went_well" rows="4" maxlength="5000"></textarea>
 
-		<label class="tmmt-label" for="<?php echo esc_attr( $tmmt_fid ); ?>-potential"><?php esc_html_e( 'Where do they have potential?', 'tm-meeting-tools' ); ?></label>
+		<label class="tmmt-label" for="<?php echo esc_attr( $tmmt_fid ); ?>-potential"><?php esc_html_e( 'What would make it even better?', 'tm-meeting-tools' ); ?></label>
 		<textarea class="tmmt-input" id="<?php echo esc_attr( $tmmt_fid ); ?>-potential" name="potential" rows="4" maxlength="5000"></textarea>
 
 		<?php
@@ -76,7 +76,7 @@ $tmmt_fid = 'tmmt-af-' . (int) $meeting['id'] . '-' . wp_rand( 100, 999 );
 		<div class="tmmt-rate">
 			<?php
 			$tmmt_groups = array(
-				__( 'Rate impression (optional)', 'tm-meeting-tools' ) => TMMT_Ratings::FIRST,
+				__( 'Rate impression', 'tm-meeting-tools' ) => TMMT_Ratings::FIRST,
 				__( 'Engagement', 'tm-meeting-tools' )                 => TMMT_Ratings::ENGAGEMENT,
 			);
 			foreach ( $tmmt_groups as $tmmt_heading => $tmmt_keys ) {

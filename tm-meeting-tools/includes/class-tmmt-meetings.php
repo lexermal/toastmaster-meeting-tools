@@ -122,35 +122,40 @@ class TMMT_Meetings {
 	}
 
 	/**
+	 * Speaker and evaluator slots nobody needs: speaker slots without a speaker (one always stays), and
+	 * open evaluator slots beyond one per speech.
+	 *
+	 * @param array[] $agenda Formatted items.
+	 * @return int[] Item IDs.
+	 */
+	public static function unused_slots( $agenda ) {
+		$evaluator = TMMT_Install::default_roles()[10][0];
+		$speakers  = array_filter( $agenda, static fn( $i ) => 'speech' === $i['category'] );
+		$evals     = array_filter( $agenda, static fn( $i ) => $evaluator === $i['role_name'] );
+		$held      = array_filter( $speakers, static fn( $i ) => '' !== $i['person_name'] );
+		$keep      = wp_list_pluck( $held ? $held : array_slice( $speakers, 0, 1 ), 'id' );
+		$wanted    = max( 1, count( $keep ) );
+		$named     = wp_list_pluck( array_filter( $evals, static fn( $i ) => '' !== $i['person_name'] ), 'id' );
+		$open      = array_diff( wp_list_pluck( $evals, 'id' ), $named );
+		$keep      = array_merge( $keep, $named, array_slice( $open, 0, max( 0, $wanted - count( $named ) ) ) );
+		return array_values( array_diff( array_merge( wp_list_pluck( $speakers, 'id' ), wp_list_pluck( $evals, 'id' ) ), $keep ) );
+	}
+
+	/**
 	 * How long each agenda item takes in the schedule: its max (red) time, except
-	 * - speeches and evaluations nobody holds do not take place (there is always at least one of each),
+	 * - unused speaker and evaluator slots (see unused_slots) take none,
 	 * - table topic speakers are part of the Table Topics Master's time.
 	 *
 	 * @param array[] $agenda Formatted items.
 	 * @return int[] Item ID => seconds.
 	 */
 	public static function planned_seconds( $agenda ) {
-		$roles = TMMT_Install::default_roles();
-		$out   = array();
-		$slots = array();
+		$tt_speaker = TMMT_Install::default_roles()[9][0];
+		$unused     = self::unused_slots( $agenda );
+		$out        = array();
 		foreach ( $agenda as $item ) {
-			$out[ $item['id'] ] = $item['red_sec'];
-			if ( $roles[9][0] === $item['role_name'] ) {
-				$out[ $item['id'] ] = 0;
-			} elseif ( 'speech' === $item['category'] ) {
-				$slots['speech'][] = $item;
-			} elseif ( $roles[10][0] === $item['role_name'] ) {
-				$slots['evaluator'][] = $item;
-			}
-		}
-		foreach ( $slots as $items ) {
-			$held = array_filter( $items, static fn( $i ) => '' !== $i['person_name'] );
-			$keep = wp_list_pluck( $held ? $held : array_slice( $items, 0, 1 ), 'id' );
-			foreach ( $items as $item ) {
-				if ( ! in_array( $item['id'], $keep, true ) ) {
-					$out[ $item['id'] ] = 0;
-				}
-			}
+			$skip               = $tt_speaker === $item['role_name'] || in_array( $item['id'], $unused, true );
+			$out[ $item['id'] ] = $skip ? 0 : $item['red_sec'];
 		}
 		return $out;
 	}

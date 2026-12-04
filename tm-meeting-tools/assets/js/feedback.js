@@ -84,8 +84,9 @@
 					T.say( msg, '' );
 					T.say( thanksEl, '' );
 					choose( a.dataset.feedbackFor );
-					// The agenda may be scrolled far down; the form starts at the top of the panel.
-					requestAnimationFrame( () => form.getBoundingClientRect().top < 0 && form.scrollIntoView( { block: 'start' } ) );
+					// The agenda may be scrolled far down, and its panel is only swapped on the hashchange that
+					// follows this click: go to the top of the page right away.
+					window.scrollTo( 0, 0 );
 				} )
 			);
 		}

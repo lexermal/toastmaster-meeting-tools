@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       TM Meeting Tools
  * Description:       Toastmasters meeting agenda, timekeeper, Ah-Counter and feedback tools. Every action is also exposed through the WordPress Abilities API.
- * Version:           1.5.2
+ * Version:           1.7.0
  * Requires at least: 6.9
  * Requires PHP:      7.4
  * Author:            Malmo Toastmasters
@@ -15,8 +15,8 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'TMMT_VERSION', '1.5.2' );
-define( 'TMMT_DB_VERSION', '12' );
+define( 'TMMT_VERSION', '1.7.0' );
+define( 'TMMT_DB_VERSION', '13' );
 define( 'TMMT_FILE', __FILE__ );
 define( 'TMMT_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TMMT_URL', plugin_dir_url( __FILE__ ) );
@@ -70,6 +70,7 @@ require_once TMMT_DIR . 'includes/class-tmmt-schemas.php';
 require_once TMMT_DIR . 'includes/class-tmmt-abilities.php';
 require_once TMMT_DIR . 'includes/class-tmmt-frontend.php';
 require_once TMMT_DIR . 'includes/class-tmmt-next-meeting-card.php';
+require_once TMMT_DIR . 'includes/class-tmmt-upcoming-meetings.php';
 // OPDS feed of the role holders' reports for e-ink readers; self-contained in includes/opds/.
 require_once TMMT_DIR . 'includes/opds/class-tmmt-opds.php';
 
@@ -100,6 +101,7 @@ TMMT_Member_Mails::init();
 TMMT_Mentor_Mails::init();
 TMMT_Frontend::init();
 TMMT_Next_Meeting_Card::init();
+TMMT_Upcoming_Meetings::init();
 TMMT_OPDS::init();
 if ( is_admin() ) {
 	TMMT_Admin::init();

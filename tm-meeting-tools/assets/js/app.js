@@ -6,37 +6,7 @@
 	const { h, run, __ } = T;
 	const GATED = [ 'timer', 'ah-counter', 'speech-evaluator', 'feedback' ];
 
-	/** The meeting text starts as two lines; "Show more" appears only when that cuts something off. */
-	function clampDescription( root ) {
-		const text = root.querySelector( '.tmmt-description' );
-		const more = root.querySelector( '.tmmt-more' );
-		if ( ! text || ! more ) {
-			return;
-		}
-		const clamped = 'tmmt-description--clamped';
-		let open = false;
-		function fit() {
-			if ( open ) {
-				return;
-			}
-			text.classList.add( clamped );
-			more.hidden = text.scrollHeight <= text.clientHeight + 1;
-			// A text that fits keeps its own line breaks.
-			text.classList.toggle( clamped, ! more.hidden );
-		}
-		more.addEventListener( 'click', () => {
-			open = ! open;
-			text.classList.toggle( clamped, ! open );
-			more.setAttribute( 'aria-expanded', String( open ) );
-			more.textContent = open ? __( 'Show less', 'tm-meeting-tools' ) : __( 'Show more', 'tm-meeting-tools' );
-		} );
-		// The number of lines depends on the width (turning the phone).
-		window.addEventListener( 'resize', fit );
-		fit();
-	}
-
 	async function bootMeeting( root ) {
-		clampDescription( root );
 		const meetingId = Number( root.dataset.tmmtMeeting );
 		const tabs = Array.from( root.querySelectorAll( '[data-tab]' ) );
 		const panels = Object.fromEntries( Array.from( root.querySelectorAll( '[data-panel]' ) ).map( ( p ) => [ p.dataset.panel, p ] ) );

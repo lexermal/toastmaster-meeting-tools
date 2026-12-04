@@ -1482,10 +1482,10 @@ html.tmmt-noscroll body {
 }
 
 .tmmt-rate-row {
-	display: flex;
-	flex-wrap: wrap;
+	/* Criterion and stars side by side, half each, also on a phone. */
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 	align-items: center;
-	justify-content: space-between;
 	gap: 0 0.5rem;
 	margin: 0;
 	padding: 0.15rem 0;
@@ -1501,8 +1501,10 @@ html.tmmt-noscroll body {
 }
 
 .tmmt-rate-stars {
-	display: inline-flex;
-	margin-left: auto;
+	display: flex;
+	width: 100%;
+	max-width: 14rem;
+	justify-self: end;
 }
 
 .tmmt-rate-input {
@@ -1517,9 +1519,11 @@ html.tmmt-noscroll body {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	min-width: 44px;
+	/* Five stars share half a phone screen, so they are narrower than they are tall. */
+	flex: 1 1 0;
+	min-width: 0;
 	min-height: 44px;
-	font-size: 1.6rem;
+	font-size: 1.5rem;
 	line-height: 1;
 	cursor: pointer;
 	opacity: 0.25;
@@ -1616,4 +1620,43 @@ html.tmmt-noscroll body {
 
 .tmmt-description--clamped br {
 	display: none;
+}
+
+/* [tm_upcoming_meetings]: date beside theme and text. */
+.tmmt .tmmt-upcoming {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.tmmt-upcoming li {
+	display: grid;
+	grid-template-columns: 8rem 1fr;
+	gap: 1rem;
+	padding: 1.25rem 0;
+	border-bottom: 1px solid var(--tmmt-line);
+}
+
+.tmmt-upcoming-date {
+	margin: 0;
+	color: #772432;
+	font-weight: 600;
+}
+
+.tmmt-upcoming-date span {
+	display: block;
+	font-weight: 400;
+	font-size: 0.85em;
+}
+
+.tmmt .tmmt-upcoming-theme {
+	margin: 0;
+	font-size: var(--wp--preset--font-size--large, 1.35rem);
+}
+
+@media (max-width: 480px) {
+	.tmmt-upcoming li {
+		grid-template-columns: 1fr;
+		gap: 0.25rem;
+	}
 }
