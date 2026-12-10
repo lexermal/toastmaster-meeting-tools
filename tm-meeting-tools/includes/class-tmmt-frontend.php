@@ -20,6 +20,23 @@ class TMMT_Frontend {
 	 */
 	public static function init() {
 		add_action( 'init', array( __CLASS__, 'register' ) );
+		add_filter( 'rest_post_dispatch', array( __CLASS__, 'no_store' ), 10, 3 );
+	}
+
+	/**
+	 * The tools' answers change by the minute and depend on who asks: never cache them.
+	 *
+	 * @param WP_REST_Response $response Response.
+	 * @param WP_REST_Server   $server   Server.
+	 * @param WP_REST_Request  $request  Request.
+	 * @return WP_REST_Response
+	 */
+	public static function no_store( $response, $server, $request ) {
+		unset( $server );
+		if ( false !== strpos( $request->get_route(), '/abilities/tm-meeting-tools/' ) ) {
+			$response->header( 'Cache-Control', 'no-store, private' );
+		}
+		return $response;
 	}
 
 	/**
@@ -31,10 +48,10 @@ class TMMT_Frontend {
 		wp_register_style( 'tmmt-front', TMMT_URL . 'assets/css/front.css', array(), $v( 'assets/css/front.css' ) );
 		wp_register_script( 'tmmt-more', TMMT_URL . 'assets/js/more.js', array(), $v( 'assets/js/more.js' ), true );
 		wp_register_script( 'tmmt-core', TMMT_URL . 'assets/js/core.js', array( 'wp-i18n' ), $v( 'assets/js/core.js' ), true );
-		foreach ( array( 'timer', 'ah-counter', 'feedback', 'speech-evaluator', 'general-evaluator' ) as $tool ) {
+		foreach ( array( 'timer', 'tt-speakers', 'ah-counter', 'feedback', 'speech-evaluator', 'general-evaluator' ) as $tool ) {
 			wp_register_script( 'tmmt-' . $tool, TMMT_URL . 'assets/js/' . $tool . '.js', array( 'tmmt-core' ), $v( 'assets/js/' . $tool . '.js' ), true );
 		}
-		wp_register_script( 'tmmt-app', TMMT_URL . 'assets/js/app.js', array( 'tmmt-timer', 'tmmt-ah-counter', 'tmmt-feedback', 'tmmt-speech-evaluator', 'tmmt-general-evaluator' ), $v( 'assets/js/app.js' ), true );
+		wp_register_script( 'tmmt-app', TMMT_URL . 'assets/js/app.js', array( 'tmmt-timer', 'tmmt-tt-speakers', 'tmmt-ah-counter', 'tmmt-feedback', 'tmmt-speech-evaluator', 'tmmt-general-evaluator' ), $v( 'assets/js/app.js' ), true );
 		wp_set_script_translations( 'tmmt-core', 'tm-meeting-tools', TMMT_DIR . 'languages' );
 
 		wp_register_script(
@@ -77,6 +94,7 @@ class TMMT_Frontend {
 		$config = array(
 			'abilitiesUrl'  => esc_url_raw( rest_url( 'wp-abilities/v1/abilities/' ) ),
 			'restNonce'     => wp_create_nonce( 'wp_rest' ),
+			'nonceUrl'      => admin_url( 'admin-ajax.php?action=rest-nonce' ),
 			'graceSec'      => TMMT_GRACE_SEC,
 			'fillerWords'   => tmmt_filler_words(),
 			'geTopics'      => tmmt_ge_topics(),

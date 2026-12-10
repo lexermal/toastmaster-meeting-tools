@@ -35,7 +35,6 @@
 		let lastPhase = COLORS.idle;
 		let tickTimer = null;
 		let retryTimer = null;
-		let wakeLock = null;
 		// True while a new table topic speaker is being created on the server (the clock already runs).
 		let creating = false;
 		let nameTimer = null;
@@ -131,20 +130,6 @@
 			flush();
 		}
 
-		async function keepAwake( on ) {
-			try {
-				if ( on && 'wakeLock' in navigator && ! wakeLock ) {
-					wakeLock = await navigator.wakeLock.request( 'screen' );
-					wakeLock.addEventListener( 'release', () => ( wakeLock = null ) );
-				} else if ( ! on && wakeLock ) {
-					await wakeLock.release();
-					wakeLock = null;
-				}
-			} catch ( e ) {
-				wakeLock = null;
-			}
-		}
-
 		function start() {
 			// While a typed name is being added as a speaker, wait: starting now would add a second one.
 			if ( ! current() || creating ) {
@@ -162,7 +147,6 @@
 			lastPhase = COLORS.idle;
 			save();
 			vibrate( 40 );
-			keepAwake( true );
 			render();
 		}
 
@@ -171,7 +155,6 @@
 			st.startedAt = null;
 			save();
 			vibrate( [ 60, 60, 60 ] );
-			keepAwake( false );
 			record( st.currentId, st.stopped );
 			if ( full ) {
 				setFull( false );
@@ -255,12 +238,24 @@
 				ctx.error( __( 'No table topic role exists. Add one in the settings.', 'tm-meeting-tools' ) );
 				return false;
 			}
+			creating = true;
+			// The Grammarian can add speakers too: use theirs instead of listing the same person twice.
+			if ( name ) {
+				await ctx.reload();
+				const known = ctx.meeting.agenda.find( ( i ) => i.category === 'table_topic' && ! isMaster( i ) && norm( i.person_name ) === norm( name ) && recorded[ i.id ] === undefined && pending[ i.id ] === undefined );
+				if ( known ) {
+					creating = false;
+					st.currentId = known.id;
+					save();
+					render();
+					return true;
+				}
+			}
 			const input = { meeting_id: ctx.meeting.id, role_type_id: role.id, person_name: name, is_guest: isGuest( name ) };
 			const tt = ctx.meeting.agenda.filter( ( i ) => i.category === 'table_topic' );
 			if ( tt.length ) {
 				input.after_item_id = tt[ tt.length - 1 ].id;
 			}
-			creating = true;
 			const { data, error } = await run( 'add-agenda-item', input );
 			creating = false;
 			if ( error ) {
@@ -282,14 +277,12 @@
 			lastPhase = COLORS.idle;
 			save();
 			vibrate( 40 );
-			keepAwake( true );
 			creating = true;
 			render();
 			if ( ! ( await addSpeaker( field ? field.value.trim() : '' ) ) ) {
 				st.startedAt = null;
 				save();
-				keepAwake( false );
-				render();
+					render();
 			}
 		}
 
@@ -677,17 +670,33 @@
 			loop();
 		}
 
+		// Space stops a running clock (keyboard or clicker). keyup is swallowed too: a focused button would
+		// otherwise "click" on release and do something else on top.
+		let spaceUsed = false;
+		document.addEventListener( 'keydown', ( e ) => {
+			if ( e.code !== 'Space' || panel.hidden || e.target.closest( 'input, textarea, select' ) || ! ( running() || ( spaceUsed && e.repeat ) ) ) {
+				return;
+			}
+			e.preventDefault();
+			spaceUsed = true;
+			if ( running() && ! e.repeat ) {
+				stop();
+			}
+		} );
+		document.addEventListener( 'keyup', ( e ) => {
+			if ( e.code === 'Space' && spaceUsed ) {
+				e.preventDefault();
+				spaceUsed = false;
+			}
+		} );
+
 		document.addEventListener( 'visibilitychange', () => {
 			if ( document.visibilityState === 'visible' && running() ) {
-				keepAwake( true );
-				tick();
+					tick();
 			}
 		} );
 		window.addEventListener( 'online', flush );
 
-		if ( running() ) {
-			keepAwake( true );
-		}
 		render();
 		loadRecorded();
 		loadMembers();

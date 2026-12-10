@@ -25,13 +25,17 @@
 	 *
 	 * @return {Promise<{data?:any, error?:{message:string,status:number,code:string}}>}
 	 */
-	async function run( name, input, kind = 'write' ) {
+	async function run( name, input, kind = 'write', retried = false ) {
 		const method = kind === 'read' ? 'GET' : kind === 'delete' ? 'DELETE' : 'POST';
 		let url = cfg.abilitiesUrl + 'tm-meeting-tools/' + name + '/run';
 		const opts = {
 			method,
 			credentials: 'same-origin',
-			headers: { 'X-WP-Nonce': cfg.restNonce || '' },
+			// The live host marks every response cacheable for a year. Without this a phone keeps answering
+			// "locked" (and an old agenda) from its own cache.
+			cache: 'no-store',
+			// No header at all without a nonce: WordPress rejects an empty one.
+			headers: cfg.restNonce ? { 'X-WP-Nonce': cfg.restNonce } : {},
 		};
 		if ( method === 'POST' ) {
 			opts.headers[ 'Content-Type' ] = 'application/json';
@@ -39,16 +43,39 @@
 		} else if ( input && Object.keys( input ).length ) {
 			url += ( url.includes( '?' ) ? '&' : '?' ) + toQuery( input, 'input', [] ).join( '&' );
 		}
+		if ( method === 'GET' ) {
+			// A unique address, so no cache on the way can answer instead of the server.
+			url += ( url.includes( '?' ) ? '&' : '?' ) + '_=' + Date.now();
+		}
 		try {
 			const res = await fetch( url, opts );
 			const body = await res.json().catch( () => null );
 			if ( ! res.ok ) {
+				// A page left open for a day carries an expired nonce, which fails every call.
+				if ( ! retried && body && body.code === 'rest_cookie_invalid_nonce' ) {
+					await renewNonce();
+					return run( name, input, kind, true );
+				}
 				return { error: { status: res.status, code: ( body && body.code ) || 'http_error', message: ( body && body.message ) || __( 'Something went wrong. Please try again.', 'tm-meeting-tools' ) } };
 			}
 			return { data: body };
 		} catch ( e ) {
 			return { error: { status: 0, code: 'offline', message: __( 'No connection. Please check your internet and try again.', 'tm-meeting-tools' ) } };
 		}
+	}
+
+	/** Admins get a fresh nonce. Everyone else needs none: their access is the tools cookie. */
+	async function renewNonce() {
+		cfg.restNonce = '';
+		if ( ! cfg.isAdmin || ! cfg.nonceUrl ) {
+			return;
+		}
+		try {
+			const res = await fetch( cfg.nonceUrl, { credentials: 'same-origin', cache: 'no-store' } );
+			// "0" means the admin login has ended.
+			const text = res.ok ? ( await res.text() ).trim() : '';
+			cfg.restNonce = text === '0' ? '' : text;
+		} catch ( e ) {}
 	}
 
 	/** Tiny element builder: h('button', {class:'x', onclick: fn}, 'Text', childEl). */
@@ -191,17 +218,67 @@
 	/** Shared state of the tools password across tabs on the page. */
 	const access = { unlocked: null, passwordSet: true, listeners: [] };
 
+	/**
+	 * Only an answer from the server locks a phone. On a failed request (bad venue Wi-Fi, phone just
+	 * woken up) the last known state stays and the question is asked again; the server still checks every call.
+	 */
 	async function loadAccess() {
 		const { data } = await run( 'get-tools-status', null, 'read' );
-		access.unlocked = !! ( data && data.unlocked );
-		access.passwordSet = !! ( data && data.password_set );
+		if ( ! data ) {
+			access.unlocked = !! store.get( 'tmmt_unlocked', false );
+			setTimeout( async () => {
+				const before = access.unlocked;
+				if ( ( await loadAccess() ) !== before ) {
+					setUnlocked( access.unlocked );
+				}
+			}, 5000 );
+			return access.unlocked;
+		}
+		access.unlocked = !! data.unlocked;
+		access.passwordSet = !! data.password_set;
+		store.set( 'tmmt_unlocked', access.unlocked );
 		return access.unlocked;
 	}
 
 	function setUnlocked( value ) {
 		access.unlocked = value;
+		store.set( 'tmmt_unlocked', value );
 		access.listeners.forEach( ( fn ) => fn( value ) );
 	}
+
+	/** Keeps the screen on while a role holder tool is open. */
+	const wake = {
+		wanted: false,
+		lock: null,
+		busy: false,
+		async apply() {
+			if ( wake.busy || ! ( 'wakeLock' in navigator ) ) {
+				return;
+			}
+			wake.busy = true;
+			try {
+				if ( wake.wanted && ! wake.lock && document.visibilityState === 'visible' ) {
+					const lock = await navigator.wakeLock.request( 'screen' );
+					// The phone drops the lock when the page is hidden; apply() takes a new one on return.
+					lock.addEventListener( 'release', () => wake.lock === lock && ( wake.lock = null ) );
+					wake.lock = lock;
+				}
+				if ( ! wake.wanted && wake.lock ) {
+					const lock = wake.lock;
+					wake.lock = null;
+					await lock.release();
+				}
+			} catch ( e ) {}
+			wake.busy = false;
+		},
+		set( wanted ) {
+			wake.wanted = wanted;
+			wake.apply();
+		},
+	};
+	document.addEventListener( 'visibilitychange', wake.apply );
+	// Retry on a tap: a phone can refuse the first request (battery saver, no touch yet).
+	document.addEventListener( 'pointerdown', wake.apply );
 
 	/**
 	 * Renders the tool when unlocked, otherwise a password form. Re-renders on unlock/lock.
@@ -278,5 +355,5 @@
 		);
 	}
 
-	window.TMMT = { introCard, helpCard, cfg, __, sprintf, run, h, fmt, verdict, verdictLabel, sections, people, store, vibrate, access, loadAccess, setUnlocked, gate, say, tools: {} };
+	window.TMMT = { wake, introCard, helpCard, cfg, __, sprintf, run, h, fmt, verdict, verdictLabel, sections, people, store, vibrate, access, loadAccess, setUnlocked, gate, say, tools: {} };
 } )();

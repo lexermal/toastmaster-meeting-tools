@@ -272,11 +272,11 @@ await page.locator( 'a[data-tab="speech-evaluator"]' ).click();
 const annaPick = page.locator( '.tmmt-se-speaker', { hasText: 'Anna' } );
 ok( ( await annaPick.innerText() ).includes( 'My first job' ), 'speech evaluator lists the speech title from the agenda' );
 await annaPick.click();
-// The speaker buttons are .tmmt-se-choice too: wait for the first step, or a tap lands on another speaker.
+// Wait for the first step, or a tap lands on another speaker.
 await page.locator( '#tmmt-se-comment' ).waitFor();
 for ( let i = 0; i < 8; i++ ) {
 	// A background redraw (claims / agenda refresh) can swallow a tap right after the step opens; tap again then.
-	const choice = page.locator( '.tmmt-se-choice' ).nth( 2 );
+	const choice = page.locator( '.tmmt-se-star' ).nth( 2 );
 	for ( let t = 0; t < 3 && ( await choice.getAttribute( 'aria-checked' ) ) !== 'true'; t++ ) {
 		await choice.click();
 	}

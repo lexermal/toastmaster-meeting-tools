@@ -1,6 +1,6 @@
 /**
  * Speech Evaluator: the Toastmasters speech evaluation form, one criterion per step. Each criterion
- * gets a single-choice rating (Developing ... Exemplary) and a comment, then "Try this next time".
+ * gets a 1-5 star rating (Developing ... Exemplary, with what the level means) and a comment, then "Try this next time".
  * Submitting shows the report as a feedback sandwich: two strengths, two things to improve, one more strength.
  *
  * The form and report live only in this phone's localStorage, so only the evaluator who filled it in
@@ -361,33 +361,51 @@
 			);
 		}
 
-		/** The single-choice rating for one criterion: one button per level definition. */
+		/**
+		 * The rating for one criterion: five stars like the General Evaluator's, and below them what the
+		 * chosen level means. Nothing is shown below until a star is chosen.
+		 */
 		function choices( speech, c ) {
 			const ev = evalOf( speech.id );
+			const r = ratingOf( c, ev.ratings[ c.key ] );
 			const pick = ( k ) => {
-				// Tapping the chosen level again clears it.
+				// Tapping the chosen star again clears the rating.
 				ev.ratings[ c.key ] = ev.ratings[ c.key ] === k ? '' : k;
 				schedule( speech.id );
 				draw();
 			};
-			// Just the definition; the level name (Developing ... Exemplary) is its tooltip.
-			const option = ( k, def, i ) => h( 'button', { type: 'button', class: 'tmmt-se-choice', role: 'radio', title: LEVELS[ i ].label, 'aria-checked': String( ev.ratings[ c.key ] === k ), onclick: () => pick( k ) }, h( 'span', null, def ) );
-			return h(
-				'div',
-				{ class: 'tmmt-se-choices', role: 'radiogroup', 'aria-label': sprintf( __( 'Rating for %s', 'tm-meeting-tools' ), c.title ) },
-				LEVELS.map( ( l, i ) => option( l.key, c.levels[ i ], i ) )
-			);
+			const star = ( l, i ) =>
+				h(
+					'button',
+					{
+						type: 'button',
+						class: 'tmmt-ge-star tmmt-se-star' + ( r && i < r.stars ? ' tmmt-ge-star--on' : '' ),
+						role: 'radio',
+						'data-star': i + 1,
+						'aria-checked': String( ev.ratings[ c.key ] === l.key ),
+						'aria-label': sprintf( __( '%d of 5 stars', 'tm-meeting-tools' ), i + 1 ) + ', ' + l.label,
+						title: l.label,
+						onclick: () => pick( l.key ),
+					},
+					'★'
+				);
+			return [
+				h( 'div', { class: 'tmmt-ge-stars tmmt-se-stars', role: 'radiogroup', 'aria-label': sprintf( __( 'Rating for %s', 'tm-meeting-tools' ), c.title ) }, LEVELS.map( star ) ),
+				r ? h( 'p', { class: 'tmmt-se-meaning', 'aria-live': 'polite' }, h( 'strong', null, __( 'Meaning:', 'tm-meeting-tools' ) ), ' ' + r.def ) : null,
+			];
 		}
 
-		/** A notes box that saves while typing. Nothing is redrawn, so typing is not interrupted. */
-		function notes( speech, id, label, value, onchange ) {
-			// Without a label (the step heading says it all) the box is named for screen readers instead.
+		/**
+		 * A notes box that saves while typing. Nothing is redrawn, so typing is not interrupted.
+		 * It has no visible label: the placeholder (if any) says what goes in, and screen readers get `name`.
+		 */
+		function notes( speech, id, name, placeholder, value, onchange ) {
 			return [
-				label ? h( 'label', { class: 'tmmt-label', for: id }, label ) : null,
 				h( 'textarea', {
 					class: 'tmmt-input',
 					id,
-					'aria-label': label ? null : NEXT_TIME,
+					'aria-label': name,
+					placeholder,
 					rows: 3,
 					maxlength: 2000,
 					value,
@@ -480,12 +498,12 @@
 				return [
 					h( 'div', { class: 'tmmt-se-criterion' }, h( 'p', { class: 'tmmt-se-criterion-title' }, sprintf( __( 'Evaluate: %s', 'tm-meeting-tools' ), c.title ) ), whose ),
 					choices( speech, c ),
-					notes( speech, 'tmmt-se-comment', __( 'Comments', 'tm-meeting-tools' ), ev.comments[ c.key ] || '', ( v ) => ( ev.comments[ c.key ] = v ) ),
+					notes( speech, 'tmmt-se-comment', __( 'Comments', 'tm-meeting-tools' ), __( 'Comments...', 'tm-meeting-tools' ), ev.comments[ c.key ] || '', ( v ) => ( ev.comments[ c.key ] = v ) ),
 				];
 			}
 			return [
 				h( 'div', { class: 'tmmt-se-criterion' }, h( 'p', { class: 'tmmt-se-criterion-title' }, NEXT_TIME ), whose, h( 'p', { class: 'tmmt-muted' }, __( 'What is one thing the speaker could try next time to make their speech even stronger?', 'tm-meeting-tools' ) ) ),
-				notes( speech, 'tmmt-se-challenge', null, ev.challenge, ( v ) => ( ev.challenge = v ) ),
+				notes( speech, 'tmmt-se-challenge', NEXT_TIME, null, ev.challenge, ( v ) => ( ev.challenge = v ) ),
 			];
 		}
 
@@ -567,7 +585,7 @@
 				: h(
 						'div',
 						{ class: 'tmmt-timer-box' },
-						// h() flattens one level only; the notes boxes are [label, textarea] pairs.
+						// h() flattens one level only; the step view nests arrays (notes box, stars and meaning).
 						stepView( speech ).flat( 2 ),
 						h(
 							'div',

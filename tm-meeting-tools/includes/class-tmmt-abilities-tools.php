@@ -46,7 +46,10 @@ class TMMT_Abilities_Tools {
 			__( 'Tells whether the current visitor may use the role holder tools.', 'tm-meeting-tools' ),
 			$s::input( array() ),
 			$status,
-			$state,
+			static function () use ( $state ) {
+				TMMT_Auth::renew();
+				return $state();
+			},
 			'__return_true',
 			'read'
 		);
@@ -54,7 +57,7 @@ class TMMT_Abilities_Tools {
 		TMMT_Abilities::add(
 			'unlock-tools',
 			__( 'Unlock tools', 'tm-meeting-tools' ),
-			__( 'Checks the shared tools password and sets the tools cookie (14 days). Rate limited.', 'tm-meeting-tools' ),
+			__( 'Checks the shared tools password and sets the tools cookie (90 days, renewed on each visit). Rate limited.', 'tm-meeting-tools' ),
 			$s::input( array( 'password' => $s::str( 'Tools password.', 200 ) ), array( 'password' ) ),
 			$status,
 			static function ( $input ) use ( $state ) {

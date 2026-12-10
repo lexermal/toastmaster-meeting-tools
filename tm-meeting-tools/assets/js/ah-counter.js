@@ -24,6 +24,7 @@
 		let queue = Promise.resolve();
 		let timer = null;
 		const persist = () => store.set( key, { sel: st.sel, pend: st.pending } );
+		const tt = T.tableTopics( ctx, () => render(), ( id ) => go( id ) );
 
 		/**
 		 * Who the Ah-Counter counts: people with a speaking slot, up to the Ah-Counter's own report.
@@ -41,7 +42,8 @@
 			} );
 			// Guests are not rated, so the Ah-Counter does not count them. Untimed "other" points such as
 			// Meet and Greet got a time window too (15 min), but nobody speaks to the room there.
-			return agenda.slice( 0, cut ).filter( ( i ) => i.person_name && i.red_sec > 0 && ! i.is_guest && ! ( i.category === 'other' && ! i.timed ) );
+			// A table topic speaker the timer started without a name is listed too, so it can be named here.
+			return agenda.slice( 0, cut ).filter( ( i ) => ( i.person_name || tt.unnamed( i ) ) && i.red_sec > 0 && ! i.is_guest && ! ( i.category === 'other' && ! i.timed ) );
 		}
 
 		const savedFor = ( id ) => history.find( ( x ) => x.agenda_item_id === id );
@@ -137,7 +139,7 @@
 		 */
 		function report( list ) {
 			const people = [];
-			list.forEach( ( i ) => {
+			list.filter( ( i ) => i.person_name ).forEach( ( i ) => {
 				const p = people.find( ( x ) => x.name === i.person_name );
 				if ( p ) {
 					p.items.push( i );
@@ -251,7 +253,9 @@
 			const typing = active && ( active.id === 'tmmt-ah-notes' || active.id === 'tmmt-ah-expr' ) ? [ active.id, active.selectionStart, active.selectionEnd ] : null;
 			const word = panel.querySelector( '#tmmt-ah-wotd' );
 			const wordTyped = word ? [ word.value, document.activeElement === word ] : null;
+			const restoreName = tt.keepTyping( panel );
 			draw();
+			restoreName();
 			const wordBox = wordTyped && panel.querySelector( '#tmmt-ah-wotd' );
 			if ( wordBox ) {
 				wordBox.value = wordTyped[ 0 ];
@@ -299,13 +303,15 @@
 							h(
 								'select',
 								{ class: 'tmmt-card-select', 'aria-label': __( 'Choose the speaker', 'tm-meeting-tools' ), onchange: ( e ) => go( Number( e.target.value ) ) },
-								list.map( ( i ) => h( 'option', { value: String( i.id ), selected: i.id === item.id }, i.label + ': ' + i.person_name ) )
+								list.map( ( i ) => h( 'option', { value: String( i.id ), selected: i.id === item.id }, i.label + ': ' + ( i.person_name || __( 'No name yet', 'tm-meeting-tools' ) ) ) )
 							),
 							h( 'span', { class: 'tmmt-card-chevron', 'aria-hidden': 'true' }, '▾' ),
 							h( 'p', { class: 'tmmt-card-role' }, item.label ),
-							h( 'p', { class: 'tmmt-card-person' }, item.person_name )
+							h( 'p', { class: 'tmmt-card-person' }, item.person_name || __( 'No name yet', 'tm-meeting-tools' ) )
 						),
-						h(
+						tt.field( item ),
+						// Counts are saved under a name, so there is nothing to count until there is one.
+						! item.person_name ? null : h(
 							'div',
 							{ class: 'tmmt-ah-grid' },
 							words().map( ( w ) =>
@@ -318,8 +324,8 @@
 								)
 							)
 						),
-						h( 'label', { class: 'tmmt-label', for: 'tmmt-ah-expr' }, __( 'Outstanding expressions', 'tm-meeting-tools' ) ),
-						h( 'textarea', {
+						! item.person_name ? null : h( 'label', { class: 'tmmt-label', for: 'tmmt-ah-expr' }, __( 'Outstanding expressions', 'tm-meeting-tools' ) ),
+						! item.person_name ? null : h( 'textarea', {
 							class: 'tmmt-input tmmt-ah-notes',
 							id: 'tmmt-ah-expr',
 							rows: 3,
@@ -328,8 +334,8 @@
 							value: entryFor( item.id ).expressions,
 							oninput: ( e ) => change( item.id, { expressions: e.target.value } ),
 						} ),
-						h( 'label', { class: 'tmmt-label', for: 'tmmt-ah-notes' }, __( 'Could be said better', 'tm-meeting-tools' ) ),
-						h( 'textarea', {
+						! item.person_name ? null : h( 'label', { class: 'tmmt-label', for: 'tmmt-ah-notes' }, __( 'Could be said better', 'tm-meeting-tools' ) ),
+						! item.person_name ? null : h( 'textarea', {
 							class: 'tmmt-input tmmt-ah-notes',
 							id: 'tmmt-ah-notes',
 							rows: 3,
@@ -342,6 +348,7 @@
 							'div',
 							{ class: 'tmmt-nav-row' },
 							h( 'button', { type: 'button', class: 'tmmt-btn', onclick: () => go( list[ idx - 1 ].id ), disabled: idx === 0 }, __( 'Previous', 'tm-meeting-tools' ) ),
+							tt.nextButton( item, list ),
 							h(
 								'button',
 								{ type: 'button', class: 'tmmt-btn', onclick: () => next && go( next.id ), disabled: ! next },

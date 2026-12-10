@@ -18,7 +18,8 @@ class TMMT_Auth {
 
 	const COOKIE        = 'tmmt_tools';
 	const PASSWORD_OPT  = 'tmmt_tools_password_hash';
-	const COOKIE_DAYS   = 14;
+	// Meetings are two weeks apart, so 14 days ran out right before the next one. Renewed on every visit.
+	const COOKIE_DAYS   = 90;
 
 	/**
 	 * Admin (manage capability) check. Signature accepts the ability input.
@@ -102,6 +103,17 @@ class TMMT_Auth {
 		// Make the rest of this request see the new access too.
 		$_COOKIE[ self::COOKIE ] = $token;
 		return true;
+	}
+
+	/**
+	 * Restarts the cookie's lifetime for a phone that is unlocked.
+	 */
+	public static function renew() {
+		$hash   = get_option( self::PASSWORD_OPT, '' );
+		$cookie = isset( $_COOKIE[ self::COOKIE ] ) ? sanitize_text_field( wp_unslash( $_COOKIE[ self::COOKIE ] ) ) : '';
+		if ( $hash && '' !== $cookie && hash_equals( self::token( $hash ), $cookie ) ) {
+			self::send_cookie( $cookie, time() + self::COOKIE_DAYS * DAY_IN_SECONDS );
+		}
 	}
 
 	/**

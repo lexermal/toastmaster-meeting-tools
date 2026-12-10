@@ -2,7 +2,7 @@
 
 A WordPress plugin that runs a Toastmasters club meeting from the phones in the room: the agenda, the timer, the Ah-Counter, the General Evaluator's notes and anonymous speech feedback from the audience. Afterwards, everything comes together on one results page per meeting.
 
-It was built for [Malmö Toastmasters](https://malmo-tm.infinityfreeapp.com) but works for any club. It needs no app and no accounts for role holders: people open the meeting page and unlock the tools with one shared club password.
+It was built for [Malmö Toastmasters](https://malmo-toastmasters.com) but works for any club. It needs no app and no accounts for role holders: people open the meeting page and unlock the tools with one shared club password.
 
 | Agenda | Timer | Ah-Counter | General Evaluator | Audience feedback |
 | --- | --- | --- | --- | --- |
@@ -239,7 +239,7 @@ To remove the feature: delete the new files, undo the changes above, then delete
 
 ## How it works
 
-- **Role holders are not WordPress users.** One shared password sets a cookie for 14 days. Changing the password signs out every phone. Wrong attempts are rate limited.
+- **Role holders are not WordPress users.** One shared password sets a cookie for 90 days, renewed on each visit. Changing the password signs out every phone. Wrong attempts are rate limited.
 - **Every action is a WordPress ability** (`tm-meeting-tools/<name>`, all `show_in_rest`). The front-end tools call the same abilities through `/wp-json/wp-abilities/v1/abilities/<name>/run`, so permissions are decided in one place. Reads use GET (`?input[key]=value`), deletes use DELETE, and everything else uses POST with `{"input": {...}}`.
 - **Data** lives in custom tables (prefix `wp_tmmt_`): `role_types` (agenda points), `members`, `meetings`, `agenda_items`, `timings`, `filler_counts`, `feedback`, plus the member progress tables below. Removing an agenda item keeps its results under the person's name. Deleting a meeting deletes its results.
 - **Member progress data** (DB version 11, filled by the club manager sync and later by the progress page): `meeting_attendance` (answer and attendance per member and meeting), `goals`, `survey_answers`, `resources` (the club's links per recommendation topic), `email_queue`, `requests` (forgot-link and take-role work for the club manager) and `member_summary` (precalculated per member and path). Results (`agenda_items`, `timings`, `filler_counts`, `feedback`) carry the member's Toastmasters ID (`tm_id`) next to the name; the upgrade links existing rows whose name matches exactly one member.

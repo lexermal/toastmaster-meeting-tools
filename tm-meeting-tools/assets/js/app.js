@@ -71,6 +71,7 @@
 			// Only offered on the agenda itself; the password and feedback screens have their own back link.
 			toolsLink.hidden = !! unlocked || current !== 'agenda';
 			lockBar.hidden = ! unlocked || T.cfg.isAdmin;
+			T.wake.set( !! unlocked && GATED.includes( current ) );
 		}
 		T.access.listeners.push( ( unlocked ) => {
 			applyAccess( unlocked );

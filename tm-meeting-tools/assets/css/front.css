@@ -463,7 +463,6 @@ a.tmmt-btn {
 	color: var(--tmmt-bg);
 	overflow: hidden;
 	/* Slow fade between the signal colours, so the change is calm, not a flash. */
-	transition: background-color 1.5s ease-in-out, color 1.5s ease-in-out;
 }
 
 .tmmt-stage {
@@ -957,10 +956,6 @@ html.tmmt-noscroll body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.tmmt-stage {
-		transition: none;
-	}
-
 	.tmmt-finish {
 		animation: none !important;
 	}
@@ -1227,7 +1222,7 @@ html.tmmt-noscroll body {
 	line-height: 1.15;
 }
 
-/* Single-choice rating: one full-width button per level definition. */
+/* Speaker picker: one full-width button per speaker. */
 .tmmt-se-choices {
 	display: flex;
 	flex-direction: column;
@@ -1648,4 +1643,39 @@ html.tmmt-noscroll body {
 /* Date and meeting text on the tool pages. A class, not [hidden]: more.js owns that on "Show more". */
 .tmmt .tmmt-off-agenda {
 	display: none;
+}
+
+/* Speech Evaluator: what the chosen star level means, under the stars. */
+.tmmt-se-meaning {
+	margin: 0.4rem 0 0.75rem;
+	font-size: 0.9rem;
+	line-height: 1.35;
+}
+
+/* Bigger than the General Evaluator's stars: the rating is the main thing on each step. */
+.tmmt-se-stars {
+	gap: 0;
+}
+
+/* The five stars share the row, so they stay on one line on a small phone too. */
+.tmmt-se-star {
+	flex: 1 1 0;
+	min-width: 0;
+	max-width: 4.2rem;
+	min-height: 4rem;
+	font-size: 3.2rem;
+}
+
+/* Grammarian's table topic speaker: name and Add on one row. */
+.tmmt-tt-field .tmmt-row {
+	flex-wrap: nowrap;
+	margin: 0;
+}
+
+.tmmt-tt-field .tmmt-row .tmmt-combo {
+	flex: 1;
+}
+
+.tmmt-tt-field .tmmt-combo .tmmt-input {
+	width: 100%;
 }
