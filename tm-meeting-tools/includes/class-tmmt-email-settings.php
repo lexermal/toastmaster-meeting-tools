@@ -85,7 +85,7 @@ class TMMT_Email_Settings {
 	 * Whether an e-mail type may go out at all (admin switches only; members' flags are checked on enqueue).
 	 * A recap needs at least one section on.
 	 *
-	 * @param string $type E-mail type: recap, personal_link or a key of email_types().
+	 * @param string $type E-mail type: recap, personal_link, offboarding or a key of email_types().
 	 * @return bool
 	 */
 	public static function type_allowed( $type ) {
@@ -94,6 +94,10 @@ class TMMT_Email_Settings {
 		}
 		if ( 'recap' === $type ) {
 			return (bool) array_filter( array_intersect_key( self::toggles(), self::recap_sections() ) );
+		}
+		// No switch of its own: the per-stage on/off of the reminders are the switches.
+		if ( 'offboarding' === $type ) {
+			return TMMT_Offboarding_Settings::any_enabled();
 		}
 		return self::enabled( $type );
 	}

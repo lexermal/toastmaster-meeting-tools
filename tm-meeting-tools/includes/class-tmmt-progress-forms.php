@@ -153,8 +153,8 @@ class TMMT_Progress_Forms {
 	}
 
 	/**
-	 * Settings in two tabs: general (feedback consent, recaps on/off; for mentors "e-mails about my
-	 * mentees") and the survey's "Roles and speeches" questions. A change saves itself (progress.js);
+	 * Settings in two tabs: general (feedback consent, recaps on/off; for mentors and officers "e-mails
+	 * about my mentees") and the survey's "Roles and speeches" questions. A change saves itself (progress.js);
 	 * the Save buttons are only there without JavaScript.
 	 *
 	 * @param array $viewer    Member.
@@ -167,7 +167,9 @@ class TMMT_Progress_Forms {
 		$out = self::open( 'settings', $viewer, array(), 'tmmt-form tmmt-autosave' );
 		$out .= $box( 'consent_feedback', $viewer['consent_feedback'], __( 'My mentor may see the feedback I get for my speeches', 'tm-meeting-tools' ) );
 		$out .= $box( 'recaps_on', $viewer['recaps_on'], __( 'Send me meeting recaps', 'tm-meeting-tools' ) );
-		if ( $is_mentor ) {
+		// The same switch covers the offboarding reminders officers can get, so they need to see it too.
+		$officer = array_intersect( TMMT_Offboarding_Settings::RECIPIENTS, $viewer['club_roles'] );
+		if ( $is_mentor || $officer ) {
 			$out .= $box( 'mentor_mails_on', $viewer['mentor_mails_on'], __( 'E-mails about my mentees', 'tm-meeting-tools' ) );
 		}
 		$state = '<p class="tmmt-muted tmmt-autosave-state" role="status" aria-live="polite"></p><noscript><button type="submit" class="tmmt-btn tmmt-btn--primary">' . esc_html__( 'Save settings', 'tm-meeting-tools' ) . '</button></noscript></form>';

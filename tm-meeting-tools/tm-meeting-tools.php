@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       TM Meeting Tools
  * Description:       Toastmasters meeting agenda, timekeeper, Ah-Counter and feedback tools. Every action is also exposed through the WordPress Abilities API.
- * Version:           1.8.3
+ * Version:           1.9.0
  * Requires at least: 6.9
  * Requires PHP:      7.4
  * Author:            Malmo Toastmasters
@@ -15,17 +15,19 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'TMMT_VERSION', '1.8.3' );
-define( 'TMMT_DB_VERSION', '14' );
+define( 'TMMT_VERSION', '1.9.0' );
+define( 'TMMT_DB_VERSION', '15' );
 define( 'TMMT_FILE', __FILE__ );
 define( 'TMMT_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TMMT_URL', plugin_dir_url( __FILE__ ) );
 
 require_once TMMT_DIR . 'includes/helpers.php';
 require_once TMMT_DIR . 'includes/class-tmmt-install.php';
+require_once TMMT_DIR . 'includes/class-tmmt-cron.php';
 require_once TMMT_DIR . 'includes/class-tmmt-auth.php';
 require_once TMMT_DIR . 'includes/class-tmmt-roles.php';
 require_once TMMT_DIR . 'includes/class-tmmt-members.php';
+require_once TMMT_DIR . 'includes/class-tmmt-board-roles.php';
 require_once TMMT_DIR . 'includes/class-tmmt-meetings.php';
 require_once TMMT_DIR . 'includes/class-tmmt-results.php';
 require_once TMMT_DIR . 'includes/class-tmmt-ratings.php';
@@ -55,6 +57,9 @@ require_once TMMT_DIR . 'includes/class-tmmt-recap-next.php';
 require_once TMMT_DIR . 'includes/class-tmmt-recap.php';
 require_once TMMT_DIR . 'includes/class-tmmt-member-mails.php';
 require_once TMMT_DIR . 'includes/class-tmmt-mentor-mails.php';
+require_once TMMT_DIR . 'includes/class-tmmt-offboarding-settings.php';
+require_once TMMT_DIR . 'includes/class-tmmt-offboarding-mails.php';
+require_once TMMT_DIR . 'includes/class-tmmt-offboarding.php';
 require_once TMMT_DIR . 'includes/class-tmmt-filler-chart.php';
 require_once TMMT_DIR . 'includes/class-tmmt-progress-forms.php';
 require_once TMMT_DIR . 'includes/class-tmmt-progress-export.php';
@@ -80,20 +85,20 @@ if ( is_admin() ) {
 	require_once TMMT_DIR . 'includes/class-tmmt-admin-reports.php';
 	require_once TMMT_DIR . 'includes/class-tmmt-admin-members.php';
 	require_once TMMT_DIR . 'includes/class-tmmt-admin-email.php';
+	require_once TMMT_DIR . 'includes/class-tmmt-admin-offboarding.php';
 	require_once TMMT_DIR . 'includes/class-tmmt-admin-resources.php';
 }
 
 register_activation_hook( __FILE__, array( 'TMMT_Install', 'activate' ) );
+register_deactivation_hook( __FILE__, array( 'TMMT_Cron', 'unschedule' ) );
 
 add_action( 'plugins_loaded', array( 'TMMT_Install', 'maybe_upgrade' ) );
 add_action( 'init', 'tmmt_load_textdomain' );
 add_action( 'init', array( 'TMMT_Meetings', 'reset_started' ) );
 add_action( 'init', array( 'TMMT_Meetings', 'complete_finished' ) );
 add_action( 'init', array( 'TMMT_Results', 'purge_old_feedback' ) );
-add_action( 'init', array( 'TMMT_Members', 'refresh_memberships' ) );
-add_action( 'init', array( 'TMMT_Members', 'prune_inactive' ) );
+TMMT_Cron::init();
 TMMT_Abilities::init();
-TMMT_Summary::init();
 TMMT_Progress_Page::init();
 TMMT_Take_Role_Page::init();
 TMMT_Recap::init();
@@ -109,6 +114,7 @@ if ( is_admin() ) {
 	TMMT_Admin_Reports::init();
 	TMMT_Admin_Members::init();
 	TMMT_Admin_Email::init();
+	TMMT_Admin_Offboarding::init();
 	TMMT_Admin_Resources::init();
 }
 

@@ -20,10 +20,16 @@ class TMMT_Members {
 	const MEMBERSHIPS = array( 'active', 'drifting', 'inactive', 'paused', 'departed' );
 
 	/**
+	 * Days after which a held meeting counts even when officers never closed it in easy-Speak (the club
+	 * manager stops looking for the attendance list after the same time).
+	 */
+	const FINAL_AFTER_DAYS = 7;
+
+	/**
 	 * Feature flags: one per outgoing action (e-mails, writes to easy-Speak). All off by default, so a
 	 * feature can be tried with one member first and then switched on for more.
 	 */
-	const FLAGS = array( 'email_recap', 'email_first_role', 'email_goals', 'email_mentor', 'email_forgot_link', 'take_role' );
+	const FLAGS = array( 'email_recap', 'email_first_role', 'email_goals', 'email_mentor', 'email_offboarding', 'email_forgot_link', 'take_role' );
 
 	/**
 	 * Stored flags (JSON list) to a clean list; unknown flags are dropped.
@@ -40,7 +46,8 @@ class TMMT_Members {
 	 * All members, by name.
 	 *
 	 * @return array[] id, name, tm_id, last_synced_at (site time or null), membership, paused_until, last_attended_on, mentor_tm_id, mentor_name,
-	 *                 es_username, joined_on, link_sent_at, recaps_on, mentor_mails_on, consent_feedback, feature_flags (list).
+	 *                 es_username, joined_on, link_sent_at, recaps_on, mentor_mails_on, consent_feedback, feature_flags (list),
+	 *                 club_roles (list, see TMMT_Board_Roles), offboarding_stage (0-3, see TMMT_Offboarding).
 	 */
 	public static function all() {
 		global $wpdb;
@@ -49,22 +56,24 @@ class TMMT_Members {
 		$rows = $wpdb->get_results( "SELECT * FROM $table ORDER BY name ASC, id ASC", ARRAY_A );
 		return array_map(
 			static fn( $r ) => array(
-				'id'               => (int) $r['id'],
-				'name'             => (string) $r['name'],
-				'tm_id'            => (string) $r['tm_id'],
-				'last_synced_at'   => null === $r['last_synced_at'] ? null : (string) $r['last_synced_at'],
-				'membership'       => (string) $r['membership'],
-				'paused_until'     => null === $r['paused_until'] ? null : (string) $r['paused_until'],
-				'last_attended_on' => null === $r['last_attended_on'] ? null : (string) $r['last_attended_on'],
-				'mentor_tm_id'     => (string) $r['mentor_tm_id'],
-				'mentor_name'      => (string) $r['mentor_name'],
-				'es_username'      => (string) $r['es_username'],
-				'joined_on'        => null === $r['joined_on'] ? null : (string) $r['joined_on'],
-				'link_sent_at'     => null === $r['link_sent_at'] ? null : (string) $r['link_sent_at'],
-				'recaps_on'        => (bool) $r['recaps_on'],
-				'mentor_mails_on'  => (bool) $r['mentor_mails_on'],
-				'consent_feedback' => (bool) $r['consent_feedback'],
-				'feature_flags'    => self::decode_flags( $r['feature_flags'] ),
+				'id'                => (int) $r['id'],
+				'name'              => (string) $r['name'],
+				'tm_id'             => (string) $r['tm_id'],
+				'last_synced_at'    => null === $r['last_synced_at'] ? null : (string) $r['last_synced_at'],
+				'membership'        => (string) $r['membership'],
+				'paused_until'      => null === $r['paused_until'] ? null : (string) $r['paused_until'],
+				'last_attended_on'  => null === $r['last_attended_on'] ? null : (string) $r['last_attended_on'],
+				'mentor_tm_id'      => (string) $r['mentor_tm_id'],
+				'mentor_name'       => (string) $r['mentor_name'],
+				'es_username'       => (string) $r['es_username'],
+				'joined_on'         => null === $r['joined_on'] ? null : (string) $r['joined_on'],
+				'link_sent_at'      => null === $r['link_sent_at'] ? null : (string) $r['link_sent_at'],
+				'recaps_on'         => (bool) $r['recaps_on'],
+				'mentor_mails_on'   => (bool) $r['mentor_mails_on'],
+				'consent_feedback'  => (bool) $r['consent_feedback'],
+				'feature_flags'     => self::decode_flags( $r['feature_flags'] ),
+				'club_roles'        => TMMT_Board_Roles::decode( $r['club_roles'] ),
+				'offboarding_stage' => (int) $r['offboarding_stage'],
 			),
 			(array) $rows
 		);
@@ -235,6 +244,7 @@ class TMMT_Members {
 	 */
 	public static function set_mentors( $mentors ) {
 		global $wpdb;
+		TMMT_Cron::lock();
 		$table = tmmt_table( 'members' );
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name only.
 		$wpdb->query( "UPDATE $table SET mentor_tm_id = '', mentor_name = ''" );
@@ -265,6 +275,7 @@ class TMMT_Members {
 	 */
 	public static function sync( $people ) {
 		global $wpdb;
+		TMMT_Cron::lock();
 		$table   = tmmt_table( 'members' );
 		$now     = current_time( 'mysql' );
 		$created = 0;
@@ -322,46 +333,74 @@ class TMMT_Members {
 	}
 
 	/**
+	 * SQL for "completed meetings member m missed", for a query on the members table with the alias m.
+	 * Shared by the status (refresh_memberships()) and the reminders (missed_counts()), so they can never
+	 * disagree.
+	 *
+	 * A meeting only counts once its attendance is final: before officers close it in easy-Speak only
+	 * RSVPs and role holders are known, and someone who came without an RSVP would look absent. Final
+	 * means the club manager said so (attendance_final) or the meeting is FINAL_AFTER_DAYS old.
+	 *
+	 * @return string Prepared subquery.
+	 */
+	private static function missed_sql() {
+		global $wpdb;
+		$meetings = tmmt_table( 'meetings' );
+		$today    = current_time( 'Y-m-d' );
+		$final    = ( new DateTimeImmutable( $today, wp_timezone() ) )->modify( '-' . self::FINAL_AFTER_DAYS . ' days' )->format( 'Y-m-d' );
+		// A meeting can be marked completed ahead of its date by hand; it was not missed yet. Imported
+		// meetings only hold old speeches, nobody could attend them.
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name only.
+		return $wpdb->prepare( "(SELECT COUNT(*) FROM $meetings t WHERE t.status = 'completed' AND t.source = 'live' AND t.meeting_date > m.last_attended_on AND t.meeting_date <= %s AND (t.attendance_final = 1 OR t.meeting_date <= %s))", $today, $final );
+	}
+
+	/**
+	 * Completed meetings each member missed in a row (see missed_sql()), whatever their membership.
+	 *
+	 * @return array<string,int> tm_id => meetings missed. Members without a tm_id are left out.
+	 */
+	public static function missed_counts() {
+		global $wpdb;
+		$table = tmmt_table( 'members' );
+		$sql   = self::missed_sql();
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name and a prepared subquery.
+		$rows = $wpdb->get_results( "SELECT m.tm_id, $sql AS missed FROM $table m WHERE m.tm_id <> '' AND m.last_attended_on IS NOT NULL", ARRAY_A );
+		$out  = array();
+		foreach ( (array) $rows as $r ) {
+			$out[ (string) $r['tm_id'] ] = (int) $r['missed'];
+		}
+		return $out;
+	}
+
+	/**
 	 * Ends pauses whose date has come, and marks members drifting (default 3) or inactive (default 8)
-	 * once they missed that many completed meetings (Settings). Runs on init, before
-	 * prune_inactive(), at most every 5 minutes.
+	 * once they missed that many completed meetings (Settings). Runs in the daily job (TMMT_Cron),
+	 * before prune_inactive().
 	 */
 	public static function refresh_memberships() {
 		global $wpdb;
-		if ( get_transient( 'tmmt_memberships' ) ) {
-			return;
-		}
-		set_transient( 'tmmt_memberships', 1, 5 * MINUTE_IN_SECONDS );
-		$table    = tmmt_table( 'members' );
-		$meetings = tmmt_table( 'meetings' );
-		$fresh    = self::fresh_start();
+		$table = tmmt_table( 'members' );
+		$fresh = self::fresh_start();
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name only.
 		$wpdb->query( $wpdb->prepare( "UPDATE $table SET membership = 'active', paused_until = NULL, last_attended_on = %s, last_synced_at = %s WHERE membership = 'paused' AND paused_until <= %s", $fresh['last_attended_on'], $fresh['last_synced_at'], $fresh['last_attended_on'] ) );
-		// A meeting can be marked completed ahead of its date by hand; it was not missed yet. Imported
-		// meetings only hold old speeches, nobody could attend them.
-		$missed = "(SELECT COUNT(*) FROM $meetings t WHERE t.status = 'completed' AND t.source = 'live' AND t.meeting_date > m.last_attended_on AND t.meeting_date <= %s)";
+		$missed = self::missed_sql();
 		// Inactive first: someone past both limits must not end up as drifting.
 		$steps = array(
 			array( 'inactive', "'active', 'drifting'", tmmt_member_inactive_meetings() ),
 			array( 'drifting', "'active'", tmmt_member_drifting_meetings() ),
 		);
 		foreach ( $steps as list( $to, $from, $limit ) ) {
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names and fixed values only.
-			$wpdb->query( $wpdb->prepare( "UPDATE $table m SET membership = '$to' WHERE m.membership IN ($from) AND m.last_attended_on IS NOT NULL AND $missed >= %d", $fresh['last_attended_on'], $limit ) );
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names, fixed values and a prepared subquery only.
+			$wpdb->query( $wpdb->prepare( "UPDATE $table m SET membership = '$to' WHERE m.membership IN ($from) AND m.last_attended_on IS NOT NULL AND $missed >= %d", $limit ) );
 		}
 	}
 
 	/**
 	 * Deletes members not synced for the number of days set in Settings (default 270).
-	 * Members with no last_synced_at and paused members are kept. Runs on init at most once a day, because WP-Cron
-	 * is unreliable on the live host.
+	 * Members with no last_synced_at and paused members are kept. Runs in the daily job (TMMT_Cron).
 	 */
 	public static function prune_inactive() {
 		global $wpdb;
-		if ( get_transient( 'tmmt_prune_members' ) ) {
-			return;
-		}
-		set_transient( 'tmmt_prune_members', 1, DAY_IN_SECONDS );
 		$after = tmmt_member_inactive_days() * DAY_IN_SECONDS;
 		$table = tmmt_table( 'members' );
 		// last_synced_at is stored in site time (current_time( 'mysql' )), so compare in site time too.

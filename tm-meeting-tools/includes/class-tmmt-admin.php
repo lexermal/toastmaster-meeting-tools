@@ -134,19 +134,11 @@ class TMMT_Admin {
 			</form>
 
 			<h2><?php esc_html_e( 'Members and automatic deletion', 'tm-meeting-tools' ); ?></h2>
+			<p class="description"><a href="#tmmt-offboarding"><?php esc_html_e( 'When members are marked drifting or inactive: see Offboarding reminders below.', 'tm-meeting-tools' ); ?></a></p>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="tmmt_save_retention">
 				<?php wp_nonce_field( 'tmmt_save_retention' ); ?>
 				<table class="form-table" role="presentation">
-					<tr>
-						<th scope="row"><label for="tmmt-member-drifting"><?php esc_html_e( 'Mark members drifting after missing', 'tm-meeting-tools' ); ?></label></th>
-						<td><input type="number" id="tmmt-member-drifting" name="member_drifting_meetings" min="1" step="1" class="small-text" value="<?php echo esc_attr( tmmt_member_drifting_meetings() ); ?>" required> <?php esc_html_e( 'meetings', 'tm-meeting-tools' ); ?>
-							<p class="description"><?php esc_html_e( 'Only has an effect when lower than the number for inactive.', 'tm-meeting-tools' ); ?></p></td>
-					</tr>
-					<tr>
-						<th scope="row"><label for="tmmt-member-meetings"><?php esc_html_e( 'Mark members inactive after missing', 'tm-meeting-tools' ); ?></label></th>
-						<td><input type="number" id="tmmt-member-meetings" name="member_inactive_meetings" min="1" step="1" class="small-text" value="<?php echo esc_attr( tmmt_member_inactive_meetings() ); ?>" required> <?php esc_html_e( 'meetings', 'tm-meeting-tools' ); ?></td>
-					</tr>
 					<tr>
 						<th scope="row"><label for="tmmt-member-days"><?php esc_html_e( 'Delete members not seen in a meeting for', 'tm-meeting-tools' ); ?></label></th>
 						<td><input type="number" id="tmmt-member-days" name="member_inactive_days" min="1" step="1" class="small-text" value="<?php echo esc_attr( tmmt_member_inactive_days() ); ?>" required> <?php esc_html_e( 'days', 'tm-meeting-tools' ); ?></td>
@@ -160,6 +152,8 @@ class TMMT_Admin {
 			</form>
 
 			<?php TMMT_Admin_Email::settings_section(); ?>
+
+			<?php TMMT_Admin_Offboarding::settings_section(); ?>
 
 			<h2><?php esc_html_e( 'Agenda points', 'tm-meeting-tools' ); ?></h2>
 			<p class="description"><?php esc_html_e( 'Untick "Timed" for agenda points the timekeeper does not time (they then do not show in the timer). Drag the handle on the left to change the order, then save.', 'tm-meeting-tools' ); ?></p>
@@ -283,11 +277,12 @@ class TMMT_Admin {
 	}
 
 	/**
-	 * Saves the membership and automatic deletion periods.
+	 * Saves the automatic deletion periods. The drifting and inactive limits are saved with the
+	 * offboarding reminders (TMMT_Admin_Offboarding), which check that they go up.
 	 */
 	public static function handle_save_retention() {
 		self::guard( 'tmmt_save_retention' );
-		foreach ( array( 'member_drifting_meetings', 'member_inactive_meetings', 'member_inactive_days', 'feedback_keep_days' ) as $key ) {
+		foreach ( array( 'member_inactive_days', 'feedback_keep_days' ) as $key ) {
 			if ( isset( $_POST[ $key ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked in guard().
 				update_option( 'tmmt_' . $key, max( 1, absint( wp_unslash( $_POST[ $key ] ) ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
 			}

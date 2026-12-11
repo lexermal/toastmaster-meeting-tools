@@ -367,7 +367,8 @@ class TMMT_Progress_Page {
 					'consent_feedback' => empty( $post['consent_feedback'] ) ? 0 : 1,
 					'recaps_on'        => empty( $post['recaps_on'] ) ? 0 : 1,
 				);
-				if ( self::mentees( $viewer ) ) {
+				// Only saved when the form showed it (mentors and officers, see TMMT_Progress_Forms::settings()).
+				if ( self::mentees( $viewer ) || array_intersect( TMMT_Offboarding_Settings::RECIPIENTS, $viewer['club_roles'] ) ) {
 					$row['mentor_mails_on'] = empty( $post['mentor_mails_on'] ) ? 0 : 1;
 				}
 				$wpdb->update( tmmt_table( 'members' ), $row, array( 'tm_id' => $viewer['tm_id'] ) );

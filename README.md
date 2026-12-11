@@ -61,16 +61,17 @@ The tools are mobile first and follow the site theme, including dark style varia
   - the General Evaluator's notes.
 
   Each group of columns can be switched on and off. Below the table, each speech gets a card with the evaluator's stars and the audience's stars side by side (never combined), then the evaluator's comments; audience feedback is merged into one card per speaker.
-- **Members**: name, Toastmasters ID (the tmclub.eu user ID), membership (active, drifting, inactive, paused until a date, departed) and mentor ("No mentor" marks members without one). The agenda editor's Person field is a dropdown of members. The club manager syncs members from tmclub.eu (easy-Speak) every time it sees them in a meeting; the list shows when each member was last synced.
+- **Members**: name with the member's club offices as small chips (President, VPE, VPM, VPPR, Secretary, Treasurer, SAA; read-only, synced daily from easy-Speak), Toastmasters ID (the tmclub.eu user ID), membership (active, drifting, inactive, paused until a date, departed) and mentor ("No mentor" marks members without one). The agenda editor's Person field is a dropdown of members. The club manager syncs members from tmclub.eu (easy-Speak) every time it sees them in a meeting; the list shows when each member was last synced.
   - **Add member** and each member's **Edit** open a dialog for name, Toastmasters ID, membership, pause date, mentor and feature flags; it saves that one member. A mentor picked here is replaced by easy-Speak's at the next member sync. **Delete** asks first; meetings keep the name.
   - For the VPE, under each member: last speech and attendance ("attended 5 of last 8"), goal status (on track, needs a push, off track, done) and the next recommendation, so you see who needs attention without opening every page.
   - **Send new personal link**: makes a new link to the member's progress page and e-mails it ("older links no longer work"). The old link stops working at once. Shows when the last link was sent.
   - **Try out (feature flags)**: one switch per outgoing action, off by default, set in the dialog; the ones that are on show under the member (see *Feature flags* under [How it works](#how-it-works)).
 - **Settings**:
   - Change the shared password for the meeting tools.
-  - How many missed meetings make a member drifting or inactive, and how many days members (not seen in a meeting) and feedback are kept before they are deleted.
+  - How many days members (not seen in a meeting) and feedback are kept before they are deleted.
   - Edit the agenda points: name, category, default green / yellow / red times, whether the timekeeper times them, and their order (drag to change it).
   - **E-mails and member progress**: one switch per recap section and per e-mail type, how often the goal e-mail goes out, how long feedback of members who share it with their mentor is kept, how many upcoming meetings the club manager syncs and how far back it loads past meetings. See [E-mails](#e-mails-and-when-they-go-out).
+  - **Offboarding reminders**: three stages, each with "after N missed meetings in a row" (defaults 3, 6, 8; the numbers must go up), each stage is a card (heading, description, then the number and "Send to"; a reminder with nobody ticked is off, there is no separate on/off box) and "Send to" (the member's mentor, President, VP Membership, VP Education; several allowed). Stage 1 and 3 are also the numbers that make a member drifting and inactive, so status and e-mail always agree; switching a reminder off never stops the status change. Saving never mails anyone about a streak they already have.
 - **Recommended resources**: the club's own links behind each topic the tips know (speech skills such as "Vocal variety", the roles, Pathways levels 1 to 5). Per topic any number of resources (title, link, optional note such as "4 min"), in the order you drag them. A link can be any URL: a video, a PDF or a section of a club page. Topics are fixed: none can be added or renamed (no rule would point to them). The plugin ships no content: a topic without resources is never recommended.
 - **E-mail log**: every e-mail that was queued, skipped, sent, retried or failed, with its full text, per day for the last 30 days.
 
@@ -81,7 +82,7 @@ A read-only page per member, mobile first, opened with a personal link (`[tm_pro
 One page, with a settings gear next to the heading (tabs "General" and "Roles and speeches", the survey's questions; the survey page itself is opened from e-mail links). From the top: the path dropdown (only the member's own paths; `&path=<id>` in the link opens one), the goal card (goal and date in the heading, "Change goal", a full-width bar for the level being worked on, status, the recommendations (what to do next with a check button that signs up right away (members with the take-role flag; an easy-Speak link otherwise), and what to improve, linked to its resource) and "Show progress details" with the next project and every level), charts (a pie of all speeches and roles held, shares written in the slices, hover or tap one for how often and when last, speech ratings, all filler words per minute with one line for speeches and one for Table Topics, from 3 talks with data; every date is labelled and pointing or tapping near one shows its date and both values), roles held ("3x Toastmaster") and, last, an accordion of the member's meetings (date, theme, roles with their stars: a speech one rating halfway between evaluator and audience, a role the General Evaluator's; opened: timing, ratings side by side, notes, tips). "Export data" on that card downloads the member's own meetings as CSV, one row per meeting and one value per column. Progress is calculated by the plugin from the synced speeches and the built-in Pathways structure (all 11 paths), never read from or written to easy-Speak. Base Camp is TI's own system: the page says "speeches given", never "completed".
 
 - **Survey**, pre-filled with the last answers: how often to take a role (every meeting, every second or every third) once per member; recommendations keep that many meetings between roles; per path the goal (complete a level, complete the path, give N speeches, hold a role for the first time, be ready for an event, compete in a contest) with a deadline, notes for the mentor, how often to give a speech, a role to try next and one to avoid. A contest goal is marked done by hand.
-- **Settings** (a dialog; a tick saves right away): "My mentor may see the feedback I get for my speeches" (off by default), "Send me meeting recaps", and for mentors "E-mails about my mentees". "Change goal" opens a dialog too.
+- **Settings** (a dialog; a tick saves right away): "My mentor may see the feedback I get for my speeches" (off by default), "Send me meeting recaps", and for mentors and the President, VPM and VPE "E-mails about my mentees" (it also covers the offboarding reminders). "Change goal" opens a dialog too.
 - **Mentor view**: a mentor has a second button next to the gear. It opens a dialog with one card per mentee; a card shows that mentee's page in the same dialog (no survey answers). Feedback texts and stars only show when the mentee shares them, otherwise "Not shared". The mentor can change the mentee's goal, nothing else.
 - **Personal link**: `/progress/<14 random characters>/`. The code stays in the address and no cookie is set. Wrong codes are limited to 10 per IP in 15 minutes. "Forgot your link?" asks for the easy-Speak username; the answer is always the same, whether the name is known or not. Limits: once per username per hour, 3 per username, 5 per IP and 30 for the whole site per day. The club manager looks the username up in easy-Speak and the new link goes to the member's easy-Speak e-mail address (this also replaces the old link).
 
@@ -97,6 +98,11 @@ The plugin never sends e-mail itself: it queues it, and the club manager sends i
 | Your mentee updated their goals | The mentor | When the mentee changes a goal or the survey; at most one per mentee per day, never when the mentor made the change. |
 | A goal is off track | The mentor | When a goal's status gets worse (on track → needs a push, needs a push → off track, on track → off track), once per change. |
 | Personal link | The member | When the VPE clicks "Send new personal link" (no flag needed) or after a forgot-link request. |
+| Offboarding 1: encourage | The member's mentor (default; set in *Settings*) | In the daily job once a member missed 3 meetings in a row (they become drifting). Asks to reach out personally, say they were missed, and invite them back with an easy role. |
+| Offboarding 2: check in | Mentor and President (default) | After 6 missed meetings. Asks for a real conversation: the reasons, and the options (a break with a pause date in the member's Edit dialog, coming less often, another club, a supporter role). |
+| Offboarding 3: inactive | President, VPM and mentor (default) | After 8 missed meetings (they become inactive). Asks for a final conversation, a personal thank-you, staying in touch with their consent (recorded in easy-Speak) and keeping the door open, then to set them inactive in easy-Speak. |
+
+**Offboarding reminders.** Nothing is ever sent to the absent member. Every reminder starts with the member's facts (meetings missed in a row, last meeting attended, last role or speech, mentor, a link to the member in wp-admin) and then lists what to do, in plain words. Each recipient needs the `email_offboarding` flag and "E-mails about my mentees" on. A reminder goes out once per streak and only for the highest stage reached (someone who jumps from 2 to 9 missed meetings only gets the stage 3 e-mail); the next streak after the member comes back starts at stage 1 again. A recipient who resolves to nobody (no mentor, nobody holds VPM) is logged once in the E-mail log, not replaced by someone else: tick a board role as well if you want a safety net. The same person ticked twice (a mentor who is also President) gets one e-mail. Paused and departed members get no reminders, and an officer who set someone inactive by hand gets no stage 1 or 2 e-mail about them. The plugin does not change easy-Speak: setting someone inactive there stays a manual step.
 
 **"Yes, I'll take it".** The recap's next step (a role or a speech slot) can carry a "Yes, I'll take it" link; for a speech slot the member fills in the title and description later in easy-Speak. It opens `/?tmmt_take=<code>`, a small page outside the theme. The code is single use, bound to one member, meeting and role slot, and runs out when the meeting starts. The page first checks the synced meeting: already taken → "Sorry, this role was just taken" plus a link to the meeting's easy-Speak sign-up page. Otherwise the member confirms (a plain link click never books anything, because mail apps open links on their own), the club manager assigns the role in easy-Speak and reads the meeting again, and the page shows "Done!", "taken" or "That didn't work, please sign up on easy-Speak". This takes up to a minute while the club manager polls every minute. Without the `take_role` flag there is no link.
 
@@ -105,8 +111,10 @@ The plugin never sends e-mail itself: it queues it, and the club manager sends i
 - **Meet and Greet** takes 15 minutes and is the first point on the agenda: the meeting start (from tmclub.eu) is when Meet and Greet begins.
 - A meeting is marked **Completed** automatically 30 minutes after its planned end (start time plus the planned agenda times).
 - **Audience and evaluator feedback is deleted half a year (183 days) after it was given** (days set in *Settings*). The feedback card shows the date.
-- **Members not seen in a meeting for 270 days (9 months) are deleted** (days set in *Settings*, checked once a day). Adding a member by hand counts as seeing them. Paused members are kept.
-- **Membership**: new members are active, or inactive / departed when easy-Speak says so on the first sync. Later syncs do not overwrite it. An active member who misses 3 completed meetings becomes drifting, and after 8 inactive (both set in *Settings*); attending makes them active again. A paused member becomes active on the chosen date. Departed only changes by hand.
+- **Members not seen in a meeting for 270 days (9 months) are deleted** (days set in *Settings*, checked in the daily job). Adding a member by hand counts as seeing them. Paused members are kept.
+- **Membership**: new members are active, or inactive / departed when easy-Speak says so on the first sync. Later syncs do not overwrite it. An active member who misses 3 completed meetings in a row becomes drifting, and after 8 inactive (stage 1 and 3 of the offboarding reminders in *Settings*); attending makes them active again. A paused member becomes active on the chosen date. Departed only changes by hand. Checked in the daily job.
+- **A meeting only counts as missed once its attendance is final**: when officers closed it in easy-Speak (the club manager then sends `attendance_final`) or 7 days after the meeting, whichever comes first. Before that only RSVPs and role holders are known, and someone who came without an RSVP would look absent. So drifting and inactive (and the reminders) can come up to a week after the meeting. Imported meetings and meetings not held yet never count.
+- **Daily job** (WP-Cron event `tmmt_daily`, about 04:00 site time): refresh memberships, delete members not seen for too long, recalculate every member's summary, queue the offboarding reminders, in that order. While the club manager is pushing data (lock `tmmt_sync_lock`, set by the sync abilities for 10 minutes) it waits 15 minutes and tries again. Set up a real server cron for it, see [Install](#install).
 
 ## Install
 
@@ -118,6 +126,19 @@ Needs WordPress 6.9 or newer (it uses the Abilities API) and PHP 7.4 or newer.
 4. In *Meeting Tools > Members*, add the club members.
 5. In *Meeting Tools > Meetings*, create the next meeting and fill in the people.
 6. Add the blocks below to pages.
+7. Give the daily job (`tmmt_daily`, about 04:00) a real clock instead of visitors. In `wp-config.php`, above "That's all, stop editing!":
+
+   ```php
+   define( 'DISABLE_WP_CRON', true );
+   ```
+
+   and on the server a cron line that calls `wp-cron.php` every 15 minutes (it runs only what is due; 15 minutes also covers the job's retry after a sync):
+
+   ```
+   */15 * * * * curl -fsS https://example.org/wp-cron.php?doing_wp_cron >/dev/null 2>&1
+   ```
+
+   or, with WP-CLI on the server: `*/15 * * * * cd /path/to/wordpress && wp cron event run --due-now >/dev/null 2>&1`. Without this the job still runs, but only when someone visits the site after 04:00.
 
 To update, upload the new zip the same way ("Replace current with uploaded"). Database changes run automatically. Deleting the plugin in wp-admin removes its tables and options.
 
@@ -227,9 +248,10 @@ To remove the feature: delete the new files, undo the changes above, then delete
 
 - **Only active members are covered by the member progress and mentoring features.** Two groups have no process yet:
   - **Guests:** nothing follows up after a visit (thank-you, invitation to answer a Table Topic, membership offer after the second or third visit, personal chat with an officer).
-  - **Drifting, dormant and leaving members:** nothing notices when a member stops coming, keeps declining roles or lets the membership run out, and there is no check-in, "we miss you" message or offboarding. Officers handle these cases by hand.
+  - **Members who keep declining roles or let the membership run out:** the offboarding reminders only look at missed meetings. An RSVP "no" still counts as absent (the stage 2 e-mail offers a pause), and nothing notices someone who comes but never takes a role or whose membership runs out.
+  - **Board roles are matched by name.** easy-Speak's office names are mapped to President, VPE, VPM, VPPR, Secretary, Treasurer and SAA in `TMMT_Board_Roles::map()`. The map was written without the live roster: check the chips in *Members* after the first daily sync, and add any spelling that shows as an unknown chip (e.g. "VP Membership" spelled another way), or the VPM reminder finds nobody.
 
-- **Background jobs need an outside clock.** The live host (InfinityFree) blocks WP-Cron, has no server cron and limits how long a request may run, and easy-Speak allows one e-mail every 3 seconds, so 30 recaps after a meeting take about 2 minutes, too long for one request. So the plugin only queues work; today the club manager (the bridge) calls the `tick` ability every minute and sends the queued e-mails through easy-Speak. Once easy-Speak has an API and the bridge goes away, something else must call the tick: an external pinger such as cron-job.org calling a secret tick URL (still to be built) every few minutes, each call doing only what fits in one request. Revisit this when the easy-Speak API arrives.
+- **Sending still needs the club manager.** Daily work (status, deleting old members, summaries, offboarding reminders) runs in the plugin's own cron job `tmmt_daily`, called by a real server cron. Sending does not: easy-Speak has no mail API WordPress could use and allows one e-mail every 3 seconds, so the club manager (the bridge) calls the `tick` ability every minute, which also queues the work due within minutes (recaps, first-time role, goal and mentor e-mails), and sends the queued e-mails through easy-Speak. Queued reminders go out within a minute or two of the daily job. Once easy-Speak has an API and the bridge goes away, the tick's queueing can move into cron too and sending needs a new way out.
 
 - **No votes and no AI summary in recaps.** The meeting tools record no votes (best speaker etc.), and the AI summary of audience notes lives in the club manager, not in WordPress. So recaps show neither; the "Votes won" switch has nothing to show yet.
 
@@ -243,9 +265,9 @@ To remove the feature: delete the new files, undo the changes above, then delete
 - **Every action is a WordPress ability** (`tm-meeting-tools/<name>`, all `show_in_rest`). The front-end tools call the same abilities through `/wp-json/wp-abilities/v1/abilities/<name>/run`, so permissions are decided in one place. Reads use GET (`?input[key]=value`), deletes use DELETE, and everything else uses POST with `{"input": {...}}`.
 - **Data** lives in custom tables (prefix `wp_tmmt_`): `role_types` (agenda points), `members`, `meetings`, `agenda_items`, `timings`, `filler_counts`, `feedback`, plus the member progress tables below. Removing an agenda item keeps its results under the person's name. Deleting a meeting deletes its results.
 - **Member progress data** (DB version 11, filled by the club manager sync and later by the progress page): `meeting_attendance` (answer and attendance per member and meeting), `goals`, `survey_answers`, `resources` (the club's links per recommendation topic), `email_queue`, `requests` (forgot-link and take-role work for the club manager) and `member_summary` (precalculated per member and path). Results (`agenda_items`, `timings`, `filler_counts`, `feedback`) carry the member's Toastmasters ID (`tm_id`) next to the name; the upgrade links existing rows whose name matches exactly one member.
-  - New columns: `members` (`es_username`, `joined_on`, `link_code`, `link_sent_at`, `recaps_on`, `mentor_mails_on`, `consent_feedback`, `feature_flags`), `meetings` (`es_meeting_id`, `synced_at`, `sync_hash`, `source` live / imported), `agenda_items` (`tm_id`, `es_role_item_id`, `slot`, `path_name`, `level`, `project`), `feedback.ratings` (JSON stars).
+  - New columns: `members` (`es_username`, `joined_on`, `link_code`, `link_sent_at`, `recaps_on`, `mentor_mails_on`, `consent_feedback`, `feature_flags`; DB version 15: `club_roles` JSON list of offices, `offboarding_stage` 0-3, the highest reminder stage already handled), `meetings` (`es_meeting_id`, `synced_at`, `sync_hash`, `source` live / imported; DB version 15: `attendance_final`), `agenda_items` (`tm_id`, `es_role_item_id`, `slot`, `path_name`, `level`, `project`), `feedback.ratings` (JSON stars).
   - Speeches older than the synced window come in as *imported* meetings that only hold the speech lines, so path progress sees every speech.
-  - `member_summary` is recalculated after a sync that changed something, once a day on the first tick (deadlines move closer without new data) and when the member saves something on the page. The page and the members list only read it. Feedback texts and stars are not copied into it, so the retention rules still apply.
+  - `member_summary` is recalculated after a sync that changed something, once a day in the daily job (deadlines move closer without new data) and when the member saves something on the page. The page and the members list only read it. Feedback texts and stars are not copied into it, so the retention rules still apply.
   - Options for the progress features: `tmmt_goal_events` (goal status changes to worse, for the mentor e-mail), `tmmt_take_codes` ("take this role" codes), `tmmt_recap_meetings_done`, `tmmt_recaps_since` (recaps only for meetings from the day the feature first ran), `tmmt_progress_page_id`, `tmmt_email_subject_prefix` (e.g. `[Test] ` on a test site).
 - **Recommendations and tips** follow fixed rules in code, no AI: see [docs/recommendations.md](docs/recommendations.md).
 
@@ -273,9 +295,10 @@ Permission: *public* means anyone; *tools* means the tools cookie or an admin; *
 | `list-member-names` | tools | Member names (without departed members), for the timer's table topic speaker field. |
 | `list-members` | admin | Members with Toastmasters ID (tmclub.eu user ID) and when they were last synced. |
 | `set-mentors` | admin | Replace all mentors with those from tmclub.eu (`{"mentors": [{"tm_id", "mentor_tm_id", "mentor_name"}]}`). |
+| `set-board-roles` | admin | Replace all club offices with easy-Speak's member list (`{"members": [{"tm_id", "club_roles": ["President"]}]}`). Members not listed or with an empty list hold none afterwards. Names are normalised (President, VPE, VPM, VPPR, Secretary, Treasurer, SAA); unknown names are kept as sent, easy-Speak's "Member" placeholder is dropped. The club manager calls it once a day. |
 | `sync-members` | admin | Add or update members from tmclub.eu (`{"members": [{"tm_id", "name", "membership"?, "attended_on"?, "es_username"?, "joined_on"?}]}`) and mark them as synced now. Matches by Toastmasters ID, then by name among members without one. `es_username` and `joined_on` (Y-m-d) are kept when left out. `list-members` also returns each member's `feature_flags`, `recaps_on`, `mentor_mails_on`, `consent_feedback`. |
 | `sync-meetings` | admin | Upsert meetings from easy-Speak, see below. |
-| `tick` | admin | The clock for background work, see below. |
+| `tick` | admin | Hands out queued e-mails and requests to the club manager, see below. |
 | `report-email`, `report-request` | admin | The club manager's result for a queued e-mail or a request, see below. |
 
 #### Abilities for the club manager (bridge)
@@ -303,6 +326,8 @@ A speech item may carry `green_sec` and `red_sec` (easy-Speak's minimum and maxi
 - After filling the slots, speaker slots without a speaker and open evaluator slots beyond one per speech are removed (one of each always stays; a slot with a speech title or recorded results stays). A later sync adds them again once someone signs up.
 - `section_starts` (`{"intro": "18:00", "speech": "18:21", "break": …, "table_topic": …, "feedback": …, "end": "19:28"}`) sets the planned start of each part; left out keeps what is stored.
 - `attendance` replaces the meeting's attendance (`answer`: `yes`, `no`, `maybe` or `""`); leave it out to keep it.
+- `attendance_final: true` says officers closed the meeting in easy-Speak, so `attendance` shows who really came. Only then (or 7 days after the meeting) does the meeting count as missed for anyone. Left out keeps what is stored.
+- The sync abilities (`sync-meetings`, `sync-members`, `set-mentors`, `set-board-roles`) set the lock `tmmt_sync_lock` for 10 minutes, so the daily job never reads half-pushed data.
 - Output: `{"meetings": [{"es_meeting_id", "meeting_id", "status": "created"|"updated"|"unchanged"|"error", "warnings": [], "error": ""}]}`.
 
 **`tick`** input `{"limit"?: 10, "requests_limit"?: 10}` (max 50). Runs the `tmmt_tick` action (where due work is worked out and queued), then hands out:
@@ -327,15 +352,15 @@ Handed-out e-mails and requests are hidden from the following ticks for 10 minut
 | `take_role` | `{"es_meeting_id", "es_role_item_id", "slot"}`; `tm_id` is the member to book | `{"status": "assigned"|"taken"|"failed", "holder"?, "error"?}` after assigning the role in easy-Speak and reading the meeting again |
 | `forgot_link` | `{"username"}` (lower case, as typed); `tm_id` is empty when WordPress doesn't know the username | `{"user_id": "112036"}` or `{"user_id": null}` when easy-Speak has no such user. The next tick sends the new personal link if that member has the `email_forgot_link` flag, otherwise nothing. |
 
-**What a tick does** (each part on every tick unless said): queue meeting recaps for finished meetings; queue first-time role e-mails that are due; turn answered forgot-link requests into personal link e-mails; queue "off track" e-mails for goal status changes; once a day recalculate every member's summary and goal status, and queue the goal e-mails that are due.
+**What a tick does** (each part on every tick unless said): queue meeting recaps for finished meetings; queue first-time role e-mails that are due; turn answered forgot-link requests into personal link e-mails; queue "off track" e-mails for goal status changes; once a day queue the goal e-mails that are due. The daily recalculation of every member's summary and goal status, the membership status and the offboarding reminders run in the daily cron job instead (see Housekeeping).
 
-**E-mail queue.** The plugin never sends e-mail itself. Code queues e-mails with `TMMT_Email_Queue::enqueue( $tm_id, $type, $subject, $html, $dedupe_key = null )`, which refuses (and logs as skipped) unless the e-mail is switched on in *Settings*, the recipient has the matching feature flag (`recap` → `email_recap`, `first_role` → `email_first_role`, `goals` → `email_goals`, `mentor_goals_updated` / `mentor_off_track` → `email_mentor` on the mentor, `forgot_link` → `email_forgot_link`; `personal_link` needs none) and, for recaps and mentor e-mails, the member's own switch (`recaps_on`, `mentor_mails_on`) is on.
+**E-mail queue.** The plugin never sends e-mail itself. Code queues e-mails with `TMMT_Email_Queue::enqueue( $tm_id, $type, $subject, $html, $dedupe_key = null )`, which refuses (and logs as skipped) unless the e-mail is switched on in *Settings*, the recipient has the matching feature flag (`recap` → `email_recap`, `first_role` → `email_first_role`, `goals` → `email_goals`, `mentor_goals_updated` / `mentor_off_track` → `email_mentor` on the mentor, `offboarding` → `email_offboarding` on the mentor or officer, `forgot_link` → `email_forgot_link`; `personal_link` needs none) and, for recaps, mentor and offboarding e-mails, the member's own switch (`recaps_on`, `mentor_mails_on`) is on. `offboarding` has no switch of its own in the list: it is on while at least one reminder stage is on.
 
 **E-mail log.** Every queued, skipped, sent, retried or failed e-mail is written with its full text to one file per day in `wp-content/uploads/tmmt-email-log-<random>/` (`.htaccess` deny-all, empty `index.php`, each file starts with `<?php exit; ?>` for servers that ignore `.htaccess`). Files older than 30 days are deleted on each write. *Meeting Tools > E-mail log* shows them.
 
-**Feature flags.** Every outgoing action has a per-member flag, off by default, switched on in a member's dialog in *Members*: `email_recap`, `email_first_role`, `email_goals`, `email_mentor`, `email_forgot_link`, `take_role`. Code checks them with `tmmt_member_has_flag( $tm_id, $flag )`.
+**Feature flags.** Every outgoing action has a per-member flag, off by default, switched on in a member's dialog in *Members*: `email_recap`, `email_first_role`, `email_goals`, `email_mentor`, `email_offboarding`, `email_forgot_link`, `take_role`. Code checks them with `tmmt_member_has_flag( $tm_id, $flag )`.
 
-**Settings** (options): `tmmt_email_toggles` (one switch per recap section and e-mail type, all on), `tmmt_goal_interval_months` (3), `tmmt_feedback_keep_days_consent` (365: feedback of members who share it with their mentor), `tmmt_sync_upcoming_meetings` (5), `tmmt_backfill_months` (12).
+**Settings** (options): `tmmt_email_toggles` (one switch per recap section and e-mail type, all on), `tmmt_goal_interval_months` (3), `tmmt_feedback_keep_days_consent` (365: feedback of members who share it with their mentor), `tmmt_sync_upcoming_meetings` (5), `tmmt_backfill_months` (12), `tmmt_offboarding` (per reminder stage `enabled` and `recipients`: `mentor`, `President`, `VPM`, `VPE`), `tmmt_member_drifting_meetings` (3, stage 1), `tmmt_member_checkin_meetings` (6, stage 2), `tmmt_member_inactive_meetings` (8, stage 3).
 
 Example with WP-CLI:
 
@@ -398,6 +423,9 @@ docker compose run --rm -T -v $PWD/tests:/tests:ro cli wp eval-file /tests/recap
 
 # First-time role, goal, mentor and forgot-link e-mails on the tick (made-up members "mm-...")
 docker compose run --rm -T -v $PWD/tests:/tests:ro cli wp eval-file /tests/member-mails-smoke.php
+
+# Offboarding reminders, daily cron job, board roles, "attendance is final" (made-up members "ob-...")
+docker compose run --rm -T -v $PWD/tests:/tests:ro cli wp eval-file /tests/offboarding-smoke.php
 
 # Next-meeting card and its .ics
 docker compose run --rm -v $PWD/tests:/tests:ro cli wp eval-file /tests/next-meeting-card-smoke.php

@@ -226,6 +226,8 @@ class TMMT_Schemas {
 				'mentor_mails_on'  => array( 'type' => 'boolean' ),
 				'consent_feedback' => array( 'type' => 'boolean' ),
 				'feature_flags'    => self::arr( array( 'type' => 'string' ) ),
+				'club_roles'       => array_merge( self::arr( array( 'type' => 'string' ) ), array( 'description' => 'Club offices from easy-Speak (President, VPE, VPM, VPPR, Secretary, Treasurer, SAA; unknown names as easy-Speak spells them).' ) ),
+				'offboarding_stage' => array( 'type' => 'integer', 'description' => 'Highest offboarding reminder stage already handled (0-3).' ),
 			)
 		);
 	}

@@ -18,6 +18,7 @@ class TMMT_Install {
 	public static function activate() {
 		self::create_tables();
 		self::seed_roles();
+		TMMT_Cron::schedule();
 		update_option( 'tmmt_db_version', TMMT_DB_VERSION );
 	}
 
@@ -54,6 +55,10 @@ class TMMT_Install {
 			if ( $from && (int) $from < 14 ) {
 				self::remove_speaker_introductions();
 				self::resync_upcoming_meetings();
+			}
+			// 15 added the offboarding reminders: only streaks that grow after the update may mail anyone.
+			if ( $from && (int) $from < 15 ) {
+				TMMT_Offboarding::remark_all();
 			}
 			// 11 added meetings.description: dbDelta in activate() adds the column, and NULL reads as no
 			// description, so there is nothing to fill in.
@@ -292,6 +297,8 @@ class TMMT_Install {
 			mentor_mails_on tinyint(1) NOT NULL DEFAULT 1,
 			consent_feedback tinyint(1) NOT NULL DEFAULT 0,
 			feature_flags varchar(255) NOT NULL DEFAULT '',
+			club_roles text NULL,
+			offboarding_stage tinyint(1) NOT NULL DEFAULT 0,
 			PRIMARY KEY  (id),
 			UNIQUE KEY link_code (link_code),
 			KEY tm_id (tm_id),
@@ -313,6 +320,7 @@ class TMMT_Install {
 			sync_hash varchar(64) NOT NULL DEFAULT '',
 			source varchar(10) NOT NULL DEFAULT 'live',
 			section_starts varchar(255) NULL DEFAULT NULL,
+			attendance_final tinyint(1) NOT NULL DEFAULT 0,
 			PRIMARY KEY  (id),
 			UNIQUE KEY es_meeting_id (es_meeting_id),
 			KEY meeting_date (meeting_date)

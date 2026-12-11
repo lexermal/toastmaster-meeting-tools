@@ -26,6 +26,7 @@ class TMMT_Sync {
 	 * @return array[] es_meeting_id, meeting_id, status (created|updated|unchanged|error), warnings, error.
 	 */
 	public static function meetings( $meetings ) {
+		TMMT_Cron::lock();
 		$out = array();
 		foreach ( (array) $meetings as $m ) {
 			$res = self::sync_one( (array) $m );
@@ -55,6 +56,7 @@ class TMMT_Sync {
 	 *                 items: role_type_id or role (agenda point name), slot, es_role_item_id, tm_id,
 	 *                 person_name, speech_title, path_name, level, project, green_sec, red_sec.
 	 *                 attendance: tm_id, answer (yes|no|maybe|''), attended. Left out = not touched.
+	 *                 attendance_final: officers closed the meeting in easy-Speak, so attendance is real.
 	 * @return array|WP_Error
 	 */
 	private static function sync_one( $m ) {
@@ -107,6 +109,10 @@ class TMMT_Sync {
 		$date = $id ? (string) $wpdb->get_var( $wpdb->prepare( "SELECT meeting_date FROM $table WHERE id = %d", $id ) ) : ''; // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		if ( 'imported' === $source || ( '' !== $date && $date < current_time( 'Y-m-d' ) ) ) {
 			$update['status'] = 'completed';
+		}
+		if ( isset( $m['attendance_final'] ) ) {
+			// Until then the meeting does not count as missed for anyone (TMMT_Members::missed_sql()).
+			$update['attendance_final'] = $m['attendance_final'] ? 1 : 0;
 		}
 		if ( isset( $m['section_starts'] ) ) {
 			$starts                   = array_filter(

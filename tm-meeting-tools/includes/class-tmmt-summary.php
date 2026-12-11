@@ -1,8 +1,8 @@
 <?php
 /**
  * The precalculated member summary (table member_summary): one row per member (path_name '') and one per
- * member and Pathways path. Calculated once, after every sync that changed something, once a day on the
- * tick (deadlines move closer without new data) and when the member changes something on the page. The
+ * member and Pathways path. Calculated once, after every sync that changed something, once a day in the
+ * daily job (TMMT_Cron; deadlines move closer without new data) and when the member changes something on the page. The
  * progress page and the admin overview only read it.
  *
  * Member row data: see build(). Path row data: path, name, progress, speeches, goal, goal_eval, survey.
@@ -26,13 +26,6 @@ class TMMT_Summary {
 
 	/** @var array|null Resources by topic, cached per request. */
 	private static $resources = null;
-
-	/**
-	 * Hooks.
-	 */
-	public static function init() {
-		add_action( 'tmmt_tick', array( __CLASS__, 'daily' ) );
-	}
 
 	/**
 	 * Stored summary.
@@ -85,14 +78,9 @@ class TMMT_Summary {
 	}
 
 	/**
-	 * Once a day (on the first tick of the day): recalculates every member.
+	 * The daily job (TMMT_Cron): recalculates every member.
 	 */
 	public static function daily() {
-		$today = current_time( 'Y-m-d' );
-		if ( get_option( 'tmmt_summary_day' ) === $today ) {
-			return;
-		}
-		update_option( 'tmmt_summary_day', $today, false );
 		self::flush_cache();
 		self::rebuild_all();
 	}

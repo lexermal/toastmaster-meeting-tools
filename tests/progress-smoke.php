@@ -328,7 +328,7 @@ $wpdb->query( "DELETE FROM $rt WHERE type = 'forgot_link' AND payload LIKE '%pg-
 false === $forgot_count ? delete_option( 'tmmt_forgot_count' ) : update_option( 'tmmt_forgot_count', $forgot_count, false );
 $ok( is_wp_error( TMMT_Requests::create( 'take_role', 'pg-m1', array( 'es_meeting_id' => 'x', 'es_role_item_id' => '1', 'slot' => 1 ) ) ), 'take_role request refused without the take_role flag' );
 
-// ---- 8. Recommendation from the database, tick hook -------------------------------------------
+// ---- 8. Recommendation from the database, daily job --------------------------------------------
 TMMT_Resources::save( array( 'topic' => 'level_1', 'title' => 'PG level one', 'link' => 'https://example.org/l1', 'note' => '3 min' ) );
 TMMT_Summary::flush_cache();
 $s1 = TMMT_Summary::rebuild( 'pg-m1' );
@@ -337,9 +337,10 @@ TMMT_Summary::record_sent( 'pg-m1', array( 'clarity' ), array( 101 ) );
 $ok( array( array( 'clarity' ) ) === TMMT_Summary::get( 'pg-m1' )['sent']['topics'], 'record_sent logs the recap topics' );
 TMMT_Summary::rebuild( 'pg-m1' );
 $ok( array( 101 ) === TMMT_Summary::get( 'pg-m1' )['sent']['resources'], 'sent log survives a rebuild' );
-update_option( 'tmmt_summary_day', '2000-01-01', false );
-do_action( 'tmmt_tick' );
-$ok( current_time( 'Y-m-d' ) === get_option( 'tmmt_summary_day' ), 'tick runs the daily recalculation once a day' );
+// The daily recalculation moved from the tick to the daily cron job (TMMT_Cron).
+$wpdb->delete( tmmt_table( 'member_summary' ), array( 'tm_id' => 'pg-m1' ) );
+TMMT_Summary::daily();
+$ok( null !== TMMT_Summary::get( 'pg-m1' ) && in_array( array( 'TMMT_Summary', 'daily' ), TMMT_Cron::jobs(), true ), 'the daily job recalculates every member' );
 
 $cleanup();
 $ok( ! $wpdb->get_var( 'SELECT COUNT(*) FROM ' . tmmt_table( 'members' ) . " WHERE tm_id LIKE 'pg-%'" ), 'cleaned up' ); // phpcs:ignore

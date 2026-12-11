@@ -1,7 +1,7 @@
 <?php
 /**
- * Abilities for the club manager (the bridge to easy-Speak): push meetings, run the clock (tick), and
- * report what it did with queued e-mails and requests. Admin only (an application password).
+ * Abilities for the club manager (the bridge to easy-Speak): push meetings and board roles, fetch queued
+ * work (tick), and report what it did with queued e-mails and requests. Admin only (an application password).
  *
  * @package TM_Meeting_Tools
  */
@@ -68,6 +68,7 @@ class TMMT_Abilities_Bridge {
 					'properties'           => array_fill_keys( TMMT_Meetings::SECTIONS, $s::str( 'HH:MM', 5 ) ),
 				),
 				'attendance'    => array_merge( $s::arr( $attendance ), array( 'description' => 'Replaces the meeting\'s attendance. Leave out to keep it.' ) ),
+				'attendance_final' => array( 'type' => 'boolean', 'description' => 'Officers closed the meeting in easy-Speak, so attendance shows who really came. Until then (or until the meeting is 7 days old) it does not count as missed for anyone. Leave out to keep it.' ),
 			),
 			'required'             => array( 'es_meeting_id' ),
 		);
@@ -101,7 +102,7 @@ class TMMT_Abilities_Bridge {
 		TMMT_Abilities::add(
 			'tick',
 			__( 'Tick', 'tm-meeting-tools' ),
-			__( 'The clock for background work (the host has no cron): works out what is due, queues it, and hands out queued e-mails and open requests for the club manager to do. Handed-out work is hidden from the next ticks for 10 minutes; report each result with report-email / report-request.', 'tm-meeting-tools' ),
+			__( 'Hands out queued e-mails and open requests for the club manager to do (easy-Speak has no mail API, so the club manager sends them), after queueing what is due within minutes (recaps, first-time role, goal and mentor e-mails). Daily work such as status changes and offboarding reminders runs in the plugin\'s own daily cron job. Handed-out work is hidden from the next ticks for 10 minutes; report each result with report-email / report-request.', 'tm-meeting-tools' ),
 			$s::input(
 				array(
 					'limit'          => array( 'type' => 'integer', 'minimum' => 1, 'maximum' => 50, 'description' => 'Max e-mails to hand out (default 10).' ),
@@ -148,8 +149,8 @@ class TMMT_Abilities_Bridge {
 			static function ( $input ) {
 				$input = (array) $input;
 				/**
-				 * Work out and queue what is due (recaps, first-time role e-mails, goal e-mails, status
-				 * changes). Runs on every tick, before the queue is handed out.
+				 * Work out and queue what is due within minutes (recaps, first-time role, goal and mentor
+				 * e-mails). Runs on every tick, before the queue is handed out.
 				 */
 				do_action( 'tmmt_tick' );
 				return array(
@@ -161,6 +162,33 @@ class TMMT_Abilities_Bridge {
 						'backfill_months'        => TMMT_Email_Settings::backfill_months(),
 					),
 				);
+			},
+			$admin
+		);
+
+		TMMT_Abilities::add(
+			'set-board-roles',
+			__( 'Set board roles', 'tm-meeting-tools' ),
+			__( 'Replaces every member\'s club offices with easy-Speak\'s member list: members not listed, or with an empty list, hold none afterwards. Office names are normalised (President, VPE, VPM, VPPR, Secretary, Treasurer, SAA); unknown names are kept as sent and easy-Speak\'s "Member" placeholder is dropped. Safe to repeat.', 'tm-meeting-tools' ),
+			$s::input(
+				array(
+					'members' => $s::arr(
+						array(
+							'type'                 => 'object',
+							'additionalProperties' => false,
+							'properties'           => array(
+								'tm_id'      => $s::str( 'Member\'s easy-Speak user ID.', 30 ),
+								'club_roles' => $s::arr( $s::str( 'Office as easy-Speak shows it, e.g. "President" or "VP Education".', 60 ) ),
+							),
+							'required'             => array( 'tm_id', 'club_roles' ),
+						)
+					),
+				),
+				array( 'members' )
+			),
+			$s::obj( array( 'updated' => array( 'type' => 'integer', 'description' => 'Members that now hold at least one office.' ) ) ),
+			static function ( $input ) {
+				return array( 'updated' => TMMT_Board_Roles::set( $input['members'] ) );
 			},
 			$admin
 		);

@@ -2,7 +2,9 @@
 /**
  * E-mail queue and bridge requests. The plugin never sends e-mail and never writes to easy-Speak: it
  * queues the work here, and the club manager (bridge) fetches it with the tick ability, does it and
- * reports back. The live host blocks WP-Cron, so this is also how "due" work gets a clock.
+ * reports back (easy-Speak has no mail API WordPress could use). Work that is due once a day (status,
+ * offboarding reminders) is queued by the daily cron job (TMMT_Cron); work due within minutes (recaps,
+ * first-time role e-mails) is still worked out on the tick.
  *
  * Every queue change is written to the e-mail log file (TMMT_Email_Log).
  *
@@ -35,6 +37,8 @@ class TMMT_Email_Queue {
 			'goals'                => array( 'email_goals', null ),
 			'mentor_goals_updated' => array( 'email_mentor', 'mentor_mails_on' ),
 			'mentor_off_track'     => array( 'email_mentor', 'mentor_mails_on' ),
+			// To the mentor and board members of an absent member; "E-mails about my mentees" covers both.
+			'offboarding'          => array( 'email_offboarding', 'mentor_mails_on' ),
 			'forgot_link'          => array( 'email_forgot_link', null ),
 			// Sent by an officer on purpose, one member at a time: no flag, no switch.
 			'personal_link'        => array( null, null ),

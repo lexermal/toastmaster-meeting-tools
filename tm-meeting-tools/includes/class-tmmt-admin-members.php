@@ -98,7 +98,9 @@ class TMMT_Admin_Members {
 		<tbody class="tmmt-member" id="tmmt-member-<?php echo esc_attr( $m['id'] ); ?>">
 			<tr>
 				<?php
-				$cell( 'name', '<strong>' . esc_html( $m['name'] ) . '</strong>' );
+				// Offices are read-only: easy-Speak is the source of truth (set-board-roles, daily).
+				$offices = implode( '', array_map( static fn( $o ) => '<span class="tmmt-flag-chip tmmt-office-chip">' . esc_html( $o ) . '</span>', $m['club_roles'] ) );
+				$cell( 'name', '<strong>' . esc_html( $m['name'] ) . '</strong>' . $offices );
 				/* translators: %s: date. */
 				$until = $m['paused_until'] ? ' <span class="tmmt-muted">' . esc_html( sprintf( __( 'until %s', 'tm-meeting-tools' ), self::date( $m['paused_until'] ) ) ) . '</span>' : '';
 				$cell( 'membership', '<span class="tmmt-membership tmmt-membership-' . esc_attr( $membership ) . '">' . esc_html( $labels[ $membership ] ) . '</span>' . $until );
@@ -234,6 +236,7 @@ class TMMT_Admin_Members {
 			'email_first_role'  => __( 'First-time role e-mail', 'tm-meeting-tools' ),
 			'email_goals'       => __( 'Goal e-mail', 'tm-meeting-tools' ),
 			'email_mentor'      => __( 'E-mails about mentees (as mentor)', 'tm-meeting-tools' ),
+			'email_offboarding' => __( 'Offboarding reminders (as mentor or officer)', 'tm-meeting-tools' ),
 			'email_forgot_link' => __( 'Forgot-link e-mail', 'tm-meeting-tools' ),
 			'take_role'         => __( '"Take this role" button', 'tm-meeting-tools' ),
 		);

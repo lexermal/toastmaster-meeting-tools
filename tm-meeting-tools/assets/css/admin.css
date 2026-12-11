@@ -409,6 +409,20 @@
 	line-height: 1.8;
 }
 
+/* Club offices (read-only, from easy-Speak) next to the member's name. */
+.tmmt-admin .tmmt-office-chip {
+	margin: 0 0 0 0.4rem;
+	border-color: #72aee6;
+	background: #f0f6fc;
+	font-size: 12px;
+}
+
+/* Recipient tick boxes of the offboarding reminders: in a row, wrapping on phones. */
+.tmmt-admin .tmmt-inline-check {
+	display: inline-block;
+	margin: 0 1em 0.25rem 0;
+}
+
 .tmmt-admin .tmmt-row-actions {
 	display: flex;
 	flex-wrap: wrap;
