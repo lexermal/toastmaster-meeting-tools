@@ -88,7 +88,7 @@ $payload = array(
 	array( 'tm_id' => 'ob-pres', 'club_roles' => array( 'President' ) ),
 	array( 'tm_id' => 'ob-mp', 'club_roles' => array( 'Club President' ) ),
 	array( 'tm_id' => 'ob-vpm', 'club_roles' => array( 'VP Membership' ) ),
-	array( 'tm_id' => 'ob-vpe', 'club_roles' => array( 'Vice President Education', 'Webmaster' ) ),
+	array( 'tm_id' => 'ob-vpe', 'club_roles' => array( 'Vice President of Education', 'Webmaster' ) ), // the spelling the live easy-Speak roster uses
 	array( 'tm_id' => 'ob-a', 'club_roles' => array( 'Member' ) ),
 	array( 'tm_id' => 'ob-c', 'club_roles' => array() ),
 );
