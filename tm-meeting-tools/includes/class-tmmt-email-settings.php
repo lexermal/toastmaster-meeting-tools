@@ -47,6 +47,8 @@ class TMMT_Email_Settings {
 	public static function email_types() {
 		return array(
 			'first_role'           => __( 'First-time role e-mail', 'tm-meeting-tools' ),
+			'tm_prep'              => __( 'Toastmaster preparation e-mail', 'tm-meeting-tools' ),
+			'speech_missing'       => __( 'Missing speech details e-mail', 'tm-meeting-tools' ),
 			'goals'                => __( 'Goal e-mail', 'tm-meeting-tools' ),
 			'mentor_goals_updated' => __( 'Mentor e-mail: goals updated', 'tm-meeting-tools' ),
 			'mentor_off_track'     => __( 'Mentor e-mail: goal off track', 'tm-meeting-tools' ),

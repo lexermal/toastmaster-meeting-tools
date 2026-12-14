@@ -121,6 +121,12 @@ class TMMT_Sync {
 			);
 			$update['section_starts'] = $starts ? wp_json_encode( $starts ) : null;
 		}
+		if ( isset( $m['venue'] ) ) {
+			$update['venue'] = tmmt_clean_line( $m['venue'] );
+		}
+		if ( isset( $m['open_speech_slots'] ) ) {
+			$update['open_speech_slots'] = max( 0, min( 20, (int) $m['open_speech_slots'] ) );
+		}
 		$wpdb->update( $table, $update, array( 'id' => $id ) );
 		$warnings = self::items( $id, isset( $m['items'] ) ? (array) $m['items'] : array() );
 		if ( isset( $m['attendance'] ) ) {
@@ -268,7 +274,17 @@ class TMMT_Sync {
 		);
 		$title = tmmt_clean_line( isset( $raw['speech_title'] ) ? $raw['speech_title'] : '' );
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name only.
-		$current = (string) $wpdb->get_var( $wpdb->prepare( "SELECT speech_title FROM $table WHERE id = %d", $id ) );
+		$old = $wpdb->get_row( $wpdb->prepare( "SELECT tm_id, speech_title FROM $table WHERE id = %d", $id ), ARRAY_A );
+		// Someone else took the slot: the previous speaker's title and description are not theirs.
+		$changed = '' !== (string) $old['tm_id'] && $old['tm_id'] !== $row['tm_id'];
+		$current = $changed ? '' : (string) $old['speech_title'];
+		if ( $changed ) {
+			$row['speech_title']       = '';
+			$row['speech_description'] = '';
+		}
+		if ( isset( $raw['speech_description'] ) ) {
+			$row['speech_description'] = mb_substr( trim( sanitize_textarea_field( (string) $raw['speech_description'] ) ), 0, 1000 );
+		}
 		if ( '' !== $title && '' === $current ) {
 			$row['speech_title'] = $title;
 		}

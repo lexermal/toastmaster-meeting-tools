@@ -234,6 +234,8 @@ class TMMT_Admin_Members {
 		return array(
 			'email_recap'       => __( 'Meeting recap e-mail', 'tm-meeting-tools' ),
 			'email_first_role'  => __( 'First-time role e-mail', 'tm-meeting-tools' ),
+			'email_tm_prep'     => __( 'Toastmaster preparation e-mail', 'tm-meeting-tools' ),
+			'email_speech_missing' => __( 'Missing speech details e-mail', 'tm-meeting-tools' ),
 			'email_goals'       => __( 'Goal e-mail', 'tm-meeting-tools' ),
 			'email_mentor'      => __( 'E-mails about mentees (as mentor)', 'tm-meeting-tools' ),
 			'email_offboarding' => __( 'Offboarding reminders (as mentor or officer)', 'tm-meeting-tools' ),

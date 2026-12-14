@@ -134,6 +134,16 @@ class TMMT_Admin_Email {
 				TMMT_Member_Mails::FIRST_ROLE_DAYS,
 				TMMT_Member_Mails::FIRST_ROLE_DAYS_GRAMMARIAN
 			),
+			'tm_prep'                => sprintf(
+				/* translators: %d: days before. */
+				__( 'Sent %d days before a meeting to the Toastmaster of the evening: speakers, members to invite while a speech slot is open, a checklist and the preparation page. Once per meeting.', 'tm-meeting-tools' ),
+				TMMT_Prep_Mails::TM_DAYS
+			),
+			'speech_missing'         => sprintf(
+				/* translators: %d: days before. */
+				__( 'Sent %d days before a meeting to a speaker whose evaluator, speech title or description is missing. Once per meeting.', 'tm-meeting-tools' ),
+				TMMT_Prep_Mails::SPEECH_DAYS
+			),
 			'goals'                  => __( 'Asks the member to update their goals, with a survey link for each Pathways path. Sent at the interval set below, but not when they changed a goal or the survey in the last 6 weeks.', 'tm-meeting-tools' ),
 			'mentor_goals_updated'   => __( 'Tells a mentor that their mentee changed a goal or answered the survey, with what changed. At most one per mentee a day, and never when the mentor made the change.', 'tm-meeting-tools' ),
 			'mentor_off_track'       => __( 'Tells a mentor when a mentee\'s goal gets worse: from "On track" to "Needs a push" or "Off track", or from "Needs a push" to "Off track". Once per change.', 'tm-meeting-tools' ),

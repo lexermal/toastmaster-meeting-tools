@@ -153,6 +153,8 @@ class TMMT_Admin {
 
 			<?php TMMT_Admin_Email::settings_section(); ?>
 
+			<?php TMMT_Admin_Prep::settings_section(); ?>
+
 			<?php TMMT_Admin_Offboarding::settings_section(); ?>
 
 			<h2><?php esc_html_e( 'Agenda points', 'tm-meeting-tools' ); ?></h2>

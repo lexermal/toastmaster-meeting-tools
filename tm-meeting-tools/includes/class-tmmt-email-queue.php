@@ -34,6 +34,8 @@ class TMMT_Email_Queue {
 		return array(
 			'recap'                => array( 'email_recap', 'recaps_on' ),
 			'first_role'           => array( 'email_first_role', null ),
+			'tm_prep'              => array( 'email_tm_prep', null ),
+			'speech_missing'       => array( 'email_speech_missing', null ),
 			'goals'                => array( 'email_goals', null ),
 			'mentor_goals_updated' => array( 'email_mentor', 'mentor_mails_on' ),
 			'mentor_off_track'     => array( 'email_mentor', 'mentor_mails_on' ),

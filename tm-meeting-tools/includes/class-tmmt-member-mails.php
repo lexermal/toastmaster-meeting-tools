@@ -112,6 +112,10 @@ class TMMT_Member_Mails {
 				continue;
 			}
 			$seen[ $row['tm_id'] . ':' . $role ] = true;
+			// The preparation e-mail covers it, with more detail.
+			if ( 'toastmaster' === $role && TMMT_Email_Queue::allowed( $row['tm_id'], 'tm_prep' ) ) {
+				continue;
+			}
 			$lead                                = 'grammarian' === $role ? self::FIRST_ROLE_DAYS_GRAMMARIAN : self::FIRST_ROLE_DAYS;
 			if ( TMMT_Summary_Parts::days( $today, $row['meeting_date'] ) > $lead ) {
 				continue;

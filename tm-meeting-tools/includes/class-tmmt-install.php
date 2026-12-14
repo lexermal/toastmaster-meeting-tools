@@ -321,6 +321,8 @@ class TMMT_Install {
 			source varchar(10) NOT NULL DEFAULT 'live',
 			section_starts varchar(255) NULL DEFAULT NULL,
 			attendance_final tinyint(1) NOT NULL DEFAULT 0,
+			venue varchar(190) NOT NULL DEFAULT '',
+			open_speech_slots tinyint(3) unsigned NOT NULL DEFAULT 0,
 			PRIMARY KEY  (id),
 			UNIQUE KEY es_meeting_id (es_meeting_id),
 			KEY meeting_date (meeting_date)
@@ -332,6 +334,7 @@ class TMMT_Install {
 			role_type_id bigint(20) unsigned NOT NULL,
 			person_name varchar(190) NOT NULL DEFAULT '',
 			speech_title varchar(190) NOT NULL DEFAULT '',
+			speech_description text NULL,
 			speech_category varchar(30) NOT NULL DEFAULT '',
 			green_sec int(11) NULL DEFAULT NULL,
 			yellow_sec int(11) NULL DEFAULT NULL,
