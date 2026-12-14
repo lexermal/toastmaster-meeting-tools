@@ -94,7 +94,7 @@ The plugin never sends e-mail itself: it queues it, and the club manager sends i
 | --- | --- | --- |
 | Meeting recap | Everyone with a role, speech, time, filler count or feedback at the meeting | About 15 minutes after the meeting is marked Completed (it is marked 30 minutes after its planned end), for meetings up to 3 days old. Sections: timing, evaluator stars and notes, evaluator's tip, audience stars and notes, the General Evaluator's notes on the role, filler words, Word of the Day and Grammarian notes, tips and next step (one action, led in by the goal status), the "Yes, I'll take it" link. Only sent if an enabled section has something for the member; the member can switch recaps off on their page. |
 | Toastmaster preparation | The Toastmaster of the evening | 5 days before (right away when they sign up later). Speakers with title and evaluator, members to invite while a speech slot is open, a checklist and a link to the preparation page. Replaces the first-time role e-mail for this role. |
-| Missing speech details | A speaker without an evaluator, speech title or description | 3 days before. Once per meeting. |
+| Missing speech details | A speaker without an evaluator, speech title or description | 36 hours before the start. Once per meeting. |
 | First-time role | The member taking a role they never held in a synced meeting | 4 days before the meeting (Grammarian 6 days, for the Word of the Day), or right away when they sign up later. Once per member and role, ever. Not for Speaker or Table Topics. Not sent if they dropped the role before. |
 | Update your goals | The member, one e-mail with one link per path | Every N months (default 3), but not within 6 weeks after they changed a goal or answered the survey. |
 | Your mentee updated their goals | The mentor | When the mentee changes a goal or the survey; at most one per mentee per day, never when the mentor made the change. |
@@ -119,6 +119,33 @@ The plugin never sends e-mail itself: it queues it, and the club manager sends i
 - **Membership**: new members are active, or inactive / departed when easy-Speak says so on the first sync. Later syncs do not overwrite it. An active member who misses 3 completed meetings in a row becomes drifting, and after 8 inactive (stage 1 and 3 of the offboarding reminders in *Settings*); attending makes them active again. A paused member becomes active on the chosen date. Departed only changes by hand. Checked in the daily job.
 - **A meeting only counts as missed once its attendance is final**: when officers closed it in easy-Speak (the club manager then sends `attendance_final`) or 7 days after the meeting, whichever comes first. Before that only RSVPs and role holders are known, and someone who came without an RSVP would look absent. So drifting and inactive (and the reminders) can come up to a week after the meeting. Imported meetings and meetings not held yet never count.
 - **Daily job** (WP-Cron event `tmmt_daily`, about 04:00 site time): refresh memberships, delete members not seen for too long, recalculate every member's summary, queue the offboarding reminders, in that order. While the club manager is pushing data (lock `tmmt_sync_lock`, set by the sync abilities for 10 minutes) it waits 15 minutes and tries again. Set up a real server cron for it, see [Install](#install).
+
+### WhatsApp
+
+*Meeting Tools > Settings > WhatsApp* connects the club's WhatsApp number through [Green API](https://green-api.com) and posts to the club group:
+
+- **Connect / disconnect** with a QR code. The webhook is set up after login and removed on disconnect. If the instance is in use by another site, you have to click *Take over*.
+- **Club group**: only groups where the number is an admin, the most recently active first.
+- **Members**: match each member to a person in the group.
+- **Posts**: seven days before a meeting an announcement and a poll of the open roles (closes 4½ hours before); four hours before a second poll for what is still open (closes when the meeting starts).
+- **Votes** book roles through the club manager, only for members with *Booking roles* switched on. Changing or removing a vote gives back what that vote booked. The bot never sends private messages: someone who was too late is mentioned in the group.
+
+If the Green API monthly allowance is used up when the announcement or role poll is due, the VP Education gets an e-mail with the theme, description, message and poll, to post and follow up by hand.
+
+Posting starts as soon as a club group is chosen. Member WhatsApp ids are stored: say so on the privacy page and tell the group that a bot reads poll votes.
+
+Setup:
+
+1. In *Meeting Tools > Settings*, enter the API URL, instance ID and token. Or set them in `wp-config.php` (values saved in Settings win):
+
+   ```php
+   define( 'GREEN_API_URL', 'https://....api.greenapi.com' );
+   define( 'GREEN_API_INSTANCE_ID', '...' );
+   define( 'GREEN_API_TOKEN', '...' );
+   ```
+
+2. Run the server cron every **minute** (instead of the 15 minutes under [Install](#install)).
+3. The site must be reachable from the internet, so Green API can deliver the votes.
 
 ## Install
 
@@ -364,7 +391,7 @@ Handed-out e-mails and requests are hidden from the following ticks for 10 minut
 
 **Feature flags.** Every outgoing action has a per-member flag, off by default, switched on in a member's dialog in *Members*: `email_recap`, `email_first_role`, `email_tm_prep`, `email_speech_missing`, `email_goals`, `email_mentor`, `email_offboarding`, `email_forgot_link`, `take_role`. Code checks them with `tmmt_member_has_flag( $tm_id, $flag )`.
 
-**Settings** (options): `tmmt_prep_templates`, `tmmt_prep_page_url`, `tmmt_email_toggles` (one switch per recap section and e-mail type, all on), `tmmt_goal_interval_months` (3), `tmmt_feedback_keep_days_consent` (365: feedback of members who share it with their mentor), `tmmt_sync_upcoming_meetings` (5), `tmmt_backfill_months` (12), `tmmt_offboarding` (per reminder stage `enabled` and `recipients`: `mentor`, `President`, `VPM`, `VPE`), `tmmt_member_drifting_meetings` (3, stage 1), `tmmt_member_checkin_meetings` (6, stage 2), `tmmt_member_inactive_meetings` (8, stage 3).
+**Settings** (options): `tmmt_prep_templates`, `tmmt_email_toggles` (one switch per recap section and e-mail type, all on), `tmmt_goal_interval_months` (3), `tmmt_feedback_keep_days_consent` (365: feedback of members who share it with their mentor), `tmmt_sync_upcoming_meetings` (5), `tmmt_backfill_months` (12), `tmmt_offboarding` (per reminder stage `enabled` and `recipients`: `mentor`, `President`, `VPM`, `VPE`), `tmmt_member_drifting_meetings` (3, stage 1), `tmmt_member_checkin_meetings` (6, stage 2), `tmmt_member_inactive_meetings` (8, stage 3).
 
 Example with WP-CLI:
 
@@ -399,6 +426,8 @@ docker compose run --rm cli wp rewrite structure '/%postname%/'
 docker compose run --rm cli wp plugin activate tm-meeting-tools
 ```
 
+For WhatsApp, put `GREEN_API_URL`, `GREEN_API_INSTANCE_ID` and `GREEN_API_TOKEN` in `.env` (not committed). To try the admin page without a WhatsApp number, copy `tests/wa-fake-mu.php` into the container's `wp-content/mu-plugins/` (remove it afterwards).
+
 The plugin folder is mounted into the container, so edits show up on reload. If WordPress cannot read the plugin, run `chmod -R o+rX tm-meeting-tools`.
 
 ### Tests
@@ -432,6 +461,9 @@ docker compose run --rm -T -v $PWD/tests:/tests:ro cli wp eval-file /tests/membe
 
 # Offboarding reminders, daily cron job, board roles, "attendance is final" (made-up members "ob-...")
 docker compose run --rm -T -v $PWD/tests:/tests:ro cli wp eval-file /tests/offboarding-smoke.php
+
+# WhatsApp with a faked Green API (empties the WhatsApp tables, local only)
+docker compose run --rm -T -v $PWD/tests:/tests:ro cli wp eval-file /tests/whatsapp-smoke.php
 
 # Next-meeting card and its .ics
 docker compose run --rm -v $PWD/tests:/tests:ro cli wp eval-file /tests/next-meeting-card-smoke.php

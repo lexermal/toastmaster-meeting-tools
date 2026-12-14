@@ -26,21 +26,11 @@ class TMMT_Admin_Prep {
 		$labels = TMMT_Email_Settings::email_types();
 		?>
 		<h2><?php esc_html_e( 'Meeting preparation e-mails: texts', 'tm-meeting-tools' ); ?></h2>
-		<p class="description"><?php esc_html_e( 'A blank line starts a new paragraph, "## " a heading and "- " a list item. A line whose placeholder has nothing to show is left out; an empty list also takes its section and heading with it.', 'tm-meeting-tools' ); ?></p>
+		<p class="description"><?php esc_html_e( 'A blank line starts a new paragraph, "## " a heading and "- " a list item. A line whose placeholder has nothing to show is left out; an empty list takes its whole paragraph with it, and the heading if nothing else is under it.', 'tm-meeting-tools' ); ?></p>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="tmmt_save_prep_templates">
 			<?php wp_nonce_field( 'tmmt_save_prep_templates' ); ?>
 			<table class="form-table" role="presentation">
-				<tr>
-					<th scope="row"><label for="tmmt-prep-url"><?php esc_html_e( 'Preparation page', 'tm-meeting-tools' ); ?></label></th>
-					<td><input type="url" id="tmmt-prep-url" name="page_url" class="large-text" value="<?php echo esc_attr( get_option( 'tmmt_prep_page_url', '' ) ); ?>" placeholder="<?php echo esc_attr( TMMT_Prep_Templates::page_url() ); ?>">
-						<p class="description">
-							<?php
-							/* translators: %s: page slug. */
-							echo esc_html( sprintf( __( 'Empty: the published page with the address "%s". Without one, the e-mail has no link.', 'tm-meeting-tools' ), TMMT_Prep_Templates::PAGE_SLUG ) );
-							?>
-						</p></td>
-				</tr>
 				<?php
 				foreach ( TMMT_Prep_Templates::placeholders() as $type => $placeholders ) :
 					$text = TMMT_Prep_Templates::get( $type );
@@ -79,7 +69,6 @@ class TMMT_Admin_Prep {
 			$body    = $type !== $reset && isset( $post['body'][ $type ] ) ? (string) $post['body'][ $type ] : '';
 			TMMT_Prep_Templates::save( $type, $subject, $body );
 		}
-		update_option( 'tmmt_prep_page_url', isset( $post['page_url'] ) ? esc_url_raw( $post['page_url'] ) : '', false );
-		TMMT_Admin::back( admin_url( 'admin.php?page=tmmt-settings' ), __( 'E-mail texts saved.', 'tm-meeting-tools' ) );
+		TMMT_Admin::back( TMMT_Admin::settings_url( 'emails' ), __( 'E-mail texts saved.', 'tm-meeting-tools' ) );
 	}
 }

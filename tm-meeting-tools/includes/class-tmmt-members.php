@@ -47,7 +47,8 @@ class TMMT_Members {
 	 *
 	 * @return array[] id, name, tm_id, last_synced_at (site time or null), membership, paused_until, last_attended_on, mentor_tm_id, mentor_name,
 	 *                 es_username, joined_on, link_sent_at, recaps_on, mentor_mails_on, consent_feedback, feature_flags (list),
-	 *                 club_roles (list, see TMMT_Board_Roles), offboarding_stage (0-3, see TMMT_Offboarding).
+	 *                 club_roles (list, see TMMT_Board_Roles), offboarding_stage (0-3, see TMMT_Offboarding), wa_id
+	 *                 (WhatsApp user, '' = not matched).
 	 */
 	public static function all() {
 		global $wpdb;
@@ -74,6 +75,7 @@ class TMMT_Members {
 				'feature_flags'     => self::decode_flags( $r['feature_flags'] ),
 				'club_roles'        => TMMT_Board_Roles::decode( $r['club_roles'] ),
 				'offboarding_stage' => (int) $r['offboarding_stage'],
+				'wa_id'             => (string) $r['wa_id'],
 			),
 			(array) $rows
 		);

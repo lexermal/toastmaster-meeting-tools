@@ -44,6 +44,8 @@ class TMMT_Email_Queue {
 			'forgot_link'          => array( 'email_forgot_link', null ),
 			// Sent by an officer on purpose, one member at a time: no flag, no switch.
 			'personal_link'        => array( null, null ),
+			// To the VP Education when the WhatsApp bot can't post: part of that feature, no flag.
+			'wa_fallback'          => array( null, null ),
 		);
 	}
 

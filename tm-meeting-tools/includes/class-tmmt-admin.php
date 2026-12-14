@@ -114,12 +114,30 @@ class TMMT_Admin {
 	 * Settings and roles page.
 	 */
 	public static function settings_page() {
+		$tabs   = array(
+			'general'     => __( 'General', 'tm-meeting-tools' ),
+			'emails'      => __( 'E-mails', 'tm-meeting-tools' ),
+			'offboarding' => __( 'Offboarding reminders', 'tm-meeting-tools' ),
+			'agenda'      => __( 'Agenda points', 'tm-meeting-tools' ),
+			'whatsapp'    => __( 'WhatsApp', 'tm-meeting-tools' ),
+		);
+		$tab    = isset( $_GET['tab'] ) ? sanitize_key( $_GET['tab'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only picks what is shown.
+		$tab    = isset( $tabs[ $tab ] ) ? $tab : 'general';
 		$roles  = TMMT_Roles::all();
 		$cats   = tmmt_role_categories();
 		?>
-		<div class="wrap tmmt-admin">
+		<div class="wrap tmmt-admin tmmt-settings">
 			<h1><?php esc_html_e( 'Settings', 'tm-meeting-tools' ); ?></h1>
+			<hr class="wp-header-end">
+			<div class="tmmt-settings-layout">
+			<nav class="tmmt-settings-nav" aria-label="<?php esc_attr_e( 'Settings sections', 'tm-meeting-tools' ); ?>">
+				<?php foreach ( $tabs as $slug => $label ) : ?>
+					<a href="<?php echo esc_url( self::settings_url( $slug ) ); ?>"<?php echo $slug === $tab ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $label ); ?></a>
+				<?php endforeach; ?>
+			</nav>
+			<div class="tmmt-settings-panel">
 
+			<?php if ( 'general' === $tab ) : ?>
 			<h2><label for="tmmt-password"><?php esc_html_e( 'Change password for meeting tools', 'tm-meeting-tools' ); ?></label></h2>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="tmmt_save_settings">
@@ -134,7 +152,7 @@ class TMMT_Admin {
 			</form>
 
 			<h2><?php esc_html_e( 'Members and automatic deletion', 'tm-meeting-tools' ); ?></h2>
-			<p class="description"><a href="#tmmt-offboarding"><?php esc_html_e( 'When members are marked drifting or inactive: see Offboarding reminders below.', 'tm-meeting-tools' ); ?></a></p>
+			<p class="description"><a href="<?php echo esc_url( self::settings_url( 'offboarding' ) ); ?>"><?php esc_html_e( 'When members are marked drifting or inactive: see Offboarding reminders.', 'tm-meeting-tools' ); ?></a></p>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="tmmt_save_retention">
 				<?php wp_nonce_field( 'tmmt_save_retention' ); ?>
@@ -151,12 +169,21 @@ class TMMT_Admin {
 				<?php submit_button( __( 'Save', 'tm-meeting-tools' ) ); ?>
 			</form>
 
-			<?php TMMT_Admin_Email::settings_section(); ?>
+			<?php endif; ?>
 
-			<?php TMMT_Admin_Prep::settings_section(); ?>
+			<?php
+			if ( 'emails' === $tab ) {
+				TMMT_Admin_Email::settings_section();
+				TMMT_Admin_Prep::settings_section();
+			} elseif ( 'offboarding' === $tab ) {
+				TMMT_Admin_Offboarding::settings_section();
+			} elseif ( 'whatsapp' === $tab ) {
+				TMMT_Admin_WA::section();
+				TMMT_Admin_WA_Settings::section();
+			}
+			?>
 
-			<?php TMMT_Admin_Offboarding::settings_section(); ?>
-
+			<?php if ( 'agenda' === $tab ) : ?>
 			<h2><?php esc_html_e( 'Agenda points', 'tm-meeting-tools' ); ?></h2>
 			<p class="description"><?php esc_html_e( 'Untick "Timed" for agenda points the timekeeper does not time (they then do not show in the timer). Drag the handle on the left to change the order, then save.', 'tm-meeting-tools' ); ?></p>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
@@ -233,8 +260,21 @@ class TMMT_Admin {
 					</p>
 				</form>
 			</dialog>
+			<?php endif; ?>
+			</div>
+			</div>
 		</div>
 		<?php
+	}
+
+	/**
+	 * The address of one section of the settings.
+	 *
+	 * @param string $tab general|emails|offboarding|agenda|whatsapp.
+	 * @return string
+	 */
+	public static function settings_url( $tab ) {
+		return admin_url( 'admin.php?page=tmmt-settings&tab=' . $tab );
 	}
 
 	/**
@@ -289,7 +329,7 @@ class TMMT_Admin {
 				update_option( 'tmmt_' . $key, max( 1, absint( wp_unslash( $_POST[ $key ] ) ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
 			}
 		}
-		self::back( admin_url( 'admin.php?page=tmmt-settings' ), __( 'Settings saved.', 'tm-meeting-tools' ) );
+		self::back( self::settings_url( 'general' ), __( 'Settings saved.', 'tm-meeting-tools' ) );
 	}
 
 	/**
@@ -302,7 +342,7 @@ class TMMT_Admin {
 		if ( '' !== $password ) {
 			TMMT_Auth::set_password( $password );
 		}
-		self::back( admin_url( 'admin.php?page=tmmt-settings' ), __( 'Password changed.', 'tm-meeting-tools' ) );
+		self::back( self::settings_url( 'general' ), __( 'Password changed.', 'tm-meeting-tools' ) );
 	}
 
 	/**
@@ -319,7 +359,7 @@ class TMMT_Admin {
 				$err = $res;
 			}
 		}
-		self::back( admin_url( 'admin.php?page=tmmt-settings' ), $err ? $err : __( 'Agenda points saved.', 'tm-meeting-tools' ) );
+		self::back( self::settings_url( 'agenda' ), $err ? $err : __( 'Agenda points saved.', 'tm-meeting-tools' ) );
 	}
 
 	/**
@@ -329,7 +369,7 @@ class TMMT_Admin {
 		self::guard( 'tmmt_add_role' );
 		$data = self::role_from_post( wp_unslash( $_POST ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized per field in TMMT_Roles.
 		$res  = is_wp_error( $data ) ? $data : TMMT_Roles::create( $data );
-		self::back( admin_url( 'admin.php?page=tmmt-settings' ), is_wp_error( $res ) ? $res : __( 'Agenda point added.', 'tm-meeting-tools' ) );
+		self::back( self::settings_url( 'agenda' ), is_wp_error( $res ) ? $res : __( 'Agenda point added.', 'tm-meeting-tools' ) );
 	}
 
 	/**
@@ -339,6 +379,6 @@ class TMMT_Admin {
 		$id = isset( $_GET['id'] ) ? absint( $_GET['id'] ) : 0;
 		self::guard( 'tmmt_delete_role_' . $id );
 		$res = TMMT_Roles::delete( $id );
-		self::back( admin_url( 'admin.php?page=tmmt-settings' ), is_wp_error( $res ) ? $res : __( 'Agenda point deleted.', 'tm-meeting-tools' ) );
+		self::back( self::settings_url( 'agenda' ), is_wp_error( $res ) ? $res : __( 'Agenda point deleted.', 'tm-meeting-tools' ) );
 	}
 }

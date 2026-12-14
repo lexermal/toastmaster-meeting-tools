@@ -14,7 +14,7 @@ $ok    = static function ( $cond, $msg ) use ( &$fails ) {
 };
 $q       = tmmt_table( 'email_queue' );
 $keep    = array();
-foreach ( array( 'tmmt_email_toggles', 'tmmt_prep_templates', 'tmmt_prep_page_url' ) as $o ) {
+foreach ( array( 'tmmt_email_toggles', 'tmmt_prep_templates' ) as $o ) {
 	$keep[ $o ] = get_option( $o, null );
 	delete_option( $o );
 }
@@ -28,7 +28,6 @@ $cleanup = static function () use ( $wpdb, $q ) {
 	// phpcs:enable
 };
 $cleanup();
-update_option( 'tmmt_prep_page_url', 'https://example.org/prepare' );
 
 $flags = wp_json_encode( array( 'email_tm_prep', 'email_speech_missing' ) );
 foreach ( array( 'tm' => 'Tina Master', 's1' => 'Sam One', 's2' => 'Sue Two', 'ev' => 'Eve Val', 'id' => 'Aaron Idle' ) as $id => $name ) {
@@ -66,19 +65,29 @@ $items = array(
 	$item( 'Speaker', 2, 's2' ),
 	$item( 'Evaluator', 1, 'ev' ),
 );
+// Sets the start to this many seconds from now.
+$move = static function ( $seconds ) use ( $wpdb ) {
+	$at = time() + $seconds;
+	$wpdb->update( tmmt_table( 'meetings' ), array( 'meeting_date' => wp_date( 'Y-m-d', $at ), 'start_time' => wp_date( 'H:i:s', $at ) ), array( 'es_meeting_id' => 'pm-1' ) );
+};
 $res = $push( $items, 'a' );
 $ok( ! is_wp_error( $res ), 'sync accepts speech_description, venue and open_speech_slots' );
 
 $body = static fn( $type, $tm ) => (string) $wpdb->get_var( $wpdb->prepare( "SELECT body FROM $q WHERE type = %s AND tm_id = %s", $type, "pm-$tm" ) ); // phpcs:ignore
 
+$names     = wp_list_pluck( TMMT_Board_Roles::holders( 'President' ), 'name' );
+$president = $names ? implode( ', ', $names ) : 'the President';
 TMMT_Prep_Mails::tm_mails();
 $m = $body( 'tm_prep', 'tm' );
-$ok( false !== strpos( $m, 'Room Blue' ) && false !== strpos( $m, 'Courage' ), 'Toastmaster: theme and room' );
+$ok( false !== strpos( $m, 'Courage' ) && false !== strpos( $m, 'tell ' . esc_html( $president ) ), 'Toastmaster: theme, and the president by name (the office when nobody holds it)' );
 $ok( false !== strpos( $m, 'Brave' ) && false !== strpos( $m, 'evaluator: EV Person' ) && false !== strpos( $m, 'title not set yet' ), 'Toastmaster: speakers with title and evaluator' );
-$ok( false !== strpos( $m, 'Aaron Idle' ) && false !== strpos( $m, 'motivate them' ), 'Toastmaster: suggested members while a slot is open' );
-$ok( false !== strpos( $m, 'https://example.org/prepare' ), 'Toastmaster: link to the preparation page' );
+$ok( false !== strpos( $m, 'Aaron Idle' ) && false !== strpos( $m, 'reaching out' ), 'Toastmaster: suggested members while a slot is open' );
+$ok( false !== strpos( $m, 'href="http://example.com"' ), 'Toastmaster: link to the preparation steps' );
 $ok( ! TMMT_Prep_Mails::tm_mails(), 'Toastmaster: only once' );
 
+TMMT_Prep_Mails::speaker_mails();
+$ok( '' === $body( 'speech_missing', 's2' ), 'speaker: nothing more than 36 h before' );
+$move( 35 * HOUR_IN_SECONDS );
 TMMT_Prep_Mails::speaker_mails();
 $m = $body( 'speech_missing', 's2' );
 $ok( '' === $body( 'speech_missing', 's1' ), 'speaker with everything gets nothing' );
@@ -88,15 +97,18 @@ $ok( false !== strpos( $m, 'TM Person' ) && false === strpos( $m, 'Talk to your 
 // A new speaker in a slot must not inherit the old one's title and description.
 $items[1] = $item( 'Speaker', 1, 'id' );
 $push( $items, 'b' );
+$move( 35 * HOUR_IN_SECONDS );
 TMMT_Prep_Mails::speaker_mails();
 $m = $body( 'speech_missing', 'id' );
 $ok( false !== strpos( $m, 'the speech title' ) && false === strpos( $m, '>an evaluator<' ) && false !== strpos( $m, 'EV Person' ), 'changed speaker: title gone, evaluator kept' );
 
-TMMT_Prep_Templates::save( 'tm_prep', 'Hello {first_name}', "Own text for {first_name}.\n\n## Invite\n{suggested_members}\n\nPage: {prep_page_link}" );
-$r = TMMT_Prep_Templates::render( 'tm_prep', array( 'first_name' => 'Tina' ), array( 'suggested_members' => '', 'prep_page_link' => '' ) );
+TMMT_Prep_Templates::save( 'tm_prep', 'Hello {first_name}', "Own text for {first_name}.\n\n## Invite\n{suggested_members}\n\nPage: {room}" );
+$r = TMMT_Prep_Templates::render( 'tm_prep', array( 'first_name' => 'Tina' ), array( 'suggested_members' => '', 'room' => '' ) );
 $ok( 'Hello Tina' === $r['subject'] && false !== strpos( $r['html'], 'Own text for Tina.' ), 'edited text is used' );
 $ok( false === strpos( $r['html'], 'Invite' ) && false === strpos( $r['html'], 'Page:' ), 'empty list drops its section, empty value its line' );
 TMMT_Prep_Templates::save( 'tm_prep', '', '' );
+$r = TMMT_Prep_Templates::render( 'tm_prep', array( 'board_president' => 'Paula P.' ), array( 'speakers' => '<ul><li>Sam</li></ul>', 'suggested_members' => '' ) );
+$ok( false !== strpos( $r['html'], 'Speakers' ) && false !== strpos( $r['html'], 'Sam' ) && false === strpos( $r['html'], 'reaching out' ) && false !== strpos( $r['html'], 'Paula P.' ), 'no open slot: speakers stay, the invite paragraph goes' );
 $ok( TMMT_Prep_Templates::defaults()['tm_prep'] === TMMT_Prep_Templates::get( 'tm_prep' ), 'reset brings back the default' );
 
 $wpdb->query( "DELETE FROM $q WHERE tm_id LIKE 'pm-%'" ); // phpcs:ignore

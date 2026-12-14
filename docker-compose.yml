@@ -35,10 +35,19 @@ services:
       WORDPRESS_DB_PASSWORD: wordpress
       WORDPRESS_DB_NAME: wordpress
       WORDPRESS_DEBUG: "1"
-      WORDPRESS_CONFIG_EXTRA: |
+      # WhatsApp (Green API), from .env (gitignored). Empty leaves the WhatsApp page unconfigured.
+      GREEN_API_URL: ${GREEN_API_URL:-}
+      GREEN_API_INSTANCE_ID: ${GREEN_API_INSTANCE_ID:-}
+      GREEN_API_TOKEN: ${GREEN_API_TOKEN:-}
+      WORDPRESS_CONFIG_EXTRA: &config |
         define( 'WP_DEBUG_LOG', true );
         define( 'WP_DEBUG_DISPLAY', true );
         define( 'SCRIPT_DEBUG', true );
+        foreach ( array( 'GREEN_API_URL', 'GREEN_API_INSTANCE_ID', 'GREEN_API_TOKEN' ) as $$c ) {
+          if ( getenv( $$c ) ) {
+            define( $$c, getenv( $$c ) );
+          }
+        }
     volumes:
       - wp:/var/www/html
       - ./tm-meeting-tools:/var/www/html/wp-content/plugins/tm-meeting-tools
@@ -56,6 +65,10 @@ services:
       WORDPRESS_DB_PASSWORD: wordpress
       WORDPRESS_DB_NAME: wordpress
       HOME: /tmp
+      GREEN_API_URL: ${GREEN_API_URL:-}
+      GREEN_API_INSTANCE_ID: ${GREEN_API_INSTANCE_ID:-}
+      GREEN_API_TOKEN: ${GREEN_API_TOKEN:-}
+      WORDPRESS_CONFIG_EXTRA: *config
     volumes:
       - wp:/var/www/html
       - ./tm-meeting-tools:/var/www/html/wp-content/plugins/tm-meeting-tools

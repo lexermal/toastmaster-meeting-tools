@@ -299,6 +299,7 @@ class TMMT_Install {
 			feature_flags varchar(255) NOT NULL DEFAULT '',
 			club_roles text NULL,
 			offboarding_stage tinyint(1) NOT NULL DEFAULT 0,
+			wa_id varchar(40) NOT NULL DEFAULT '',
 			PRIMARY KEY  (id),
 			UNIQUE KEY link_code (link_code),
 			KEY tm_id (tm_id),
@@ -508,6 +509,46 @@ class TMMT_Install {
 			updated_at datetime NOT NULL,
 			PRIMARY KEY  (id),
 			UNIQUE KEY tm_path (tm_id,path_name)
+		) $c;";
+
+		// Messages to the WhatsApp group: send queue and log, and what each poll asked. status: queued,
+		// sent, failed, skipped.
+		$sql[] = 'CREATE TABLE ' . tmmt_table( 'wa_messages' ) . " (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			kind varchar(20) NOT NULL,
+			meeting_id bigint(20) unsigned NOT NULL DEFAULT 0,
+			dedupe_key varchar(190) NULL DEFAULT NULL,
+			body text NOT NULL,
+			poll longtext NULL,
+			closes_at bigint(20) NOT NULL DEFAULT 0,
+			snapshot_at bigint(20) NOT NULL DEFAULT 0,
+			message_id varchar(64) NOT NULL DEFAULT '',
+			status varchar(10) NOT NULL DEFAULT 'queued',
+			tries int(11) NOT NULL DEFAULT 0,
+			error text NULL,
+			created_at datetime NOT NULL,
+			sent_at datetime NULL DEFAULT NULL,
+			PRIMARY KEY  (id),
+			UNIQUE KEY dedupe_key (dedupe_key),
+			KEY message_id (message_id),
+			KEY status (status)
+		) $c;";
+
+		// One row per voter and poll: what they choose now, what is booked, and the request under way.
+		$sql[] = 'CREATE TABLE ' . tmmt_table( 'wa_votes' ) . " (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			poll_id bigint(20) unsigned NOT NULL,
+			voter varchar(40) NOT NULL,
+			tm_id varchar(30) NOT NULL DEFAULT '',
+			choice int(11) NOT NULL DEFAULT -1,
+			booked_choice int(11) NOT NULL DEFAULT -1,
+			by_poll tinyint(1) NOT NULL DEFAULT 0,
+			es_role_item_id varchar(30) NOT NULL DEFAULT '',
+			slot int(11) NOT NULL DEFAULT 0,
+			request_id bigint(20) unsigned NOT NULL DEFAULT 0,
+			state varchar(10) NOT NULL DEFAULT '',
+			PRIMARY KEY  (id),
+			UNIQUE KEY poll_voter (poll_id,voter)
 		) $c;";
 
 		foreach ( $sql as $statement ) {

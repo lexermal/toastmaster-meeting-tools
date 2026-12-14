@@ -92,7 +92,7 @@ class TMMT_Admin_Email {
 				<tr>
 					<th scope="row"><label for="tmmt-consent-days"><?php esc_html_e( 'Keep feedback of members who share it with their mentor for', 'tm-meeting-tools' ); ?></label></th>
 					<td><?php $number( 'tmmt-consent-days', 'feedback_keep_days_consent', tmmt_feedback_keep_days_consent(), __( 'days', 'tm-meeting-tools' ) ); ?>
-						<p class="description"><?php esc_html_e( 'Feedback of everyone else is deleted after the days set above.', 'tm-meeting-tools' ); ?></p></td>
+						<p class="description"><?php esc_html_e( 'Feedback of everyone else is deleted after the days set under General.', 'tm-meeting-tools' ); ?></p></td>
 				</tr>
 				<tr>
 					<th scope="row"><label for="tmmt-sync-upcoming"><?php esc_html_e( 'Upcoming meetings to sync', 'tm-meeting-tools' ); ?></label></th>
@@ -136,13 +136,13 @@ class TMMT_Admin_Email {
 			),
 			'tm_prep'                => sprintf(
 				/* translators: %d: days before. */
-				__( 'Sent %d days before a meeting to the Toastmaster of the evening: speakers, members to invite while a speech slot is open, a checklist and the preparation page. Once per meeting.', 'tm-meeting-tools' ),
+				__( 'Sent %d days before a meeting to the Toastmaster of the evening: speakers, members to invite while a speech slot is open, a checklist and a link to the preparation steps. Once per meeting.', 'tm-meeting-tools' ),
 				TMMT_Prep_Mails::TM_DAYS
 			),
 			'speech_missing'         => sprintf(
-				/* translators: %d: days before. */
-				__( 'Sent %d days before a meeting to a speaker whose evaluator, speech title or description is missing. Once per meeting.', 'tm-meeting-tools' ),
-				TMMT_Prep_Mails::SPEECH_DAYS
+				/* translators: %d: hours before. */
+				__( 'Sent %d hours before a meeting to a speaker whose evaluator, speech title or description is missing. Once per meeting.', 'tm-meeting-tools' ),
+				TMMT_Prep_Mails::SPEECH_HOURS
 			),
 			'goals'                  => __( 'Asks the member to update their goals, with a survey link for each Pathways path. Sent at the interval set below, but not when they changed a goal or the survey in the last 6 weeks.', 'tm-meeting-tools' ),
 			'mentor_goals_updated'   => __( 'Tells a mentor that their mentee changed a goal or answered the survey, with what changed. At most one per mentee a day, and never when the mentor made the change.', 'tm-meeting-tools' ),
@@ -163,7 +163,7 @@ class TMMT_Admin_Email {
 				update_option( 'tmmt_' . $key, max( 1, absint( $post[ $key ] ) ) );
 			}
 		}
-		TMMT_Admin::back( admin_url( 'admin.php?page=tmmt-settings' ), __( 'E-mail settings saved.', 'tm-meeting-tools' ) );
+		TMMT_Admin::back( TMMT_Admin::settings_url( 'emails' ), __( 'E-mail settings saved.', 'tm-meeting-tools' ) );
 	}
 
 	/**

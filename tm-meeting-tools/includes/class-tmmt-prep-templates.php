@@ -4,9 +4,9 @@
  *
  * Plain text with a little markup: a blank line starts a new paragraph, "## " a heading, "- " a list item,
  * {name} is a placeholder. A line whose placeholder has nothing to show is left out; when that is a list
- * placeholder (LISTS), the whole section goes, heading included.
+ * placeholder (LISTS), its whole paragraph goes, and the heading if nothing else is under it.
  *
- * Options: tmmt_prep_templates (type => [subject, body]; missing = default), tmmt_prep_page_url.
+ * Option: tmmt_prep_templates (type => [subject, body]; missing = default).
  *
  * @package TM_Meeting_Tools
  */
@@ -18,8 +18,20 @@ defined( 'ABSPATH' ) || exit;
  */
 class TMMT_Prep_Templates {
 
-	const LISTS     = array( 'speakers', 'suggested_members', 'missing_items' );
-	const PAGE_SLUG = 'toastmaster-of-the-evening';
+	const LISTS = array( 'speakers', 'suggested_members', 'missing_items' );
+
+	/**
+	 * The board office placeholders: {board_president}, {board_vpe} and so on.
+	 *
+	 * @return array<string,string> placeholder => office (TMMT_Board_Roles::OFFICES).
+	 */
+	public static function board() {
+		$out = array();
+		foreach ( TMMT_Board_Roles::OFFICES as $office ) {
+			$out[ 'board_' . strtolower( $office ) ] = $office;
+		}
+		return $out;
+	}
 
 	/**
 	 * Default texts.
@@ -33,32 +45,29 @@ class TMMT_Prep_Templates {
 				'body'    => __(
 					'Hi {first_name},
 
-thank you for being our Toastmaster of the evening on {date} at {time}. Here is what you need to get ready.
+thank you for being our Toastmaster of the evening on {date}. Here is what you need to get ready.
 
 Theme: {theme}
-Room: {room}
 
 {description}
 
-## Speakers ({speaker_count} signed up)
+## Speakers
 {speakers}
 
-## People you could invite
-A speech slot is still open. These members have not spoken for the longest. Please ask them, and motivate them to take it:
+To get more speakers, how about reaching out to these members:
 {suggested_members}
+It\'s a good opportunity for them to practice.
 
 ## Your checklist
-- Choose the room (we use different rooms) and check that it is set on easy-Speak.
-- Motivate members to take on any speech slot that is still open.
-- Contact each speaker and learn what their speech is about.
+- Choose a room (we have 4) that fits the theme and tell {board_president}, so it can be booked.
+- Motivate members to sign up for speeches.
 - Ask the speakers to connect their speech to the theme.
+- For each speaker: Learn what their speech is about and write a short, warm introduction for introducing them creatively.
 - Make sure Table Topics connects to the theme too.
-- Write a short, warm introduction for each speaker.
-- Remind each speaker to talk to their evaluator.
-- Check that all other roles are filled and contact the role holders.
-- Prepare your opening around the theme and check the agenda times.
+- Prepare your opening speech around the theme.
+- Check 30min before the meeting that all roles are filled and every role holder is prepared.
 
-How to prepare, step by step: {prep_page_link}',
+How to prepare, step by step: http://example.com',
 					'tm-meeting-tools'
 				),
 			),
@@ -102,7 +111,10 @@ your speech on {date} is coming up. Thank you for taking a speaking slot!
 				'speaker_count'     => __( 'Number of speakers signed up', 'tm-meeting-tools' ),
 				'speakers'          => __( 'List of speakers with speech title and evaluator', 'tm-meeting-tools' ),
 				'suggested_members' => __( 'Members to invite, only while a speech slot is open', 'tm-meeting-tools' ),
-				'prep_page_link'    => __( 'Link to the preparation page', 'tm-meeting-tools' ),
+			) + array_map(
+				/* translators: %s: club office. */
+				static fn( $office ) => sprintf( __( 'Name of the %s', 'tm-meeting-tools' ), $office ),
+				self::board()
 			),
 			'speech_missing' => $both + array(
 				'missing_items'                 => __( 'List of what is missing', 'tm-meeting-tools' ),
@@ -150,20 +162,6 @@ your speech on {date} is coming up. Thank you for taking a speaking slot!
 	}
 
 	/**
-	 * The preparation page on the site: the address set by an officer, else the page with PAGE_SLUG.
-	 *
-	 * @return string '' when there is none.
-	 */
-	public static function page_url() {
-		$url = (string) get_option( 'tmmt_prep_page_url', '' );
-		if ( '' !== $url ) {
-			return $url;
-		}
-		$page = get_page_by_path( self::PAGE_SLUG );
-		return $page && 'publish' === $page->post_status ? (string) get_permalink( $page ) : '';
-	}
-
-	/**
 	 * Fills a template.
 	 *
 	 * @param string $type Template.
@@ -186,17 +184,36 @@ your speech on {date} is coming up. Thank you for taking a speaking slot!
 		$sections = preg_split( '/^(?=## )/m', str_replace( "\r\n", "\n", $t['body'] ) );
 		$out      = '';
 		foreach ( $sections as $section ) {
-			foreach ( self::LISTS as $list ) {
-				if ( false !== strpos( $section, '{' . $list . '}' ) && empty( $vars[ $list ] ) ) {
-					continue 2;
-				}
-			}
-			$out .= self::section( $section, $vars );
+			$out .= self::section( self::without_empty_lists( $section, $vars ), $vars );
 		}
 		return array(
 			'subject' => $subject,
 			'html'    => TMMT_Mail_Html::doc( $out ),
 		);
+	}
+
+	/**
+	 * Drops the paragraphs of a section whose list has nothing to show; a heading left alone goes too.
+	 *
+	 * @param string $section Template text.
+	 * @param array  $vars    Placeholder => HTML.
+	 * @return string
+	 */
+	private static function without_empty_lists( $section, $vars ) {
+		$blocks = preg_split( '/\n\s*\n/', trim( $section ) );
+		$kept   = array_filter(
+			$blocks,
+			static function ( $block ) use ( $vars ) {
+				foreach ( self::LISTS as $list ) {
+					if ( false !== strpos( $block, '{' . $list . '}' ) && empty( $vars[ $list ] ) ) {
+						return false;
+					}
+				}
+				return true;
+			}
+		);
+		$rest = implode( "\n\n", $kept );
+		return count( $kept ) < count( $blocks ) && preg_match( '/^## [^\n]*$/', $rest ) ? '' : $rest;
 	}
 
 	/**
@@ -231,7 +248,7 @@ your speech on {date} is coming up. Thank you for taking a speaking slot!
 					continue 2;
 				}
 			}
-			$fill = static fn( $s ) => preg_replace_callback( '/\{([a-z_]+)\}/', static fn( $p ) => isset( $vars[ $p[1] ] ) ? $vars[ $p[1] ] : $p[0], esc_html( $s ) );
+			$fill = static fn( $s ) => preg_replace_callback( '/\{([a-z_]+)\}/', static fn( $p ) => isset( $vars[ $p[1] ] ) ? $vars[ $p[1] ] : $p[0], make_clickable( esc_html( $s ) ) );
 			if ( 0 === strpos( $line, '## ' ) ) {
 				$flush();
 				$out .= '<h3 style="margin:24px 0 8px;font-size:18px;line-height:1.3;color:' . TMMT_Mail_Html::ACCENT . '">' . $fill( substr( $line, 3 ) ) . '</h3>';

@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       TM Meeting Tools
  * Description:       Toastmasters meeting agenda, timekeeper, Ah-Counter and feedback tools. Every action is also exposed through the WordPress Abilities API.
- * Version:           1.10.0
+ * Version:           1.11.0
  * Requires at least: 6.9
  * Requires PHP:      7.4
  * Author:            Malmo Toastmasters
@@ -15,8 +15,8 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'TMMT_VERSION', '1.10.0' );
-define( 'TMMT_DB_VERSION', '16' );
+define( 'TMMT_VERSION', '1.11.0' );
+define( 'TMMT_DB_VERSION', '17' );
 define( 'TMMT_FILE', __FILE__ );
 define( 'TMMT_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TMMT_URL', plugin_dir_url( __FILE__ ) );
@@ -80,6 +80,13 @@ require_once TMMT_DIR . 'includes/class-tmmt-next-meeting-card.php';
 require_once TMMT_DIR . 'includes/class-tmmt-upcoming-meetings.php';
 // OPDS feed of the role holders' reports for e-ink readers; self-contained in includes/opds/.
 require_once TMMT_DIR . 'includes/opds/class-tmmt-opds.php';
+// The club's WhatsApp group: announcements, role polls and bookings from votes.
+foreach ( array( 'client', 'queue', 'polls', 'schedule', 'webhook' ) as $tmmt_wa_part ) {
+	require_once TMMT_DIR . "includes/whatsapp/class-tmmt-wa-$tmmt_wa_part.php";
+}
+require_once TMMT_DIR . 'includes/whatsapp/class-tmmt-wa.php';
+require_once TMMT_DIR . 'includes/whatsapp/class-tmmt-wa-sync.php';
+require_once TMMT_DIR . 'includes/whatsapp/class-tmmt-wa-fallback.php';
 
 if ( is_admin() ) {
 	require_once TMMT_DIR . 'includes/class-tmmt-admin.php';
@@ -91,10 +98,18 @@ if ( is_admin() ) {
 	TMMT_Admin_Prep::init();
 	require_once TMMT_DIR . 'includes/class-tmmt-admin-offboarding.php';
 	require_once TMMT_DIR . 'includes/class-tmmt-admin-resources.php';
+	require_once TMMT_DIR . 'includes/whatsapp/class-tmmt-admin-wa.php';
+	require_once TMMT_DIR . 'includes/whatsapp/class-tmmt-admin-wa-settings.php';
 }
 
 register_activation_hook( __FILE__, array( 'TMMT_Install', 'activate' ) );
 register_deactivation_hook( __FILE__, array( 'TMMT_Cron', 'unschedule' ) );
+register_deactivation_hook(
+	__FILE__,
+	static function () {
+		wp_clear_scheduled_hook( TMMT_WA_Schedule::HOOK );
+	}
+);
 
 add_action( 'plugins_loaded', array( 'TMMT_Install', 'maybe_upgrade' ) );
 add_action( 'init', 'tmmt_load_textdomain' );
@@ -113,6 +128,9 @@ TMMT_Frontend::init();
 TMMT_Next_Meeting_Card::init();
 TMMT_Upcoming_Meetings::init();
 TMMT_OPDS::init();
+TMMT_WA_Polls::init();
+TMMT_WA_Schedule::init();
+TMMT_WA_Webhook::init();
 if ( is_admin() ) {
 	TMMT_Admin::init();
 	TMMT_Admin_Meetings::init();
@@ -121,6 +139,8 @@ if ( is_admin() ) {
 	TMMT_Admin_Email::init();
 	TMMT_Admin_Offboarding::init();
 	TMMT_Admin_Resources::init();
+	TMMT_Admin_WA::init();
+	TMMT_Admin_WA_Settings::init();
 }
 
 /**

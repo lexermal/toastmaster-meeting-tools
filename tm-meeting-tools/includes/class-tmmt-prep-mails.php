@@ -2,7 +2,8 @@
 /**
  * Meeting preparation e-mails, queued on the tick:
  * - TM_DAYS before: the Toastmaster gets the speakers, members to invite and a checklist;
- * - SPEECH_DAYS before: a speaker whose evaluator, speech title or description is missing gets told.
+ * - SPEECH_HOURS before the start: a speaker whose evaluator, speech title or description is missing
+ *   gets told, at whatever time of day that is.
  * Once per meeting and member. Signing up later than that sends it right away.
  *
  * @package TM_Meeting_Tools
@@ -16,8 +17,8 @@ defined( 'ABSPATH' ) || exit;
 class TMMT_Prep_Mails {
 
 	const TM_DAYS     = 5;
-	const SPEECH_DAYS = 3;
-	/** Site hour from which they go out, so a new day doesn't mail people just after midnight. */
+	const SPEECH_HOURS = 36;
+	/** Site hour from which the Toastmaster's goes out, so a new day doesn't mail just after midnight. */
 	const FROM_HOUR   = 9;
 	const SUGGESTIONS = 3;
 
@@ -34,8 +35,8 @@ class TMMT_Prep_Mails {
 	public static function tick() {
 		if ( (int) current_time( 'G' ) >= self::FROM_HOUR ) {
 			self::tm_mails();
-			self::speaker_mails();
 		}
+		self::speaker_mails();
 	}
 
 	/**
@@ -66,7 +67,12 @@ class TMMT_Prep_Mails {
 	 */
 	public static function speaker_mails() {
 		$out = array();
-		foreach ( self::meetings( self::SPEECH_DAYS ) as $meeting ) {
+		// The date query is a day wider than needed; the start time decides.
+		foreach ( self::meetings( (int) ceil( self::SPEECH_HOURS / 24 ) + 1 ) as $meeting ) {
+			$until = tmmt_meeting_start( TMMT_Meetings::format( $meeting ) ) - time();
+			if ( $until <= 0 || $until > self::SPEECH_HOURS * HOUR_IN_SECONDS ) {
+				continue;
+			}
 			$agenda = self::agenda( $meeting['id'] );
 			foreach ( self::speakers( $agenda ) as $speaker ) {
 				$speaker['has_evaluator'] = '' !== self::evaluator( $speaker, $agenda );
@@ -200,7 +206,13 @@ class TMMT_Prep_Mails {
 		if ( ! $lines ) {
 			$lines[] = esc_html__( 'No speakers yet', 'tm-meeting-tools' );
 		}
-		$url   = TMMT_Prep_Templates::page_url();
+		$board = array();
+		foreach ( TMMT_Prep_Templates::board() as $key => $office ) {
+			$names = wp_list_pluck( TMMT_Board_Roles::holders( $office ), 'name' );
+			// Never empty: that would drop the whole line it stands in.
+			/* translators: %s: club office. */
+			$board[ $key ] = $names ? implode( ', ', $names ) : sprintf( __( 'the %s', 'tm-meeting-tools' ), $office );
+		}
 		$unset = __( 'not set yet', 'tm-meeting-tools' );
 		return TMMT_Prep_Templates::render(
 			'tm_prep',
@@ -212,11 +224,10 @@ class TMMT_Prep_Mails {
 				'room'          => '' !== $meeting['venue'] ? $meeting['venue'] : $unset,
 				'description'   => (string) $meeting['description'],
 				'speaker_count' => (string) count( $speakers ),
-			),
+			) + $board,
 			array(
 				'speakers'          => TMMT_Mail_Html::ul( $lines ),
 				'suggested_members' => $open ? TMMT_Mail_Html::ul( self::suggestions( $agenda ) ) : '',
-				'prep_page_link'    => '' !== $url ? TMMT_Mail_Html::link( $url, __( 'Preparing as Toastmaster of the evening', 'tm-meeting-tools' ) ) : '',
 			)
 		);
 	}

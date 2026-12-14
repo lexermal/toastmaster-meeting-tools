@@ -13,13 +13,13 @@ defined( 'ABSPATH' ) || exit;
  */
 class TMMT_Requests {
 
-	const TYPES    = array( 'forgot_link', 'take_role' );
+	const TYPES    = array( 'forgot_link', 'take_role', 'release_role', 'refresh_meeting' );
 	const STATUSES = array( 'open', 'done', 'failed' );
 
 	/**
 	 * Opens a request.
 	 *
-	 * @param string $type    forgot_link|take_role.
+	 * @param string $type    One of TYPES.
 	 * @param string $tm_id   Member it is for.
 	 * @param array  $payload Whatever the bridge needs (e.g. es_meeting_id, es_role_item_id, slot).
 	 * @return array|WP_Error id, code.
@@ -41,7 +41,8 @@ class TMMT_Requests {
 				'code'       => $code,
 				'type'       => $type,
 				'tm_id'      => substr( (string) $tm_id, 0, 30 ),
-				'payload'    => wp_json_encode( (array) $payload ),
+				// refresh_meeting remembers when it was asked: the schedule waits only so long.
+				'payload'    => wp_json_encode( 'refresh_meeting' === $type ? (array) $payload + array( 'asked' => time() ) : (array) $payload ),
 				'status'     => 'open',
 				'created_at' => current_time( 'mysql' ),
 			)
@@ -100,6 +101,10 @@ class TMMT_Requests {
 		if ( false === $updated || ! $row ) {
 			return new WP_Error( 'tmmt_not_found', __( 'Request not found.', 'tm-meeting-tools' ), array( 'status' => 404 ) );
 		}
+		/**
+		 * The bridge reported a request (the WhatsApp polls follow up on theirs).
+		 */
+		do_action( 'tmmt_request_reported', $row );
 		return $row;
 	}
 

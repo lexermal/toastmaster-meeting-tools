@@ -35,6 +35,8 @@
 
 .tmmt-admin .tmmt-table-wrap {
 	overflow-x: auto;
+	/* Keeps hidden screen-reader labels inside, or they widen the page on phones. */
+	position: relative;
 }
 
 /* Default submit for the Enter key, kept off screen but still the first submit button in the form. */
@@ -113,6 +115,7 @@
 
 .tmmt-admin .tmmt-actions {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 0.5rem;
 	align-items: center;
 }
@@ -568,4 +571,74 @@
 
 .tmmt-admin .tmmt-wide .description {
 	font-weight: 400;
+}
+
+/* WhatsApp page: phone first, and dark when the system is. */
+.tmmt-wa .tmmt-wa-qr { display: grid; place-items: center; width: min(264px, 100%); aspect-ratio: 1; background: #fff; color: #1d2327; border: 1px solid #c3c4c7; border-radius: 8px; }
+.tmmt-wa .tmmt-wa-qr img { width: calc(100% - 16px); height: auto; }
+.tmmt-wa form { margin: 8px 0; }
+.tmmt-wa .tmmt-wa-intro { max-width: 640px; }
+.tmmt-wa .tmmt-wa-profile form { margin: 2px 0 0; }
+.tmmt-wa .tmmt-wa-profile { display: flex; align-items: center; gap: 12px; overflow-wrap: anywhere; }
+.tmmt-wa .tmmt-wa-profile img { border-radius: 50%; object-fit: cover; }
+.tmmt-wa select, .tmmt-wa input[type="text"] { max-width: 100%; }
+.tmmt-wa .tmmt-wa-member { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; max-width: 640px; margin: 0; padding: 8px 0; border-bottom: 1px solid #dcdcde; }
+.tmmt-wa .tmmt-wa-name { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.tmmt-wa .tmmt-wa-name img { border-radius: 50%; object-fit: cover; }
+.tmmt-wa .tmmt-wa-name small { display: block; font-weight: 400; opacity: .7; }
+.tmmt-wa .tmmt-wa-member select { flex: 1 1 220px; max-width: 320px; }
+.tmmt-wa .tmmt-wa-log li { max-width: 640px; border-bottom: 1px solid #dcdcde; overflow-wrap: anywhere; }
+
+@media (prefers-color-scheme: dark) {
+	body:has(.tmmt-wa), body:has(.tmmt-wa) #wpcontent { background: #16181a; }
+	.tmmt-wa, .tmmt-wa h1, .tmmt-wa h2, .tmmt-wa p, .tmmt-wa li, .tmmt-wa label, .tmmt-wa .description { color: #e4e6e8; }
+	.tmmt-wa select, .tmmt-wa input[type="text"] { background: #23262a; color: #e4e6e8; border-color: #50575e; }
+	.tmmt-wa .button { background: #23262a; color: #9ec5fe; border-color: #50575e; }
+	.tmmt-wa .button-primary { background: #2271b1; color: #fff; border-color: #2271b1; }
+	.tmmt-wa .button-link { color: #9ec5fe; }
+	.tmmt-wa .tmmt-wa-member, .tmmt-wa .tmmt-wa-log li { border-color: #3c434a; }
+	/* WP notices keep a light background, which would swallow the light text above. */
+	.tmmt-wa .notice { background: #23262a; border-color: #50575e; color: #e4e6e8; }
+	.tmmt-wa a, .tmmt-wa .notice a { color: #9ec5fe; }
+	.tmmt-wa .notice-dismiss::before { color: #e4e6e8; }
+	.tmmt-wa .button-link.tmmt-delete { color: #ff8a80; }
+}
+
+/* Settings: sections in a menu on the left, on top on narrow screens; dark when the system is. */
+.tmmt-settings-layout { display: flex; align-items: flex-start; gap: 24px; margin-top: 12px; }
+.tmmt-settings-nav { flex: 0 0 200px; position: sticky; top: 48px; display: flex; flex-direction: column; gap: 2px; }
+.tmmt-settings-nav a { padding: 8px 12px; border-radius: 4px; text-decoration: none; color: #1d2327; }
+.tmmt-settings-nav a:hover { background: #dcdcde; }
+.tmmt-settings-nav a[aria-current] { background: #2271b1; color: #fff; font-weight: 600; }
+.tmmt-settings-panel { flex: 1; min-width: 0; }
+.tmmt-advanced { margin-top: 24px; border-top: 1px solid #c3c4c7; padding-top: 12px; }
+.tmmt-advanced summary { cursor: pointer; font-weight: 600; font-size: 14px; padding: 4px 0; }
+.tmmt-settings-panel input.regular-text, .tmmt-settings-panel select { box-sizing: border-box; max-width: 100%; }
+.tmmt-settings-panel > h2:first-child, .tmmt-settings-panel > form:first-child h2:first-child { margin-top: 0; }
+
+@media (max-width: 782px) {
+	.tmmt-settings-layout { display: block; }
+	.tmmt-settings-nav { position: static; flex-direction: row; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+	.tmmt-settings-nav a { border: 1px solid #c3c4c7; }
+}
+
+@media (prefers-color-scheme: dark) {
+	body:has(.tmmt-settings), body:has(.tmmt-settings) #wpcontent { background: #16181a; }
+	.tmmt-settings, .tmmt-settings h1, .tmmt-settings h2, .tmmt-settings h3, .tmmt-settings p, .tmmt-settings li, .tmmt-settings label, .tmmt-settings legend, .tmmt-settings th, .tmmt-settings td, .tmmt-settings code, .tmmt-settings .form-table th, .tmmt-settings .form-table td p, .tmmt-settings .description, .tmmt-settings .tmmt-settings-nav a { color: #e4e6e8; }
+	.tmmt-settings select, .tmmt-settings textarea, .tmmt-settings input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]) { background: #23262a; color: #e4e6e8; border-color: #50575e; }
+	.tmmt-settings code { background: #2c3035; }
+	.tmmt-settings .button { background: #23262a; color: #9ec5fe; border-color: #50575e; }
+	.tmmt-settings .button-primary { background: #2271b1; color: #fff; border-color: #2271b1; }
+	.tmmt-settings a { color: #9ec5fe; }
+	.tmmt-settings .tmmt-delete { color: #ff8a80; }
+	.tmmt-settings .tmmt-settings-nav a:hover { background: #2c3035; }
+	.tmmt-settings .tmmt-settings-nav a[aria-current] { background: #2271b1; color: #fff; }
+	.tmmt-settings .widefat, .tmmt-settings .widefat tr, .tmmt-settings .widefat th, .tmmt-settings .widefat td, .tmmt-settings .striped > tbody > :nth-child(odd) { background: #1d2023; border-color: #3c434a; }
+	.tmmt-settings .tmmt-dialog { background: #1d2023; color: #e4e6e8; }
+	.tmmt-settings .tmmt-advanced { border-color: #3c434a; }
+	.tmmt-settings .tmmt-advanced summary { color: #e4e6e8; }
+	.tmmt-settings .tmmt-ob-card { background: #1d2023; border-color: #3c434a; }
+	.tmmt-settings .tmmt-tip-text { background: #2c3035; color: #e4e6e8; }
+	.tmmt-settings .notice { background: #23262a; border-color: #50575e; color: #e4e6e8; }
+	.tmmt-settings .notice-dismiss::before { color: #e4e6e8; }
 }

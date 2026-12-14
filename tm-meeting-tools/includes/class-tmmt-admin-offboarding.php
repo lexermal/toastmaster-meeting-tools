@@ -108,6 +108,6 @@ class TMMT_Admin_Offboarding {
 			$input[ $stage ]['enabled'] = ! empty( $input[ $stage ]['recipients'] );
 		}
 		$res = TMMT_Offboarding_Settings::save( $input );
-		TMMT_Admin::back( admin_url( 'admin.php?page=tmmt-settings#tmmt-offboarding' ), is_wp_error( $res ) ? $res : __( 'Offboarding reminders saved.', 'tm-meeting-tools' ) );
+		TMMT_Admin::back( TMMT_Admin::settings_url( 'offboarding' ), is_wp_error( $res ) ? $res : __( 'Offboarding reminders saved.', 'tm-meeting-tools' ) );
 	}
 }
