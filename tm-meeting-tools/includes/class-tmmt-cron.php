@@ -1,7 +1,7 @@
 <?php
 /**
  * The daily job (WP-Cron event tmmt_daily, about 04:00 site time): membership status, deleting old
- * members, the member summary and the offboarding reminders, in that order. On the live site a real
+ * members, the member summary, the "level finished" and the offboarding reminders, in that order. On the live site a real
  * server cron calls wp-cron.php and DISABLE_WP_CRON is set (README "Daily job"), so it does not
  * depend on visitors.
  *
@@ -95,6 +95,7 @@ class TMMT_Cron {
 			array( 'TMMT_Members', 'refresh_memberships' ),
 			array( 'TMMT_Members', 'prune_inactive' ),
 			array( 'TMMT_Summary', 'daily' ),
+			array( 'TMMT_Level_Mails', 'run' ),
 			array( 'TMMT_Offboarding', 'run' ),
 		);
 	}

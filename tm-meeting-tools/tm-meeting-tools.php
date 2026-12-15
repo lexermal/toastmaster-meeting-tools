@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       TM Meeting Tools
  * Description:       Toastmasters meeting agenda, timekeeper, Ah-Counter and feedback tools. Every action is also exposed through the WordPress Abilities API.
- * Version:           1.12.0
+ * Version:           1.13.0
  * Requires at least: 6.9
  * Requires PHP:      7.4
  * Author:            Malmo Toastmasters
@@ -15,7 +15,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'TMMT_VERSION', '1.12.0' );
+define( 'TMMT_VERSION', '1.13.0' );
 define( 'TMMT_DB_VERSION', '18' );
 define( 'TMMT_FILE', __FILE__ );
 define( 'TMMT_DIR', plugin_dir_path( __FILE__ ) );
@@ -39,6 +39,7 @@ require_once TMMT_DIR . 'includes/class-tmmt-requests.php';
 require_once TMMT_DIR . 'includes/class-tmmt-sync.php';
 require_once TMMT_DIR . 'includes/class-tmmt-pathways.php';
 require_once TMMT_DIR . 'includes/class-tmmt-path-progress.php';
+require_once TMMT_DIR . 'includes/class-tmmt-level-mails.php';
 require_once TMMT_DIR . 'includes/class-tmmt-role-ladder.php';
 require_once TMMT_DIR . 'includes/class-tmmt-resources.php';
 require_once TMMT_DIR . 'includes/class-tmmt-recommend.php';

@@ -52,6 +52,7 @@ class TMMT_Email_Settings {
 			'goals'                => __( 'Goal e-mail', 'tm-meeting-tools' ),
 			'mentor_goals_updated' => __( 'Mentor e-mail: goals updated', 'tm-meeting-tools' ),
 			'mentor_off_track'     => __( 'Mentor e-mail: goal off track', 'tm-meeting-tools' ),
+			'level_complete'       => __( 'Level finished reminder (mark it in Base Camp)', 'tm-meeting-tools' ),
 			'forgot_link'          => __( 'Forgot-link e-mail (off also hides the form)', 'tm-meeting-tools' ),
 		);
 	}

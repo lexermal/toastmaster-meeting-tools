@@ -147,6 +147,11 @@ class TMMT_Admin_Email {
 			'goals'                  => __( 'Asks the member to update their goals, with a survey link for each Pathways path. Sent at the interval set below, but not when they changed a goal or the survey in the last 6 weeks.', 'tm-meeting-tools' ),
 			'mentor_goals_updated'   => __( 'Tells a mentor that their mentee changed a goal or answered the survey, with what changed. At most one per mentee a day, and never when the mentor made the change.', 'tm-meeting-tools' ),
 			'mentor_off_track'       => __( 'Tells a mentor when a mentee\'s goal gets worse: from "On track" to "Needs a push" or "Off track", or from "Needs a push" to "Off track". Once per change.', 'tm-meeting-tools' ),
+			'level_complete'         => sprintf(
+				/* translators: %d: days. */
+				__( 'When a member gave the last speech of a Pathways level, reminds them to submit it in Base Camp and the VP Education to approve it. Sent by the daily job, once per member and level, and only for levels finished in the last %d days. Both need the "Level finished reminder" flag in the members list.', 'tm-meeting-tools' ),
+				TMMT_Level_Mails::RECENT_DAYS
+			),
 			'forgot_link'            => __( 'Members who lost their personal progress link enter their easy-Speak username on the site and get a new link by e-mail. Limited to a few requests a day. Off also hides that form.', 'tm-meeting-tools' ),
 		);
 	}

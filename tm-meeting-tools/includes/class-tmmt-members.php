@@ -29,7 +29,7 @@ class TMMT_Members {
 	 * Feature flags: one per outgoing action (e-mails, writes to easy-Speak). All off by default, so a
 	 * feature can be tried with one member first and then switched on for more.
 	 */
-	const FLAGS = array( 'email_recap', 'email_first_role', 'email_tm_prep', 'email_speech_missing', 'email_goals', 'email_mentor', 'email_offboarding', 'email_forgot_link', 'take_role' );
+	const FLAGS = array( 'email_recap', 'email_first_role', 'email_tm_prep', 'email_speech_missing', 'email_goals', 'email_mentor', 'email_offboarding', 'email_level_complete', 'email_forgot_link', 'take_role' );
 
 	/**
 	 * Stored flags (JSON list) to a clean list; unknown flags are dropped.

@@ -239,6 +239,7 @@ class TMMT_Admin_Members {
 			'email_goals'       => __( 'Goal e-mail', 'tm-meeting-tools' ),
 			'email_mentor'      => __( 'E-mails about mentees (as mentor)', 'tm-meeting-tools' ),
 			'email_offboarding' => __( 'Offboarding reminders (as mentor or officer)', 'tm-meeting-tools' ),
+			'email_level_complete' => __( 'Level finished reminder (as member or VP Education)', 'tm-meeting-tools' ),
 			'email_forgot_link' => __( 'Forgot-link e-mail', 'tm-meeting-tools' ),
 			'take_role'         => __( 'Booking roles ("Take this role" button and WhatsApp poll)', 'tm-meeting-tools' ),
 		);

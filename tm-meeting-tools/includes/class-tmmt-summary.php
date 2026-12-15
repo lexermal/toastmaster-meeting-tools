@@ -64,6 +64,30 @@ class TMMT_Summary {
 	}
 
 	/**
+	 * Path rows of everyone.
+	 *
+	 * @return array[] tm_id, path (id), data.
+	 */
+	public static function all_paths() {
+		global $wpdb;
+		$table = tmmt_table( 'member_summary' );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name only.
+		$rows = $wpdb->get_results( "SELECT tm_id, path_name, data FROM $table WHERE path_name <> ''", ARRAY_A );
+		$out  = array();
+		foreach ( (array) $rows as $r ) {
+			$data = json_decode( (string) $r['data'], true );
+			if ( ! empty( $data['progress'] ) ) {
+				$out[] = array(
+					'tm_id' => (string) $r['tm_id'],
+					'path'  => (string) $r['path_name'],
+					'data'  => $data,
+				);
+			}
+		}
+		return $out;
+	}
+
+	/**
 	 * Writes one row.
 	 *
 	 * @param string $tm_id   Member.

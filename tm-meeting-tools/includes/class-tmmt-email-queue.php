@@ -39,6 +39,8 @@ class TMMT_Email_Queue {
 			'goals'                => array( 'email_goals', null ),
 			'mentor_goals_updated' => array( 'email_mentor', 'mentor_mails_on' ),
 			'mentor_off_track'     => array( 'email_mentor', 'mentor_mails_on' ),
+			// To the member who finished a Pathways level and to the VP Education.
+			'level_complete'       => array( 'email_level_complete', null ),
 			// To the mentor and board members of an absent member; "E-mails about my mentees" covers both.
 			'offboarding'          => array( 'email_offboarding', 'mentor_mails_on' ),
 			'forgot_link'          => array( 'email_forgot_link', null ),

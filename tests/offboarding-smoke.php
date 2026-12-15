@@ -260,7 +260,7 @@ TMMT_Cron::schedule();
 TMMT_Cron::schedule();
 $next = wp_next_scheduled( TMMT_Cron::HOOK );
 $ok( 1 === $events() && $next && '04:00' === wp_date( 'H:i', $next ) && 'daily' === wp_get_schedule( TMMT_Cron::HOOK ), 'tmmt_daily scheduled once, daily at 04:00 site time' );
-$ok( array( 'TMMT_Members::refresh_memberships', 'TMMT_Members::prune_inactive', 'TMMT_Summary::daily', 'TMMT_Offboarding::run' ) === array_map( static fn( $j ) => implode( '::', $j ), TMMT_Cron::jobs() ), 'the four jobs run in order' );
+$ok( array( 'TMMT_Members::refresh_memberships', 'TMMT_Members::prune_inactive', 'TMMT_Summary::daily', 'TMMT_Level_Mails::run', 'TMMT_Offboarding::run' ) === array_map( static fn( $j ) => implode( '::', $j ), TMMT_Cron::jobs() ), 'the five jobs run in order' );
 $ok( has_action( TMMT_Cron::HOOK, array( 'TMMT_Cron', 'run' ) ) && ! has_action( 'init', array( 'TMMT_Members', 'refresh_memberships' ) ) && ! has_action( 'tmmt_tick', array( 'TMMT_Summary', 'daily' ) ), 'jobs hang on tmmt_daily, not on init or the tick' );
 TMMT_Cron::lock();
 $ran = TMMT_Cron::run();
