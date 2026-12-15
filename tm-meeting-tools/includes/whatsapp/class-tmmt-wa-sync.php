@@ -86,12 +86,22 @@ class TMMT_WA_Sync {
 		if ( ! empty( $state['wid'] ) ) {
 			return $state['wid'];
 		}
-		$res = self::call( 'getSettings' );
+		$res = TMMT_WA_Client::read( 'getSettings' );
 		$wid = is_wp_error( $res ) ? '' : (string) ( $res['wid'] ?? '' );
 		if ( '' !== $wid ) {
 			update_option( self::STATE, array_merge( $state, array( 'wid' => $wid ) ), false );
 		}
 		return $wid;
+	}
+
+	/**
+	 * The connected account as last read, without asking the provider.
+	 *
+	 * @return array name, phone, picture ('' when not read yet).
+	 */
+	public static function cached_profile() {
+		$cached = get_transient( 'tmmt_wa_profile' );
+		return is_array( $cached ) ? $cached : array( 'name' => '', 'phone' => '', 'picture' => '' );
 	}
 
 	/**
@@ -128,14 +138,14 @@ class TMMT_WA_Sync {
 	 */
 	public static function step( $seconds = 8, $force = false ) {
 		global $wpdb;
-		if ( ! $wpdb->get_var( "SELECT GET_LOCK('tmmt_wa_sync', 0)" ) ) {
+		if ( ! $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', tmmt_lock_name( 'tmmt_wa_sync' ) ) ) ) {
 			return array( 'done' => false, 'error' => '' );
 		}
 		$until = time() + $seconds;
 		$wid = self::wid();
 		// Without our own id every group would look like one we don't administer: try again later.
 		if ( '' === $wid ) {
-			$wpdb->query( "SELECT RELEASE_LOCK('tmmt_wa_sync')" );
+			$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', tmmt_lock_name( 'tmmt_wa_sync' ) ) );
 			return array( 'done' => false, 'error' => '' );
 		}
 		$own   = array( $wid );
@@ -146,46 +156,8 @@ class TMMT_WA_Sync {
 		$res    = is_wp_error( $res ) ? $res : $people;
 		$state = (array) get_option( self::STATE, array() );
 		update_option( self::STATE, array_merge( $state, array( 'pending' => ! $done ) ), false );
-		$wpdb->query( "SELECT RELEASE_LOCK('tmmt_wa_sync')" );
+		$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', tmmt_lock_name( 'tmmt_wa_sync' ) ) );
 		return array( 'done' => $done, 'error' => is_wp_error( $res ) ? $res->get_error_message() : '' );
-	}
-
-	/**
-	 * One call, waiting and trying once more when the provider is busy.
-	 *
-	 * @param string     $api   Method.
-	 * @param array|null $body  Body.
-	 * @param array      $query Query.
-	 * @return array|WP_Error
-	 */
-	private static function call( $api, $body = null, $query = array() ) {
-		$res = TMMT_WA_Client::call( $api, $body, $query );
-		// It answers 500 too when asked for groups in quick succession.
-		if ( self::limited( $res ) || self::failed( $res ) ) {
-			sleep( 1 );
-			$res = TMMT_WA_Client::call( $api, $body, $query );
-		}
-		return $res;
-	}
-
-	/**
-	 * Whether the provider refused because of too many requests.
-	 *
-	 * @param mixed $res Result.
-	 * @return bool
-	 */
-	private static function limited( $res ) {
-		return is_wp_error( $res ) && 429 === (int) ( $res->get_error_data()['status'] ?? 0 );
-	}
-
-	/**
-	 * Whether the provider had an error of its own.
-	 *
-	 * @param mixed $res Result.
-	 * @return bool
-	 */
-	private static function failed( $res ) {
-		return is_wp_error( $res ) && 500 <= (int) ( $res->get_error_data()['status'] ?? 0 );
 	}
 
 	/**
@@ -200,12 +172,12 @@ class TMMT_WA_Sync {
 		$state  = (array) get_option( self::STATE, array() );
 		$groups = (array) get_option( self::GROUPS, array() );
 		if ( $force || time() - (int) ( $state['listed'] ?? 0 ) >= self::LIST_AGE ) {
-			$contacts = self::call( 'getContacts', null, array( 'group' => 'true' ) );
+			$contacts = TMMT_WA_Client::read( 'getContacts', null, array( 'group' => 'true' ) );
 			if ( is_wp_error( $contacts ) ) {
 				return $contacts;
 			}
 			// The chat list comes in activity order; groups not in it go last.
-			$chats = self::call( 'getChats' );
+			$chats = TMMT_WA_Client::read( 'getChats' );
 			$order = is_wp_error( $chats ) ? array() : array_flip( array_column( $chats, 'id' ) );
 			$next  = array();
 			foreach ( $contacts as $c ) {
@@ -242,8 +214,8 @@ class TMMT_WA_Sync {
 			if ( time() >= $until ) {
 				break;
 			}
-			$data = self::call( 'getGroupData', array( 'groupId' => $jid ) );
-			if ( self::limited( $data ) ) {
+			$data = TMMT_WA_Client::read( 'getGroupData', array( 'groupId' => $jid ) );
+			if ( TMMT_WA_Client::limited( $data ) ) {
 				break;
 			}
 			if ( is_wp_error( $data ) && 'tmmt_wa_quota' === $data->get_error_code() ) {
@@ -289,7 +261,7 @@ class TMMT_WA_Sync {
 		$people = $same ? $stored['people'] : array();
 		$listed = $same ? (int) $stored['listed'] : 0;
 		if ( $force || time() - $listed >= self::FRESH ) {
-			$data = self::call( 'getGroupData', array( 'groupId' => $group ) );
+			$data = TMMT_WA_Client::read( 'getGroupData', array( 'groupId' => $group ) );
 			if ( is_wp_error( $data ) ) {
 				return $data;
 			}
@@ -313,12 +285,16 @@ class TMMT_WA_Sync {
 			if ( ! empty( $p['known'] ) ) {
 				continue;
 			}
-			$info = time() < $until ? self::call( 'getContactInfo', array( 'chatId' => (string) $id ) ) : null;
-			if ( null === $info || self::limited( $info ) ) {
+			$info = time() < $until ? TMMT_WA_Client::read( 'getContactInfo', array( 'chatId' => (string) $id ) ) : null;
+			if ( null === $info || TMMT_WA_Client::limited( $info ) ) {
 				++$left;
 				continue;
 			}
-			$info                  = is_wp_error( $info ) ? array() : $info;
+			// Not counted as left, or a number that can't be read would keep the sync running for ever.
+			if ( is_wp_error( $info ) ) {
+				$people[ $id ]['tried'] = true;
+				continue;
+			}
 			$people[ $id ]['name']    = tmmt_clean_line( (string) ( ( $info['contactName'] ?? '' ) ?: ( $info['name'] ?? '' ) ) );
 			$people[ $id ]['picture'] = esc_url_raw( (string) ( $info['avatar'] ?? '' ) );
 			$people[ $id ]['known']   = true;

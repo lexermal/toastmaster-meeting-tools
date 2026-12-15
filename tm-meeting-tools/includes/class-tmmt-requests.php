@@ -13,7 +13,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class TMMT_Requests {
 
-	const TYPES    = array( 'forgot_link', 'take_role', 'release_role', 'refresh_meeting' );
+	const TYPES    = array( 'forgot_link', 'take_role', 'release_role', 'refresh_meeting', 'reorder_speeches' );
 	const STATUSES = array( 'open', 'done', 'failed' );
 
 	/**

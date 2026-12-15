@@ -39,7 +39,7 @@ const setup = `${ cleanup }
 $wpdb->insert( tmmt_table( 'members' ), array( 'name' => 'Tara Role', 'tm_id' => 'tr-e1', 'feature_flags' => wp_json_encode( array( 'take_role' ) ) ) );
 $days = 2;
 do { $date = wp_date( 'Y-m-d', time() + $days++ * DAY_IN_SECONDS ); } while ( $wpdb->get_var( $wpdb->prepare( "SELECT id FROM " . tmmt_table( 'meetings' ) . " WHERE meeting_date = %s", $date ) ) );
-$res = TMMT_Sync::meetings( array( array( 'es_meeting_id' => 'tr-e-m', 'date' => $date, 'time' => '17:45', 'items' => array(
+$res = TMMT_Sync::meetings( array( array( 'es_meeting_id' => 'tr-e-m', 'date' => $date, 'time' => '17:45', 'open_speech_slots' => 1, 'items' => array(
 	array( 'role' => 'Timekeeper Introduction', 'es_role_item_id' => 'tr1', 'slot' => 1 ),
 	array( 'role' => 'Grammarian and Ah-Counter Introduction', 'es_role_item_id' => 'tr2', 'slot' => 1 ),
 	array( 'role' => 'Speaker', 'es_role_item_id' => 'tr3', 'slot' => 1 ),

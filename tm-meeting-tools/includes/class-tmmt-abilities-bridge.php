@@ -197,6 +197,38 @@ class TMMT_Abilities_Bridge {
 		);
 
 		TMMT_Abilities::add(
+			'set-speech-queue',
+			__( 'Set speech requests', 'tm-meeting-tools' ),
+			__( 'Replaces the list of speeches members requested in easy-Speak that wait for a meeting. With the switch "Schedule speech requests" on, the plugin books them into the next meeting with room through take-role requests.', 'tm-meeting-tools' ),
+			$s::input(
+				array(
+					'speeches' => $s::arr(
+						array(
+							'type'                 => 'object',
+							'additionalProperties' => false,
+							'properties'           => array(
+								'speech_id'    => $s::str( 'easy-Speak speech ID.', 30 ),
+								'tm_id'        => $s::str( 'Speaker\'s easy-Speak user ID.', 30 ),
+								'title'        => $s::str( 'Speech title.' ),
+								'project'      => $s::str( 'Project.' ),
+								'path'         => $s::str( 'Path or manual.' ),
+								'requested_on' => $s::str( 'YYYY-MM-DD.', 10 ),
+								'preferences'  => $s::arr( $s::str( 'Preferred meeting date, YYYY-MM-DD.', 10 ) ),
+							),
+							'required'             => array( 'speech_id', 'tm_id' ),
+						)
+					),
+				),
+				array( 'speeches' )
+			),
+			$s::obj( array( 'stored' => array( 'type' => 'integer' ) ) ),
+			static function ( $input ) {
+				return array( 'stored' => TMMT_Speeches::set_queue( $input['speeches'] ) );
+			},
+			$admin
+		);
+
+		TMMT_Abilities::add(
 			'report-email',
 			__( 'Report e-mail result', 'tm-meeting-tools' ),
 			__( 'Marks a queued e-mail as sent or failed. failed with retry puts it back in the queue (given up after 5 tries). Every result is written to the e-mail log.', 'tm-meeting-tools' ),

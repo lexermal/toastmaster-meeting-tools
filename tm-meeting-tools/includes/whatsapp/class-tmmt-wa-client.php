@@ -93,6 +93,44 @@ class TMMT_WA_Client {
 	}
 
 	/**
+	 * A read, waiting and trying once more when the provider is busy (it also answers 500 to quick
+	 * successive group reads). Never for sending: a retried send can post twice.
+	 *
+	 * @param string     $api   Method.
+	 * @param array|null $body  Body.
+	 * @param array      $query Query.
+	 * @return array|WP_Error
+	 */
+	public static function read( $api, $body = null, $query = array() ) {
+		$res = self::call( $api, $body, $query );
+		if ( self::limited( $res ) || 500 <= self::status( $res ) ) {
+			sleep( 1 );
+			$res = self::call( $api, $body, $query );
+		}
+		return $res;
+	}
+
+	/**
+	 * The HTTP status of a failed call, 0 when there was no answer or no error.
+	 *
+	 * @param mixed $res Result.
+	 * @return int
+	 */
+	public static function status( $res ) {
+		return is_wp_error( $res ) ? (int) ( $res->get_error_data()['status'] ?? 0 ) : 0;
+	}
+
+	/**
+	 * Whether the provider refused because of too many requests.
+	 *
+	 * @param mixed $res Result.
+	 * @return bool
+	 */
+	public static function limited( $res ) {
+		return 429 === self::status( $res );
+	}
+
+	/**
 	 * What a webhook body says, reduced to what the plugin uses. Everything else is "other" and is
 	 * neither stored nor logged.
 	 *

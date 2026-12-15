@@ -63,7 +63,7 @@ add_filter(
 			case 'sendMessage':
 			case 'sendPoll':
 				if ( $fake->fail_send ) {
-					return $answer( array(), 500 );
+					return $answer( array(), 429 );
 				}
 				$fake->sent[] = array( $api, $body );
 				return $answer( array( 'idMessage' => 'MSG' . count( $fake->sent ) ) );
@@ -154,6 +154,14 @@ $mine = static fn() => $wpdb->get_results( $wpdb->prepare( "SELECT * FROM $msgs 
 // Other local meetings may be queued too: the oldest row was tried once, nothing went out.
 $ok( 2 === count( $mine() ) && 1 === (int) $wpdb->get_var( "SELECT tries FROM $msgs ORDER BY id LIMIT 1" ) && ! $wpdb->get_var( "SELECT COUNT(*) FROM $msgs WHERE status <> 'queued'" ), 'queued; a failed send stops the run and is retried' ); // phpcs:ignore
 $fake->fail_send = false;
+// A server error leaves open whether it was posted: no second try by itself.
+$server_error = static fn( $pre, $args, $url ) => preg_match( '#/send(Message|Poll)/#', $url ) ? array( 'response' => array( 'code' => 500 ), 'body' => '{}', 'headers' => array() ) : $pre;
+add_filter( 'pre_http_request', $server_error, 20, 3 );
+TMMT_WA_Queue::flush();
+remove_filter( 'pre_http_request', $server_error, 20 );
+$first = $wpdb->get_row( "SELECT * FROM $msgs ORDER BY id LIMIT 1" ); // phpcs:ignore
+$ok( 'failed' === $first->status, 'a server error is not retried by itself' );
+TMMT_WA_Queue::retry_or_cancel( (int) $first->id, true );
 TMMT_WA_Schedule::run();
 TMMT_WA_Schedule::run();
 TMMT_WA_Queue::flush();
@@ -272,7 +280,14 @@ TMMT_WA_Queue::flush();
 remove_filter( 'pre_http_request', $limit, 20 );
 $mail = $wpdb->get_results( "SELECT * FROM $queue WHERE tm_id = 'wa-vpe' AND type = 'wa_fallback'" ); // phpcs:ignore
 $ok( 1 === count( $mail ) && false !== strpos( $mail[0]->body, 'WA theme' ) && false !== strpos( $mail[0]->body, 'Our next meeting' ) && false !== strpos( $mail[0]->body, 'Timekeeper' ), 'the VP Education gets theme, message and poll, once' );
-$ok( '2' === $wpdb->get_var( "SELECT COUNT(*) FROM $msgs WHERE meeting_id = $quota AND status = 'failed'" ), 'the bot does not post them later' ); // phpcs:ignore
+$ok( '2' === $wpdb->get_var( "SELECT COUNT(*) FROM $msgs WHERE meeting_id = $quota AND status = 'handed'" ), 'the bot does not post them later' ); // phpcs:ignore
+$handed = (int) $wpdb->get_var( "SELECT id FROM $msgs WHERE status = 'handed' LIMIT 1" ); // phpcs:ignore
+TMMT_WA_Queue::retry_or_cancel( $handed, true );
+$ok( 'handed' === $wpdb->get_var( "SELECT status FROM $msgs WHERE id = $handed" ), 'a handed-over message cannot be retried' ); // phpcs:ignore
+TMMT_WA_Fallback::unmatched( '46709999999@c.us', 'Timekeeper', $quota );
+TMMT_WA_Fallback::unmatched( '46709999999@c.us', 'Timekeeper', $quota );
+$mail = $wpdb->get_results( "SELECT * FROM $queue WHERE tm_id = 'wa-vpe' AND type = 'wa_unmatched'" ); // phpcs:ignore
+$ok( 1 === count( $mail ) && false !== strpos( $mail[0]->body, '+46709999999' ) && false !== strpos( $mail[0]->body, 'Timekeeper' ), 'the VP Education hears about an unmatched voter, once' );
 $wpdb->query( "DELETE FROM $queue WHERE tm_id = 'wa-vpe'" ); // phpcs:ignore
 
 // ---- 7. No group -------------------------------------------------------------------------------------

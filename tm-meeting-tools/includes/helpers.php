@@ -302,3 +302,14 @@ function tmmt_meeting_start( $meeting ) {
 	$moment = date_create_immutable( $meeting['date'] . ' ' . ( $meeting['time'] ? $meeting['time'] : '00:00' ), wp_timezone() );
 	return $moment->getTimestamp();
 }
+
+/**
+ * A MySQL lock name of this site's own: GET_LOCK names are shared by the whole database server.
+ *
+ * @param string $name Lock.
+ * @return string
+ */
+function tmmt_lock_name( $name ) {
+	global $wpdb;
+	return $name . ':' . substr( md5( DB_NAME . $wpdb->prefix ), 0, 8 );
+}

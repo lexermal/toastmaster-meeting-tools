@@ -130,9 +130,18 @@ The plugin never sends e-mail itself: it queues it, and the club manager sends i
 - **Posts**: seven days before a meeting an announcement and a poll of the open roles (closes 4½ hours before); four hours before a second poll for what is still open (closes when the meeting starts).
 - **Votes** book roles through the club manager, only for members with *Booking roles* switched on. Changing or removing a vote gives back what that vote booked. The bot never sends private messages: someone who was too late is mentioned in the group.
 
-If the Green API monthly allowance is used up when the announcement or role poll is due, the VP Education gets an e-mail with the theme, description, message and poll, to post and follow up by hand.
+If the Green API monthly allowance is used up when the announcement or role poll is due, the VP Education gets an e-mail with the theme, description, message and poll, to post and follow up by hand. The VP Education is also e-mailed (once per person and meeting) when someone votes whose WhatsApp account is not matched to a member. A message whose sending ends without a clear answer is not retried by itself, because it may have been posted: check the group, then press Retry.
 
 Posting starts as soon as a club group is chosen. Member WhatsApp ids are stored: say so on the privacy page and tell the group that a bot reads poll votes.
+
+### Speeches: which meeting, and in what order
+
+- **Which meeting**: a speech taken with the poll's *Speaker* option or the *Take this role* button goes to the next meeting with fewer than 4 speeches and a free slot on easy-Speak, starting from the one asked about. If that is another day than the poll's, the group is told ("@Anna your speech is on 12 Jan"). Removing the vote gives the slot back wherever it was booked. A speech the member requested in easy-Speak is used, so title and project come with it.
+
+The two switches under *Meeting Tools > Settings > Speeches* are **off** by default:
+
+- **Order speakers by experience**: least experienced first (highest Pathways level, then speeches done in that path, then who signed up first). Speakers are moved on easy-Speak, each evaluator moves with their speaker, and one group message names who moved. It moves speakers up to the start of the meeting. On by default. An order is asked for once: what an officer changes by hand afterwards stays until the speakers change.
+- **Schedule speech requests from easy-Speak**: requested speeches are booked into the next meeting with room, oldest request first, not before the member's first preferred date. On by default. Only for members with *Booking roles*, one upcoming speech per member, and each request only once.
 
 Setup:
 
@@ -361,6 +370,8 @@ A speech item may carry `green_sec` and `red_sec` (easy-Speak's minimum and maxi
 - The sync abilities (`sync-meetings`, `sync-members`, `set-mentors`, `set-board-roles`) set the lock `tmmt_sync_lock` for 10 minutes, so the daily job never reads half-pushed data.
 - Output: `{"meetings": [{"es_meeting_id", "meeting_id", "status": "created"|"updated"|"unchanged"|"error", "warnings": [], "error": ""}]}`.
 
+**`set-speech-queue`** input `{"speeches": [{"speech_id", "tm_id", "title"?, "project"?, "path"?, "requested_on"?, "preferences"?: ["YYYY-MM-DD"]}]}` replaces the list of speeches requested in easy-Speak that still wait for a meeting. A speaker `take_role` request then has `{"es_meeting_id", "meeting_id", "any": "speaker", "expires", "speech_id"?, "speech_only"?}`.
+
 **`tick`** input `{"limit"?: 10, "requests_limit"?: 10}` (max 50). Runs the `tmmt_tick` action (where due work is worked out and queued), then hands out:
 
 ```json
@@ -381,6 +392,8 @@ Handed-out e-mails and requests are hidden from the following ticks for 10 minut
 | Type | `payload` (from WordPress) | `result` (from the club manager) |
 | --- | --- | --- |
 | `take_role` | `{"es_meeting_id", "es_role_item_id", "slot"}`; `tm_id` is the member to book | `{"status": "assigned"|"taken"|"failed", "holder"?, "error"?}` after assigning the role in easy-Speak and reading the meeting again |
+| `release_role` | `{"es_meeting_id", "es_role_item_id", "slot", "any"?}`; with `any` (`speaker` / `evaluator`) whichever slot of that kind the member holds now | `{"status": "released"}` |
+| `reorder_speeches` | `{"es_meeting_id", "meeting_id", "order": [tm_id, …], "expires"}`: speakers in the wanted order, evaluators move with their speaker, nothing after `expires` | `{"status": "reordered", "moved": [{"tm_id", "slot"}]}` or `{"status": "failed", "error", "restored"?}` |
 | `forgot_link` | `{"username"}` (lower case, as typed); `tm_id` is empty when WordPress doesn't know the username | `{"user_id": "112036"}` or `{"user_id": null}` when easy-Speak has no such user. The next tick sends the new personal link if that member has the `email_forgot_link` flag, otherwise nothing. |
 
 **What a tick does** (each part on every tick unless said): queue meeting recaps for finished meetings; queue first-time role e-mails that are due; turn answered forgot-link requests into personal link e-mails; queue "off track" e-mails for goal status changes; once a day queue the goal e-mails that are due. The daily recalculation of every member's summary and goal status, the membership status and the offboarding reminders run in the daily cron job instead (see Housekeeping).
@@ -464,6 +477,10 @@ docker compose run --rm -T -v $PWD/tests:/tests:ro cli wp eval-file /tests/offbo
 
 # WhatsApp with a faked Green API (empties the WhatsApp tables, local only)
 docker compose run --rm -T -v $PWD/tests:/tests:ro cli wp eval-file /tests/whatsapp-smoke.php
+
+# Speech scheduling and order (made-up members "sp-...", other upcoming meetings are set aside while it
+# runs; empties the WhatsApp tables, local only)
+docker compose run --rm -T -v $PWD/tests:/tests:ro cli wp eval-file /tests/speech-order-smoke.php
 
 # Next-meeting card and its .ics
 docker compose run --rm -v $PWD/tests:/tests:ro cli wp eval-file /tests/next-meeting-card-smoke.php

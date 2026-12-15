@@ -65,15 +65,10 @@ class TMMT_WA {
 	 * @return string
 	 */
 	public static function state() {
-		$res     = TMMT_WA_Client::call( 'getStateInstance' );
-		$limited = static fn( $r ) => is_wp_error( $r ) && 429 === (int) ( $r->get_error_data()['status'] ?? 0 );
-		if ( $limited( $res ) ) {
-			sleep( 1 );
-			$res = TMMT_WA_Client::call( 'getStateInstance' );
-			// Asked too often is not the same as disconnected: go by what we knew.
-			if ( $limited( $res ) ) {
-				return (string) self::get( 'state' );
-			}
+		$res = TMMT_WA_Client::read( 'getStateInstance' );
+		// Asked too often is not the same as disconnected: go by what we knew.
+		if ( TMMT_WA_Client::limited( $res ) ) {
+			return (string) self::get( 'state' );
 		}
 		$state = is_wp_error( $res ) ? '' : sanitize_key( (string) ( $res['stateInstance'] ?? '' ) );
 		if ( '' !== $state ) {
@@ -112,6 +107,7 @@ class TMMT_WA {
 		}
 		$url   = (string) ( $s['webhookUrl'] ?? '' );
 		$owner = '' === $url ? 'none' : ( self::webhook_url() === $url ? 'ours' : 'other' );
+		self::set( array( 'other_url' => 'other' === $owner ? $url : '' ) );
 		return array(
 			'owner'    => $owner,
 			'url'      => $url,
@@ -149,6 +145,9 @@ class TMMT_WA {
 			return 'ok';
 		}
 		$res = TMMT_WA_Client::call( 'setSettings', $want );
+		if ( ! is_wp_error( $res ) ) {
+			self::set( array( 'other_url' => '' ) );
+		}
 		return is_wp_error( $res ) ? $res : 'changed';
 	}
 

@@ -120,6 +120,7 @@ class TMMT_Admin {
 			'offboarding' => __( 'Offboarding reminders', 'tm-meeting-tools' ),
 			'agenda'      => __( 'Agenda points', 'tm-meeting-tools' ),
 			'whatsapp'    => __( 'WhatsApp', 'tm-meeting-tools' ),
+			'speeches'    => __( 'Speeches', 'tm-meeting-tools' ),
 		);
 		$tab    = isset( $_GET['tab'] ) ? sanitize_key( $_GET['tab'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only picks what is shown.
 		$tab    = isset( $tabs[ $tab ] ) ? $tab : 'general';
@@ -180,6 +181,8 @@ class TMMT_Admin {
 			} elseif ( 'whatsapp' === $tab ) {
 				TMMT_Admin_WA::section();
 				TMMT_Admin_WA_Settings::section();
+			} elseif ( 'speeches' === $tab ) {
+				TMMT_Admin_Speeches::section();
 			}
 			?>
 
@@ -270,7 +273,7 @@ class TMMT_Admin {
 	/**
 	 * The address of one section of the settings.
 	 *
-	 * @param string $tab general|emails|offboarding|agenda|whatsapp.
+	 * @param string $tab general|emails|offboarding|agenda|whatsapp|speeches.
 	 * @return string
 	 */
 	public static function settings_url( $tab ) {

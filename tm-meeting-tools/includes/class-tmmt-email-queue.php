@@ -46,6 +46,7 @@ class TMMT_Email_Queue {
 			'personal_link'        => array( null, null ),
 			// To the VP Education when the WhatsApp bot can't post: part of that feature, no flag.
 			'wa_fallback'          => array( null, null ),
+			'wa_unmatched'         => array( null, null ),
 		);
 	}
 

@@ -36,14 +36,19 @@ class TMMT_WA_Schedule {
 			}
 		);
 		add_action( self::HOOK, array( __CLASS__, 'run' ) );
-		add_action(
-			'init',
-			static function () {
-				if ( ! wp_next_scheduled( self::HOOK ) ) {
-					wp_schedule_event( time(), 'tmmt_minute', self::HOOK );
-				}
-			}
-		);
+		add_action( 'init', array( __CLASS__, 'schedule' ) );
+	}
+
+	/** The minute job runs only while there is something for it to do, not on every site that has the plugin. */
+	public static function schedule() {
+		$state  = (array) get_option( TMMT_WA_Sync::STATE, array() );
+		$wanted = TMMT_WA_Client::configured() && ( TMMT_WA::get( 'group' ) || ! empty( $state['pending'] ) );
+		$next   = wp_next_scheduled( self::HOOK );
+		if ( $wanted && ! $next ) {
+			wp_schedule_event( time(), 'tmmt_minute', self::HOOK );
+		} elseif ( ! $wanted && $next ) {
+			wp_clear_scheduled_hook( self::HOOK );
+		}
 	}
 
 	/**
@@ -148,7 +153,7 @@ class TMMT_WA_Schedule {
 	 * @return bool False when nothing is open.
 	 */
 	private static function poll( $row, $key, $title, $closes ) {
-		$options = TMMT_WA_Polls::options( $row );
+		$options = TMMT_WA_Options::options( $row );
 		if ( count( $options ) < 1 ) {
 			return false;
 		}

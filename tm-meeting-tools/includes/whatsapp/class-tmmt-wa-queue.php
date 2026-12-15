@@ -64,7 +64,7 @@ class TMMT_WA_Queue {
 	public static function flush() {
 		global $wpdb;
 		$group = (string) TMMT_WA::get( 'group' );
-		if ( '' === $group || ! TMMT_WA_Client::configured() || ! $wpdb->get_var( "SELECT GET_LOCK('tmmt_wa_send', 0)" ) ) {
+		if ( '' === $group || ! TMMT_WA_Client::configured() || ! $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', tmmt_lock_name( 'tmmt_wa_send' ) ) ) ) {
 			return;
 		}
 		$table = tmmt_table( 'wa_messages' );
@@ -77,6 +77,14 @@ class TMMT_WA_Queue {
 			}
 			$res = self::send( $group, $row );
 			if ( is_wp_error( $res ) ) {
+				// No answer or a server error: it may have been posted. Sending again could post it twice,
+				// so a person looks at the group and presses Retry.
+				$status = TMMT_WA_Client::status( $res );
+				if ( 'tmmt_wa_http' === $res->get_error_code() && ( $status < 300 || $status >= 500 ) ) {
+					$error = $res->get_error_message() . ' ' . __( 'It may have been posted: check the group before you press Retry.', 'tm-meeting-tools' );
+					$wpdb->update( $table, array( 'status' => 'failed', 'error' => $error ), array( 'id' => $row['id'] ) );
+					break;
+				}
 				// Allowance used up for the weekly post: hand it to the VP Education instead.
 				$weekly = 'theme' === $row['kind'] || 0 === strpos( (string) $row['dedupe_key'], 'roles-poll:' );
 				if ( 'tmmt_wa_quota' === $res->get_error_code() && $weekly && TMMT_WA_Fallback::send( (int) $row['meeting_id'] ) ) {
@@ -106,7 +114,7 @@ class TMMT_WA_Queue {
 				array( 'id' => $row['id'] )
 			);
 		}
-		$wpdb->query( "SELECT RELEASE_LOCK('tmmt_wa_send')" );
+		$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', tmmt_lock_name( 'tmmt_wa_send' ) ) );
 	}
 
 	/**
@@ -153,7 +161,12 @@ class TMMT_WA_Queue {
 	 */
 	public static function retry_or_cancel( $id, $retry ) {
 		global $wpdb;
-		$data = $retry ? array( 'status' => 'queued', 'tries' => 0, 'error' => null ) : array( 'status' => 'skipped' );
-		$wpdb->update( tmmt_table( 'wa_messages' ), $data, array( 'id' => (int) $id ) );
+		$data  = $retry ? array( 'status' => 'queued', 'tries' => 0, 'error' => null ) : array( 'status' => 'skipped' );
+		$table = tmmt_table( 'wa_messages' );
+		// Only waiting or failed ones: a sent or handed-over message must not be posted again.
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name only.
+		if ( in_array( $wpdb->get_var( $wpdb->prepare( "SELECT status FROM $table WHERE id = %d", $id ) ), array( 'queued', 'failed' ), true ) ) {
+			$wpdb->update( $table, $data, array( 'id' => (int) $id ) );
+		}
 	}
 }

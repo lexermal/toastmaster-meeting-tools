@@ -5,6 +5,8 @@
  * ?tmmt_take=CODE (TMMT_Take_Role_Page). The page checks the synced meeting first; if the slot is still
  * open the member confirms and a take_role request goes to the club manager, which books it in easy-Speak.
  *
+ * A speech slot's button books the next meeting with room (TMMT_Speeches), which may be a later day.
+ *
  * Codes live in the option tmmt_take_codes: code => tm_id, meeting_id, es_meeting_id, es_role_item_id,
  * slot, role, date, expires (timestamp), request (request code once used), used_at.
  *
@@ -140,6 +142,9 @@ class TMMT_Take_Role {
 			return array( 'state' => 'invalid', 'c' => null, 'request' => null );
 		}
 		$out = array( 'c' => $c, 'request' => null );
+		// Booked on a later day than asked (a speech): that is the day to show.
+		$c        = (array) ( $c['booked'] ?? array() ) + $c;
+		$out['c'] = $c;
 		if ( '' !== $c['request'] ) {
 			$req            = TMMT_Requests::get( 'code', $c['request'] );
 			$out['request'] = $req;
@@ -155,7 +160,26 @@ class TMMT_Take_Role {
 		if ( (int) $c['expires'] <= time() ) {
 			return array( 'state' => 'expired' ) + $out;
 		}
-		$holder = self::holder( $c );
+		// A speech goes to the next meeting with room, so someone else in this slot doesn't matter.
+		$speech = TMMT_Speeches::is_speech_slot( (int) $c['meeting_id'], $c['es_role_item_id'] );
+		$holder = $speech ? null : self::holder( $c );
+		if ( $speech ) {
+			$from   = TMMT_Meetings::get( (int) $c['meeting_id'], false );
+			$target = $from ? TMMT_Speeches::target( $c['tm_id'], $from ) : null;
+			if ( ! $target ) {
+				return array( 'state' => 'taken' ) + $out;
+			}
+			$m                  = $target['meeting'];
+			$out['meeting']     = $m;
+			$out['c']           = array(
+				'meeting_id'    => $m['id'],
+				'es_meeting_id' => $m['es_meeting_id'],
+				'date'          => $m['date'],
+			) + $c;
+			if ( $target['held'] ) {
+				return array( 'state' => $target['pending'] ? 'pending' : 'mine' ) + $out;
+			}
+		}
 		if ( $holder ) {
 			return array( 'state' => $holder['tm_id'] === $c['tm_id'] ? 'mine' : 'taken' ) + $out;
 		}
@@ -193,14 +217,14 @@ class TMMT_Take_Role {
 			return $now;
 		}
 		$c   = $now['c'];
-		$req = TMMT_Requests::create(
+		$speech = isset( $now['meeting'] );
+		$req    = TMMT_Requests::create(
 			'take_role',
 			$c['tm_id'],
-			array(
+			$speech ? TMMT_Speeches::payload( $c['tm_id'], $now['meeting'] ) : array(
 				'es_meeting_id'   => $c['es_meeting_id'],
 				'es_role_item_id' => $c['es_role_item_id'],
 				'slot'            => (int) $c['slot'],
-				// Lets the bridge tell a Speaker slot from a role (easy-Speak books speeches differently).
 				'role'            => $c['role'],
 			)
 		);
@@ -212,6 +236,10 @@ class TMMT_Take_Role {
 		if ( '' === $codes[ $code ]['request'] ) {
 			$codes[ $code ]['request'] = $req['code'];
 			$codes[ $code ]['used_at'] = current_time( 'mysql' );
+			// Kept apart: requested() finds the code by the slot the button was for.
+			if ( $speech ) {
+				$codes[ $code ]['booked'] = array_intersect_key( $c, array_flip( array( 'meeting_id', 'es_meeting_id', 'date' ) ) );
+			}
 			self::store( $codes );
 		}
 		return self::state( $code );

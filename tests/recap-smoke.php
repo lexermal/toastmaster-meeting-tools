@@ -61,7 +61,9 @@ $free  = function ( $days, $step ) use ( $wpdb ) {
 $today = $free( 0, -1 );
 $later = $free( 1, 1 );
 $sync  = function ( $es, $date, $items ) use ( $run ) {
-	$r = $run( 'sync-meetings', array( 'meetings' => array( array( 'es_meeting_id' => $es, 'date' => $date, 'time' => '17:45', 'hash' => md5( wp_json_encode( $items ) ), 'items' => $items ) ) ) );
+	// As the club manager does: WordPress drops unused speaker lines, so free speech slots are counted there.
+	$open = count( array_filter( $items, static fn( $i ) => 'Speaker' === $i['role'] && empty( $i['tm_id'] ) ) );
+	$r    = $run( 'sync-meetings', array( 'meetings' => array( array( 'es_meeting_id' => $es, 'date' => $date, 'time' => '17:45', 'open_speech_slots' => $open, 'hash' => md5( wp_json_encode( $items ) ), 'items' => $items ) ) ) );
 	return $r['meetings'][0]['meeting_id'];
 };
 $m1 = $sync(
@@ -255,7 +257,7 @@ $card  = TMMT_Take_Role_Page::card( TMMT_Take_Role::state( $c6 ) );
 $ok( false !== strpos( $card, 'Speaker on' ) && false !== strpos( $card, 'title and description later in easy-Speak' ), 'speech slot: confirm page says title and description come later' );
 TMMT_Take_Role::confirm( $c6 );
 $req6 = TMMT_Requests::get( 'code', TMMT_Take_Role::get( $c6 )['request'] );
-$ok( 'take_role' === $req6['type'] && 'rc201' === $req6['payload']['es_role_item_id'] && 2 === (int) $req6['payload']['slot'] && 'speaker' === $req6['payload']['role'], 'speech slot: same take_role request with the Speaker item, slot and role' );
+$ok( 'take_role' === $req6['type'] && 'speaker' === $req6['payload']['any'] && 'rc-2' === $req6['payload']['es_meeting_id'] && empty( $req6['payload']['es_role_item_id'] ), 'speech slot: take_role for any free speaker slot of the meeting with room' );
 TMMT_Requests::report( (int) $req6['id'], 'done', array( 'status' => 'assigned' ) );
 $ok( false !== strpos( TMMT_Take_Role_Page::card( TMMT_Take_Role::state( $c6 ) ), 'speech title and description in easy-Speak' ), 'speech slot booked: reminder to fill in the details' );
 $next  = array( 'type' => 'speech', 'reason' => 'speech_due', 'role' => 'speaker', 'project' => array( 'name' => 'Active Listening', 'kind' => 'speech', 'level' => 2, 'part' => null, 'options' => array() ), 'action' => 'speech_slot', 'slot' => $speak, 'resource' => array( 'id' => 1, 'title' => 'L2', 'link' => 'https://example.org/level_2', 'note' => '' ) );

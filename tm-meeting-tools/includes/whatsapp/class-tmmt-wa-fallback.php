@@ -52,11 +52,57 @@ class TMMT_WA_Fallback {
 			// Never sent late by the bot, on top of what the VP Education posted.
 			foreach ( array( $theme, $poll ) as $row ) {
 				if ( $row && 'queued' === $row['status'] ) {
-					$wpdb->update( $table, array( 'status' => 'failed', 'error' => __( 'Monthly limit used up: e-mailed to the VP Education to post by hand.', 'tm-meeting-tools' ) ), array( 'id' => $row['id'] ) );
+					$wpdb->update( $table, array( 'status' => 'handed', 'error' => __( 'Monthly limit used up: e-mailed to the VP Education to post by hand.', 'tm-meeting-tools' ) ), array( 'id' => $row['id'] ) );
 				}
 			}
 		}
 		return $told;
+	}
+
+	/**
+	 * E-mails the VP Education about a vote from a WhatsApp user who is not matched to a member, once per
+	 * person and meeting.
+	 *
+	 * @param string $voter      Voter id.
+	 * @param string $role       Role they voted for.
+	 * @param int    $meeting_id Meeting.
+	 */
+	public static function unmatched( $voter, $role, $meeting_id ) {
+		$meeting = TMMT_Meetings::get( $meeting_id, false );
+		if ( ! $meeting ) {
+			return;
+		}
+		$aliases = TMMT_WA::aliases( $voter );
+		$people  = TMMT_WA_Sync::people();
+		$name    = '';
+		$phone   = '';
+		foreach ( $aliases as $id ) {
+			$name  = $name ? $name : (string) ( $people[ $id ]['name'] ?? '' );
+			$phone = $phone ? $phone : ( str_ends_with( $id, '@c.us' ) ? '+' . strstr( $id, '@', true ) : '' );
+		}
+		$unknown = __( 'not known', 'tm-meeting-tools' );
+		$date    = TMMT_Recommend_Text::date( $meeting['date'] );
+		/* translators: %s: meeting date. */
+		$subject = sprintf( __( 'A WhatsApp vote for %s needs you: unknown member', 'tm-meeting-tools' ), $date );
+		foreach ( TMMT_Board_Roles::holders( 'VPE' ) as $vpe ) {
+			$key = "wa_unmatched:$meeting_id:" . md5( $voter ) . ":{$vpe['tm_id']}";
+			if ( '' === $vpe['tm_id'] || TMMT_Email_Queue::is_queued( $key ) ) {
+				continue;
+			}
+			$html  = TMMT_Mail_Html::hello( $vpe['name'] );
+			$html .= TMMT_Mail_Html::p( __( 'Someone voted for a role in the WhatsApp group, but their WhatsApp account is not matched to an easy-Speak member, so nothing was booked.', 'tm-meeting-tools' ) );
+			$html .= TMMT_Mail_Html::ul(
+				array(
+					'<strong>' . esc_html__( 'WhatsApp name:', 'tm-meeting-tools' ) . '</strong> ' . esc_html( $name ? $name : $unknown ),
+					'<strong>' . esc_html__( 'Number:', 'tm-meeting-tools' ) . '</strong> ' . esc_html( $phone ? $phone : $unknown ),
+					'<strong>' . esc_html__( 'Role:', 'tm-meeting-tools' ) . '</strong> ' . esc_html( $role ),
+					'<strong>' . esc_html__( 'Meeting:', 'tm-meeting-tools' ) . '</strong> ' . esc_html( $date ),
+				)
+			);
+			$html .= TMMT_Mail_Html::p( __( 'Please match them under Meeting Tools > Settings > WhatsApp. They are then booked automatically while the poll is open. After that, book the role in easy-Speak yourself.', 'tm-meeting-tools' ) );
+			$html .= TMMT_Mail_Html::button( admin_url( 'admin.php?page=tmmt-settings&tab=whatsapp' ), __( 'Match the member', 'tm-meeting-tools' ) );
+			TMMT_Email_Queue::enqueue( $vpe['tm_id'], 'wa_unmatched', $subject, TMMT_Mail_Html::doc( $html ), $key );
+		}
 	}
 
 	/**

@@ -35,18 +35,29 @@ class TMMT_Admin_WA {
 			wp_send_json_error( null, 403 );
 		}
 		$state = TMMT_WA::state();
-		$out   = array( 'state' => $state );
+		$out   = array(
+			'state' => $state,
+			'error' => '' === $state ? __( 'The WhatsApp service is not reachable.', 'tm-meeting-tools' ) : '',
+		);
 		if ( 'authorized' === $state ) {
 			$res            = TMMT_WA::ensure_webhook();
 			if ( ! get_option( TMMT_WA_Sync::GROUPS ) ) {
 				TMMT_WA_Sync::start();
 			}
+			TMMT_WA_Sync::profile();
 			$out['webhook'] = is_wp_error( $res ) ? $res->get_error_message() : $res;
 		} elseif ( 'notauthorized' === $state ) {
 			$qr        = TMMT_WA::qr();
 			$out['qr'] = is_wp_error( $qr ) ? '' : $qr;
 		}
+		$out['shown'] = self::fingerprint();
 		wp_send_json_success( $out );
+	}
+
+	/** What the connection card is built from: the page reloads when the background check changes it. */
+	private static function fingerprint() {
+		$p = TMMT_WA_Sync::cached_profile();
+		return md5( wp_json_encode( array( TMMT_WA::get( 'state' ), TMMT_WA::get( 'other_url' ), $p['name'], $p['phone'], $p['picture'] ) ) );
 	}
 
 	/** One step of the background sync; the page calls it until it says done. */
@@ -82,14 +93,15 @@ class TMMT_Admin_WA {
 		echo '<p>' . esc_html__( 'This feature lets members take roles through the WhatsApp group. They do not need to log in to easy-Speak, so they are more willing to take on roles and hold speeches.', 'tm-meeting-tools' ) . '</p>';
 		echo '<p>' . esc_html__( 'Seven days before each meeting, the meeting is announced and a poll opens for the open roles. Members vote to take a role, and it is booked for them. A second poll opens a few hours before the meeting to fill the last-minute roles.', 'tm-meeting-tools' ) . '</p>';
 		echo '<p>' . esc_html__( 'With this one-tap signup in WhatsApp, roles fill up more easily and nobody has to chase people or collect answers by hand.', 'tm-meeting-tools' ) . '</p>';
-		echo '<p>' . esc_html__( 'It never sends or reads private messages. It only sees the reactions to the polls it sends out.', 'tm-meeting-tools' ) . '</p>';
+		echo '<p>' . esc_html__( 'It never sends private messages. WhatsApp passes every message of the linked number on to this website, which only uses the votes on its own polls and throws everything else away unread.', 'tm-meeting-tools' ) . '</p>';
 		echo '<p><strong>' . esc_html__( 'This feature is optional.', 'tm-meeting-tools' ) . '</strong></p>';
 		echo '</div>';
 		if ( ! TMMT_WA_Client::configured() ) {
 			echo '<p>' . esc_html__( 'First save your Green API access under Advanced below.', 'tm-meeting-tools' ) . '</p></div>';
 			return;
 		}
-		$state = TMMT_WA::state();
+		// Stored values only: a slow provider must not hold up the page. script() checks them afterwards.
+		$state = (string) TMMT_WA::get( 'state' );
 		self::connection( $state );
 		if ( 'authorized' === $state ) {
 			self::group();
@@ -107,8 +119,7 @@ class TMMT_Admin_WA {
 	 * @param string $state Instance state.
 	 */
 	private static function connection( $state ) {
-		$owner = TMMT_WA::webhook_owner();
-		$other = ! is_wp_error( $owner ) && 'other' === $owner['owner'] ? $owner['url'] : '';
+		$other = (string) TMMT_WA::get( 'other_url' );
 		if ( 'authorized' === $state ) {
 			echo '<h2>' . esc_html__( 'Connected account', 'tm-meeting-tools' ) . '</h2>';
 		} else {
@@ -124,20 +135,20 @@ class TMMT_Admin_WA {
 			if ( '' !== $other ) {
 				self::form( 'login', $takeover . '<button class="button button-primary">' . esc_html__( 'Take over', 'tm-meeting-tools' ) . '</button>' );
 			}
-			if ( '' === $other ) {
-				// Sets the webhook if a login elsewhere left it unset.
-				self::script( false );
-			}
+			echo '<p id="tmmt-wa-error" class="description" role="status" hidden></p>';
+			// Also sets the webhook if a login elsewhere left it unset.
+			self::script( false );
 			return;
 		}
 		$text = __( 'Not connected.', 'tm-meeting-tools' );
 		if ( '' === $state ) {
-			$text = __( 'The WhatsApp service is not reachable.', 'tm-meeting-tools' );
+			$text = __( 'Checking the connection…', 'tm-meeting-tools' );
 		} elseif ( 'notauthorized' !== $state ) {
 			/* translators: %s: state from the WhatsApp service. */
 			$text = sprintf( __( 'Not connected (%s).', 'tm-meeting-tools' ), $state );
 		}
 		echo '<p>' . esc_html( $text ) . '</p>';
+		echo '<p id="tmmt-wa-error" class="description" role="status" hidden></p>';
 		echo '<p>' . esc_html__( 'On the club phone: WhatsApp → Linked devices → Link a device, then scan the code.', 'tm-meeting-tools' ) . '</p>';
 		echo '<div id="tmmt-wa-qr" class="tmmt-wa-qr"><span>' . esc_html__( 'Loading the QR code…', 'tm-meeting-tools' ) . '</span></div>';
 		self::script( true );
@@ -149,7 +160,7 @@ class TMMT_Admin_WA {
 	 * @param string $other Another site's webhook address, '' when it is ours.
 	 */
 	private static function profile( $other ) {
-		$p    = TMMT_WA_Sync::profile();
+		$p    = TMMT_WA_Sync::cached_profile();
 		$name = '' === $p['name'] ? __( 'Connected', 'tm-meeting-tools' ) : $p['name'];
 		echo '<div class="tmmt-wa-profile">';
 		if ( '' !== $p['picture'] ) {
@@ -176,11 +187,15 @@ class TMMT_Admin_WA {
 		?>
 		<script>
 		(function () {
-			var url = <?php echo wp_json_encode( $url ); ?>, login = <?php echo $login ? 'true' : 'false'; ?>;
+			var url = <?php echo wp_json_encode( $url ); ?>, login = <?php echo $login ? 'true' : 'false'; ?>,
+				shown = <?php echo wp_json_encode( self::fingerprint() ); ?>;
 			function tick() {
 				fetch(url, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (r) {
+					var note = document.getElementById('tmmt-wa-error');
+					note.hidden = !r.data.error;
+					note.textContent = r.data.error;
+					if (r.data.shown !== shown) return location.reload();
 					if (!login) return;
-					if (r.data.state === 'authorized') return location.reload();
 					var box = document.getElementById('tmmt-wa-qr');
 					if (r.data.qr) box.innerHTML = '<img alt="QR" src="data:image/png;base64,' + r.data.qr.replace(/[^A-Za-z0-9+\/=]/g, '') + '">';
 					setTimeout(tick, 3000);
@@ -281,7 +296,7 @@ class TMMT_Admin_WA {
 			return;
 		}
 		// Only reload by itself when there is nothing to show yet.
-		if ( ! $people || ! array_filter( wp_list_pluck( $people, 'known' ) ) ) {
+		if ( ! $people || ! array_filter( $people, static fn( $p ) => ! empty( $p['known'] ) || ! empty( $p['tried'] ) ) ) {
 			echo '<p id="tmmt-wa-loading">' . esc_html__( 'Loading the people in the group…', 'tm-meeting-tools' ) . '</p>';
 			return;
 		}
@@ -319,7 +334,7 @@ class TMMT_Admin_WA {
 	 * Recent voters who did not get a role.
 	 */
 	private static function not_booked() {
-		$rows = TMMT_WA_Polls::not_booked();
+		$rows = self::unbooked_votes();
 		if ( ! $rows ) {
 			return;
 		}
@@ -341,6 +356,19 @@ class TMMT_Admin_WA {
 	}
 
 	/**
+	 * Voters who did not get booked, for the admin page.
+	 *
+	 * @return array[] voter, state, meeting_id.
+	 */
+	private static function unbooked_votes() {
+		global $wpdb;
+		$votes    = tmmt_table( 'wa_votes' );
+		$messages = tmmt_table( 'wa_messages' );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names only.
+		return (array) $wpdb->get_results( $wpdb->prepare( "SELECT v.voter, v.state, m.meeting_id FROM $votes v JOIN $messages m ON m.id = v.poll_id WHERE v.state IN ('unmatched', 'no_flag', 'failed', 'taken', 'late') AND m.closes_at > %d ORDER BY v.id DESC LIMIT 30", time() - DAY_IN_SECONDS ), ARRAY_A );
+	}
+
+	/**
 	 * Message log.
 	 */
 	private static function log() {
@@ -354,12 +382,13 @@ class TMMT_Admin_WA {
 			'queued' => __( 'Waiting', 'tm-meeting-tools' ),
 			'sent'   => __( 'Sent', 'tm-meeting-tools' ),
 			'failed' => __( 'Failed', 'tm-meeting-tools' ),
+			'handed' => __( 'Handed to the VP Education', 'tm-meeting-tools' ),
 		);
 		echo '<ul class="tmmt-wa-log">';
 		foreach ( $rows as $r ) {
 			echo '<li><p><strong>' . esc_html( $status[ $r['status'] ] ?? $r['status'] ) . '</strong> · ' . esc_html( mysql2date( 'j M H:i', $r['sent_at'] ? $r['sent_at'] : $r['created_at'] ) ) . '</p>';
 			echo '<p>' . nl2br( esc_html( wp_trim_words( $r['body'], 30 ) ) ) . ( $r['error'] ? '<br><em>' . esc_html( $r['error'] ) . '</em>' : '' ) . '</p>';
-			if ( 'sent' !== $r['status'] ) {
+			if ( in_array( $r['status'], array( 'queued', 'failed' ), true ) ) {
 				$id = '<input type="hidden" name="id" value="' . (int) $r['id'] . '">';
 				self::form( 'message', $id . '<button class="button button-small" name="do" value="retry">' . esc_html__( 'Retry', 'tm-meeting-tools' ) . '</button> <button class="button-link tmmt-delete" name="do" value="cancel">' . esc_html__( 'Cancel', 'tm-meeting-tools' ) . '</button>' );
 			}
