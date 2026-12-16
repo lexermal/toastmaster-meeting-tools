@@ -200,7 +200,7 @@ class TMMT_Progress_Page {
 	}
 
 	/**
-	 * A member by easy-Speak id.
+	 * A member by easySPEAK id.
 	 *
 	 * @param string $tm_id Member.
 	 * @return array|null

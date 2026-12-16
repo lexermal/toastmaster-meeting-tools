@@ -16,7 +16,7 @@ class TMMT_WA_Options {
 	const NOT_POLLED  = '/table ?topics? (volunteer|speaker)|meet (and|&) greet|president.{0,3}s intro|club business/i';
 
 	/**
-	 * Agenda slots of a meeting as easy-Speak knows them (an introduction and a report line are one).
+	 * Agenda slots of a meeting as easySPEAK knows them (an introduction and a report line are one).
 	 *
 	 * @param int $meeting_id Meeting.
 	 * @return array[] item, slot, name, category, tm_id, person_name.
@@ -53,7 +53,7 @@ class TMMT_WA_Options {
 		if ( 'speech' === $s['category'] ) {
 			return 'speaker';
 		}
-		// easy-Speak is always in English; "General Evaluator" is a role of its own.
+		// easySPEAK is always in English; "General Evaluator" is a role of its own.
 		return preg_match( '/^(speech )?evaluator$/i', $s['name'] ) ? 'evaluator' : 'slot';
 	}
 

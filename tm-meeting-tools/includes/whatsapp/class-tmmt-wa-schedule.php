@@ -113,7 +113,7 @@ class TMMT_WA_Schedule {
 		if ( $until > self::LAST_MINUTE || $until < self::MIN_LEAD || TMMT_WA_Queue::has( $key ) ) {
 			return;
 		}
-		// Ask the bridge to read the meeting from easy-Speak first; without an answer, use our own copy.
+		// Ask the bridge to read the meeting from easySPEAK first; without an answer, use our own copy.
 		$asked = self::refresh_request( $m['es_meeting_id'] );
 		if ( ! $asked ) {
 			TMMT_Requests::create( 'refresh_meeting', '', array( 'es_meeting_id' => $m['es_meeting_id'] ) );
@@ -131,7 +131,7 @@ class TMMT_WA_Schedule {
 	/**
 	 * The refresh already asked for this meeting.
 	 *
-	 * @param string $es_meeting_id easy-Speak meeting.
+	 * @param string $es_meeting_id easySPEAK meeting.
 	 * @return array|null Request.
 	 */
 	private static function refresh_request( $es_meeting_id ) {

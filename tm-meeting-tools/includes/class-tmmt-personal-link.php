@@ -8,8 +8,8 @@
  * view, two people on one computer) open side by side in one browser, each showing its own member. Every
  * link and form on the page carries the code. Older links in the form …/progress/?k=CODE keep working.
  *
- * Forgot link: a member types their easy-Speak username; a forgot_link request goes to the club manager,
- * which e-mails the link to their easy-Speak address. Same answer for known and unknown usernames.
+ * Forgot link: a member types their easySPEAK username; a forgot_link request goes to the club manager,
+ * which e-mails the link to their easySPEAK address. Same answer for known and unknown usernames.
  *
  * @package TM_Meeting_Tools
  */
@@ -128,7 +128,7 @@ class TMMT_Personal_Link {
 		/* translators: %s: member's first name. */
 		$body  = '<p>' . esc_html( sprintf( __( 'Hi %s,', 'tm-meeting-tools' ), strtok( $member['name'], ' ' ) ) ) . '</p>';
 		$body .= '<p>' . esc_html__( 'Here is your personal link to your progress page:', 'tm-meeting-tools' ) . ' <a href="' . esc_url( $url ) . '">' . esc_html( $url ) . '</a></p>';
-		$body .= '<p>' . esc_html__( 'This link replaces any link you got before; older links no longer work. Keep this e-mail, or request a new link with your easy-Speak username on the page.', 'tm-meeting-tools' ) . '</p>';
+		$body .= '<p>' . esc_html__( 'This link replaces any link you got before; older links no longer work. Keep this e-mail, or request a new link with your easySPEAK username on the page.', 'tm-meeting-tools' ) . '</p>';
 		$queued = TMMT_Email_Queue::enqueue( (string) $tm_id, $type, __( 'Your personal progress page', 'tm-meeting-tools' ), $body );
 		if ( is_wp_error( $queued ) ) {
 			return $queued;
@@ -238,7 +238,7 @@ class TMMT_Personal_Link {
 	 * flagged or rate-limited is never revealed. Limits: 1 per username per hour, a few per day, per IP and
 	 * site-wide per day.
 	 *
-	 * @param string $username easy-Speak username.
+	 * @param string $username easySPEAK username.
 	 * @return bool Whether a request was created (for tests; never shown).
 	 */
 	public static function forgot( $username ) {
@@ -269,7 +269,7 @@ class TMMT_Personal_Link {
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name only.
 		$tm_id = (string) $wpdb->get_var( $wpdb->prepare( "SELECT tm_id FROM $table WHERE LOWER(es_username) = %s AND tm_id <> '' LIMIT 1", $username ) );
 		// A known member without the flag gets nothing (same answer). An unknown username still goes to the
-		// club manager: WordPress may not know every username yet; it resolves it in easy-Speak.
+		// club manager: WordPress may not know every username yet; it resolves it in easySPEAK.
 		if ( '' !== $tm_id && ! tmmt_member_has_flag( $tm_id, 'email_forgot_link' ) ) {
 			return false;
 		}

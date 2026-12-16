@@ -133,7 +133,7 @@ class TMMT_Prep_Mails {
 	}
 
 	/**
-	 * The speaker's evaluator: the one with the same easy-Speak slot (1st with 1st); with a single speech
+	 * The speaker's evaluator: the one with the same easySPEAK slot (1st with 1st); with a single speech
 	 * and a single evaluator, that one.
 	 *
 	 * @param array   $speaker Agenda line.
@@ -161,7 +161,7 @@ class TMMT_Prep_Mails {
 			$out['title'] = __( 'the speech title', 'tm-meeting-tools' );
 		}
 		if ( '' === trim( (string) $speaker['speech_description'] ) ) {
-			$out['description'] = __( 'the speech description ("Introduction" on easy-Speak)', 'tm-meeting-tools' );
+			$out['description'] = __( 'the speech description ("Introduction" on easySPEAK)', 'tm-meeting-tools' );
 		}
 		if ( empty( $speaker['has_evaluator'] ) ) {
 			$out['evaluator'] = __( 'an evaluator', 'tm-meeting-tools' );
@@ -246,7 +246,7 @@ class TMMT_Prep_Mails {
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names only.
 		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT i.tm_id, MAX(m.meeting_date) AS last FROM $i i JOIN $m m ON m.id = i.meeting_id JOIN $r r ON r.id = i.role_type_id WHERE r.category = 'speech' AND i.tm_id <> '' AND m.meeting_date < %s GROUP BY i.tm_id", current_time( 'Y-m-d' ) ), ARRAY_A );
 		$last = wp_list_pluck( (array) $rows, 'last', 'tm_id' );
-		// The club's service account is a member on easy-Speak but nobody to invite.
+		// The club's service account is a member on easySPEAK but nobody to invite.
 		$skip = array_merge( wp_list_pluck( $agenda, 'tm_id' ), apply_filters( 'tmmt_suggest_exclude', array( '155341' ) ) );
 		$pool = array();
 		foreach ( TMMT_Members::all() as $member ) {

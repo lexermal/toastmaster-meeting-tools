@@ -2,7 +2,7 @@
 /**
  * Smoke test for the meeting recap e-mail and the "Yes, take this role" codes (step 5). Run with:
  *   docker compose run --rm -T -v $PWD/tests:/tests:ro cli wp eval-file /tests/recap-smoke.php
- * Uses only made-up members (tm_id "rc-...", never a real easy-Speak user) and meetings (es_meeting_id
+ * Uses only made-up members (tm_id "rc-...", never a real easySPEAK user) and meetings (es_meeting_id
  * "rc-..."), all deleted at the end. Queued e-mails are deleted too; subjects start with "[Test]".
  */
 
@@ -49,7 +49,7 @@ $res = array();
 foreach ( array( 'vocal_variety', 'eye_contact', 'clarity', 'gestures', 'audience_awareness', 'confidence', 'interest', 'well_supported', 'role_timekeeper', 'role_toastmaster', 'level_2', 'level_3' ) as $topic ) {
 	$res[ $topic ] = TMMT_Resources::save( array( 'topic' => $topic, 'title' => "RC $topic", 'link' => "https://example.org/$topic", 'note' => '3 min' ) );
 }
-// A new synced meeting adopts a hand-made meeting (no easy-Speak ID) on the same day, and the cleanup would
+// A new synced meeting adopts a hand-made meeting (no easySPEAK ID) on the same day, and the cleanup would
 // then delete it: only use days without any meeting. The recap needs a day of the last 3, the slots a future one.
 $free  = function ( $days, $step ) use ( $wpdb ) {
 	do {
@@ -227,11 +227,11 @@ $c2   = TMMT_Take_Role::create( 'rc-sp', $slot );
 TMMT_Take_Role::confirm( $c2 );
 TMMT_Requests::report( TMMT_Requests::get( 'code', TMMT_Take_Role::get( $c2 )['request'] )['id'], 'done', array( 'status' => 'taken', 'holder' => 'Someone E.' ) );
 $s2 = TMMT_Take_Role::state( $c2 );
-$ok( 'taken' === $s2['state'] && false !== strpos( TMMT_Take_Role_Page::card( $s2 ), 'view_meeting.php?t=rc-2' ), 'bridge says taken: message + easy-Speak link' );
+$ok( 'taken' === $s2['state'] && false !== strpos( TMMT_Take_Role_Page::card( $s2 ), 'view_meeting.php?t=rc-2' ), 'bridge says taken: message + easySPEAK link' );
 $c3 = TMMT_Take_Role::create( 'rc-sp', $slot );
 TMMT_Take_Role::confirm( $c3 );
 TMMT_Requests::report( TMMT_Requests::get( 'code', TMMT_Take_Role::get( $c3 )['request'] )['id'], 'failed', array( 'status' => 'failed', 'error' => 'x' ) );
-$ok( 'failed' === TMMT_Take_Role::state( $c3 )['state'] && false !== strpos( TMMT_Take_Role_Page::card( TMMT_Take_Role::state( $c3 ) ), 'sign up on easy-Speak' ), 'bridge says failed: sign up on easy-Speak' );
+$ok( 'failed' === TMMT_Take_Role::state( $c3 )['state'] && false !== strpos( TMMT_Take_Role_Page::card( TMMT_Take_Role::state( $c3 ) ), 'sign up on easySPEAK' ), 'bridge says failed: sign up on easySPEAK' );
 
 $c4 = TMMT_Take_Role::create( 'rc-sp', $slot );
 $wpdb->query( $wpdb->prepare( 'UPDATE ' . tmmt_table( 'agenda_items' ) . " SET tm_id = 'rc-ot', person_name = 'RC Other' WHERE meeting_id = %d AND es_role_item_id = 'rc202'", $m2 ) ); // phpcs:ignore
@@ -250,16 +250,16 @@ $wpdb->update( tmmt_table( 'meetings' ), array( 'meeting_date' => $slot['date'] 
 $c5 = TMMT_Take_Role::create( 'rc-ro', $slot );
 $ok( 'no_flag' === TMMT_Take_Role::state( $c5 )['state'] && 'no_flag' === TMMT_Take_Role::confirm( $c5 )['state'], 'member without take_role flag: no booking' );
 
-// A speech slot books the Speaker line like a role; title and description come later in easy-Speak.
+// A speech slot books the Speaker line like a role; title and description come later in easySPEAK.
 $speak = array( 'role' => 'speaker', 'es_role_item_id' => 'rc201', 'slot' => 2 ) + $slot;
 $c6    = TMMT_Take_Role::create( 'rc-sp', $speak );
 $card  = TMMT_Take_Role_Page::card( TMMT_Take_Role::state( $c6 ) );
-$ok( false !== strpos( $card, 'Speaker on' ) && false !== strpos( $card, 'title and description later in easy-Speak' ), 'speech slot: confirm page says title and description come later' );
+$ok( false !== strpos( $card, 'Speaker on' ) && false !== strpos( $card, 'title and description later in easySPEAK' ), 'speech slot: confirm page says title and description come later' );
 TMMT_Take_Role::confirm( $c6 );
 $req6 = TMMT_Requests::get( 'code', TMMT_Take_Role::get( $c6 )['request'] );
 $ok( 'take_role' === $req6['type'] && 'speaker' === $req6['payload']['any'] && 'rc-2' === $req6['payload']['es_meeting_id'] && empty( $req6['payload']['es_role_item_id'] ), 'speech slot: take_role for any free speaker slot of the meeting with room' );
 TMMT_Requests::report( (int) $req6['id'], 'done', array( 'status' => 'assigned' ) );
-$ok( false !== strpos( TMMT_Take_Role_Page::card( TMMT_Take_Role::state( $c6 ) ), 'speech title and description in easy-Speak' ), 'speech slot booked: reminder to fill in the details' );
+$ok( false !== strpos( TMMT_Take_Role_Page::card( TMMT_Take_Role::state( $c6 ) ), 'speech title and description in easySPEAK' ), 'speech slot booked: reminder to fill in the details' );
 $next  = array( 'type' => 'speech', 'reason' => 'speech_due', 'role' => 'speaker', 'project' => array( 'name' => 'Active Listening', 'kind' => 'speech', 'level' => 2, 'part' => null, 'options' => array() ), 'action' => 'speech_slot', 'slot' => $speak, 'resource' => array( 'id' => 1, 'title' => 'L2', 'link' => 'https://example.org/level_2', 'note' => '' ) );
 $ok( false !== strpos( TMMT_Recap_Next::action_html( $next ), 'How about giving your next speech on' ) && false !== strpos( TMMT_Recap_Next::action_html( $next ), 'Level 2: Active Listening</a>' ), 'speech next step: one question, project linked to the level resource' );
 

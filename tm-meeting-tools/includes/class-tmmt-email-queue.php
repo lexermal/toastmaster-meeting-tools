@@ -1,8 +1,8 @@
 <?php
 /**
- * E-mail queue and bridge requests. The plugin never sends e-mail and never writes to easy-Speak: it
+ * E-mail queue and bridge requests. The plugin never sends e-mail and never writes to easySPEAK: it
  * queues the work here, and the club manager (bridge) fetches it with the tick ability, does it and
- * reports back (easy-Speak has no mail API WordPress could use). Work that is due once a day (status,
+ * reports back (easySPEAK has no mail API WordPress could use). Work that is due once a day (status,
  * offboarding reminders) is queued by the daily cron job (TMMT_Cron); work due within minutes (recaps,
  * first-time role e-mails) is still worked out on the tick.
  *

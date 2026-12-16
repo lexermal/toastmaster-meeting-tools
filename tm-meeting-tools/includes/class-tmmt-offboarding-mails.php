@@ -6,9 +6,9 @@
  * 3 show appreciation, 4 stay in touch, 5 enable a future return).
  *
  * Stage 1 (encourage): reach out personally, offer an easy way back. Stage 2 (check-in): steps 1 and 2.
- * Stage 3 (inactive): steps 1, 3, 4 and 5, then set them inactive in easy-Speak if you agree.
+ * Stage 3 (inactive): steps 1, 3, 4 and 5, then set them inactive in easySPEAK if you agree.
  *
- * Who agreed to stay in touch is recorded in easy-Speak by another officer; the plugin stores no consent.
+ * Who agreed to stay in touch is recorded in easySPEAK by another officer; the plugin stores no consent.
  *
  * @package TM_Meeting_Tools
  */
@@ -110,7 +110,7 @@ class TMMT_Offboarding_Mails {
 		$html .= TMMT_Mail_Html::ul( array_map( 'esc_html', self::steps( $stage, $first ) ) );
 		if ( 3 === $stage ) {
 			/* translators: %s: first name. */
-			$html .= TMMT_Mail_Html::p( sprintf( __( 'If you agree, also set %s inactive in easy-Speak. This site does not change easy-Speak for you.', 'tm-meeting-tools' ), $first ) );
+			$html .= TMMT_Mail_Html::p( sprintf( __( 'If you agree, also set %s inactive in easySPEAK. This site does not change easySPEAK for you.', 'tm-meeting-tools' ), $first ) );
 		}
 		/* translators: %s: first name. */
 		$html .= TMMT_Mail_Html::button( admin_url( 'admin.php?page=tmmt-members#tmmt-member-' . (int) $member['id'] ), sprintf( __( 'Open %s in the members list', 'tm-meeting-tools' ), $first ) );
@@ -167,7 +167,7 @@ class TMMT_Offboarding_Mails {
 		return array(
 			__( 'Have a final conversation, if nobody has yet: understand their reasons for leaving and listen to their needs.', 'tm-meeting-tools' ),
 			__( 'Show appreciation: thank them personally and mention what they contributed and achieved.', 'tm-meeting-tools' ),
-			__( 'Stay in touch: with their consent, keep them in the loop and invite them to Toastmasters events such as contests, trainings and anniversaries. Whether they agreed is recorded in easy-Speak.', 'tm-meeting-tools' ),
+			__( 'Stay in touch: with their consent, keep them in the loop and invite them to Toastmasters events such as contests, trainings and anniversaries. Whether they agreed is recorded in easySPEAK.', 'tm-meeting-tools' ),
 			__( 'Keep the door open: tell them they are welcome to re-join, or to stay involved as a guest, mentor or event supporter.', 'tm-meeting-tools' ),
 		);
 	}

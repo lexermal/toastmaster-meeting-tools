@@ -175,7 +175,7 @@ class TMMT_Member_Data {
 			return array();
 		}
 		$in = implode( ',', array_map( 'intval', $ids ) );
-		// An easy-Speak role with two agenda points (introduction + report) is one slot: grouped by role item and slot.
+		// An easySPEAK role with two agenda points (introduction + report) is one slot: grouped by role item and slot.
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names and integer IDs only.
 		$rows = $wpdb->get_results( "SELECT MIN(i.id) AS id, i.meeting_id, m.meeting_date, m.es_meeting_id, MIN(r.name) AS role_name, MIN(r.category) AS category, MIN(i.role_type_id) AS role_type_id, i.es_role_item_id, i.slot FROM $i i JOIN $m m ON m.id = i.meeting_id JOIN $r r ON r.id = i.role_type_id WHERE i.meeting_id IN ($in) AND i.es_role_item_id <> '' AND i.tm_id = '' AND i.person_name = '' GROUP BY i.meeting_id, m.meeting_date, m.es_meeting_id, i.es_role_item_id, i.slot ORDER BY m.meeting_date, MIN(i.position)", ARRAY_A );
 		$out = array();
@@ -212,7 +212,7 @@ class TMMT_Member_Data {
 	}
 
 	/**
-	 * Attendance at the last past synced meetings: there when easy-Speak says so or when they held a role.
+	 * Attendance at the last past synced meetings: there when easySPEAK says so or when they held a role.
 	 *
 	 * @param string $tm_id         Member.
 	 * @param int[]  $role_meetings Meetings where the member held a role.

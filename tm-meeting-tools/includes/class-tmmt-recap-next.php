@@ -15,7 +15,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class TMMT_Recap_Next {
 
-	/** Next-step actions that book one easy-Speak role slot. */
+	/** Next-step actions that book one easySPEAK role slot. */
 	const BOOKABLE = array( 'role_slot', 'speech_slot', 'evaluator_role' );
 
 	/** Where members tick off their Pathways projects (TI's own system). */
@@ -124,7 +124,7 @@ class TMMT_Recap_Next {
 		if ( '' !== $take ) {
 			$action .= '<br>' . $take;
 			if ( 'speech_slot' === $next['action'] ) {
-				$action .= '<br><span style="font-size:14px;color:' . TMMT_Mail_Html::MUTED . '">' . esc_html__( 'You can fill in the title and description later in easy-Speak.', 'tm-meeting-tools' ) . '</span>';
+				$action .= '<br><span style="font-size:14px;color:' . TMMT_Mail_Html::MUTED . '">' . esc_html__( 'You can fill in the title and description later in easySPEAK.', 'tm-meeting-tools' ) . '</span>';
 			}
 		}
 		$items = array( $action );
@@ -225,7 +225,7 @@ class TMMT_Recap_Next {
 		$base    = TMMT_Mail_Html::link( self::BASE_CAMP_URL, __( 'Base Camp', 'tm-meeting-tools' ) );
 		$project = trim( (string) $speech['project'] );
 		if ( '' !== $project ) {
-			// easy-Speak writes multi-part projects as "Evaluation and Feedback - 1".
+			// easySPEAK writes multi-part projects as "Evaluation and Feedback - 1".
 			$project = preg_replace( '/\s+-\s+(\d+)$/', ' (part $1)', $project );
 			/* translators: 1: level number, 2: project. */
 			$project = $speech['level'] ? sprintf( __( 'Level %1$d: %2$s', 'tm-meeting-tools' ), (int) $speech['level'], $project ) : $project;

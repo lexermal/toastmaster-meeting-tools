@@ -112,7 +112,7 @@ class TMMT_Progress_Meetings {
 			$date    = TMMT_Recommend_Text::date( $m['date'] ) . ' ' . wp_date( 'Y', strtotime( $m['date'] . ' 12:00' ) );
 			$meeting = TMMT_Meetings::get( $id, false );
 			$theme   = $meeting ? trim( (string) $meeting['theme'] ) : '';
-			// easy-Speak writes "TBA" until a theme is chosen; imported meetings have none.
+			// easySPEAK writes "TBA" until a theme is chosen; imported meetings have none.
 			$theme = '' === $theme || 'TBA' === strtoupper( $theme ) ? __( 'Meeting', 'tm-meeting-tools' ) : $theme;
 			$body .= '<details class="tmmt-meeting" id="tmmt-meeting-' . (int) $id . '"' . ( (int) $id === $open ? ' open' : '' ) . '><summary><span class="tmmt-meeting-main"><span class="tmmt-meeting-date">' . esc_html( $date ) . '</span><span class="tmmt-meeting-title">' . esc_html( $theme ) . '</span>' . self::roles_line( $m, $shared, $member['tm_id'] ) . '</span><span class="tmmt-chevron" aria-hidden="true">›</span></summary>';
 			$body .= '<div class="tmmt-meeting-body">' . self::detail( $member, $m, $shared ) . '</div></details>';

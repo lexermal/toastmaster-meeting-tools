@@ -1,7 +1,7 @@
 <?php
 /**
  * Smoke test for speech scheduling and order: which meeting a speech goes to (poll vote, "take this
- * role" button, easy-Speak requests), ranking and ties, the reorder request and its group message, the
+ * role" button, easySPEAK requests), ranking and ties, the reorder request and its group message, the
  * start-of-meeting cut-off and the switches. Nothing leaves the machine. Run with:
  *   docker compose run --rm -T -v $PWD/tests:/tests:ro cli wp eval-file /tests/speech-order-smoke.php
  * Uses made-up members (tm_id "sp-...") and meetings (es_meeting_id "sp-..."), deleted at the end. Other
@@ -138,7 +138,7 @@ $r = $request( $vote()->request_id );
 $ok( $r && 'release_role' === $r['type'] && 'sp-2' === $r['payload']['es_meeting_id'] && 'speaker' === $r['payload']['any'], 'removing the vote releases it where it was booked, also after the poll closed' );
 TMMT_Requests::report( $r['id'], 'done', array( 'status' => 'released' ) );
 
-// easy-Speak says a meeting is full although ours did not know yet.
+// easySPEAK says a meeting is full although ours did not know yet.
 $wpdb->query( "DELETE FROM $votes" );
 $wpdb->update( $msgs, array( 'closes_at' => time() + $day, 'snapshot_at' => 0, 'meeting_id' => $m2 ), array( 'message_id' => 'SPPOLL' ) );
 $m3 = $sync( 'sp-3', time() + 33 * $day, array( $speaker( 1 ) ), array( 'open_speech_slots' => 4 ) );
@@ -161,7 +161,7 @@ $ok( $r && 'sp-2' === $r['payload']['es_meeting_id'] && 'speaker' === $r['payloa
 $ok( 'pending' === TMMT_Take_Role::requested( 'sp-new', array( 'es_meeting_id' => 'sp-1', 'es_role_item_id' => 'sp-s', 'slot' => 5 ) ), 'the button it came from knows it is under way' );
 $wpdb->query( "DELETE FROM $reqs WHERE tm_id LIKE 'sp-%'" );
 
-// ---- 3. Requests made in easy-Speak -----------------------------------------------------------------
+// ---- 3. Requests made in easySPEAK -----------------------------------------------------------------
 $queue = static function ( $list ) {
 	return wp_get_ability( 'tm-meeting-tools/set-speech-queue' )->execute( array( 'speeches' => $list ) );
 };

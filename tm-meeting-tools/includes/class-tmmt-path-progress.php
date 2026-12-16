@@ -4,7 +4,7 @@
  * imported) and the built-in structure (TMMT_Pathways). Pure: no database access, so it is easy to test.
  *
  * A project counts as done when it is in the speech list; a multi-part project ("Name - 1", "Name - 2")
- * when all its parts are. Education series presentations are their own workbook in easy-Speak, so they
+ * when all its parts are. Education series presentations are their own workbook in easySPEAK, so they
  * fill the series slots of the path in date order (level 3 first). Base Camp completion is not known here.
  *
  * @package TM_Meeting_Tools

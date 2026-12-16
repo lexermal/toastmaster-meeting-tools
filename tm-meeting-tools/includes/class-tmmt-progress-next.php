@@ -4,7 +4,7 @@
  * improve, each with the club's resource link.
  *
  * The check button signs up right away (take_role flag only): the same request as "Yes, I'll take it"
- * in the recap e-mail, which the club manager books in easy-Speak. Without the flag, or when booking
+ * in the recap e-mail, which the club manager books in easySPEAK. Without the flag, or when booking
  * failed, there is a link to the meeting there instead.
  *
  * @package TM_Meeting_Tools
@@ -58,7 +58,7 @@ class TMMT_Progress_Next {
 	 */
 	private static function sign_up( $viewer, $next, $what ) {
 		$url  = ! empty( $next['slot']['es_meeting_id'] ) ? TMMT_Take_Role::easy_speak_url( $next['slot']['es_meeting_id'] ) : '';
-		$link = $url ? '<p><a class="tmmt-link" href="' . esc_url( $url ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Sign up on easy-Speak', 'tm-meeting-tools' ) . '</a></p>' : '';
+		$link = $url ? '<p><a class="tmmt-link" href="' . esc_url( $url ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Sign up on easySPEAK', 'tm-meeting-tools' ) . '</a></p>' : '';
 		if ( ! self::bookable( $viewer['tm_id'], $next ) ) {
 			return array( '', $link );
 		}

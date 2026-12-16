@@ -13,7 +13,7 @@ defined( 'ABSPATH' ) || exit;
 trait TMMT_Upgrade_Steps {
 
 	/**
-	 * Version 14 takes the parts' start times from easy-Speak, so the Speaker Introductions point (only
+	 * Version 14 takes the parts' start times from easySPEAK, so the Speaker Introductions point (only
 	 * there to make the calculated times add up) goes. Lines somebody holds or with results stay, and
 	 * then so does the agenda point.
 	 */
@@ -38,7 +38,7 @@ trait TMMT_Upgrade_Steps {
 
 	/**
 	 * Version 13 made the sync leave unused speaker and evaluator slots off the agenda. Forgetting the
-	 * hashes makes the next sync rewrite the meetings still to come, although easy-Speak did not change.
+	 * hashes makes the next sync rewrite the meetings still to come, although easySPEAK did not change.
 	 */
 	private static function resync_upcoming_meetings() {
 		global $wpdb;
@@ -48,7 +48,7 @@ trait TMMT_Upgrade_Steps {
 	}
 
 	/**
-	 * Version 12 brought the default agenda in line with easy-Speak: a longer Grammarian introduction and
+	 * Version 12 brought the default agenda in line with easySPEAK: a longer Grammarian introduction and
 	 * Table Topics, plus Club Business, also on meetings still to come. Role
 	 * times the club changed itself stay.
 	 */

@@ -24,7 +24,7 @@ Where the code lives (all in `tm-meeting-tools/includes/`):
 
 A member's summary (progress, goal status, next step, tips) is recalculated:
 
-- after a sync from easy-Speak that changed something for them,
+- after a sync from easySPEAK that changed something for them,
 - once a day, on the first tick of the day (deadlines move closer even without new data),
 - when the member (or their mentor) saves something on the progress page,
 - right before their meeting recap is built.
@@ -33,9 +33,9 @@ The page and the members list only read the stored result.
 
 ## The data it uses
 
-- **Meetings** synced from easy-Speak: the last 12 months, the next 5 (both settings) and older speeches as "imported" meetings. Each agenda line knows who held it (`tm_id`) and, for speeches, the Pathways path, level and project.
+- **Meetings** synced from easySPEAK: the last 12 months, the next 5 (both settings) and older speeches as "imported" meetings. Each agenda line knows who held it (`tm_id`) and, for speeches, the Pathways path, level and project.
 - **Roles** are recognised from the agenda point names: Timekeeper (also "Timer"), Ah-Counter, Grammarian, Table Topics Master, Table Topics speaker, Evaluator, General Evaluator, Toastmaster, Speaker (any agenda point of the category speech). A combined "Grammarian and Ah-Counter" counts as **Grammarian**, because it needs the Word of the Day prepared. "Timekeeper Introduction" and "Timekeeper Report" at one meeting count as one role. Points such as Break or President's Introduction are no role.
-- **Attendance**: easy-Speak's attendance, plus every meeting where the member held a role.
+- **Attendance**: easySPEAK's attendance, plus every meeting where the member held a role.
 - **Ratings**: the Speech Evaluator's 1 to 5 stars per criterion, and the audience's stars. For the audience, each criterion's result is the median, with an even count the lower of the two middle values, and only when at least 3 people rated it.
 - **Timing**: the time the Timekeeper saved, against the green and red time.
 - **Filler words**: the Grammarian's counts. Fillers per minute = filler words (not the Word of the Day) ÷ timed minutes. A talk needs a time of at least 30 seconds, otherwise it has no rate.
@@ -77,7 +77,7 @@ The steps run in this order; the first one that finds an open slot wins.
 
 ### Every slot must be open and allowed
 
-Every suggestion needs an **open slot** in one of the synced upcoming meetings (the next 5 by default): an easy-Speak role slot with nobody in it. The earliest allowed meeting wins. A meeting is not allowed when:
+Every suggestion needs an **open slot** in one of the synced upcoming meetings (the next 5 by default): an easySPEAK role slot with nobody in it. The earliest allowed meeting wins. A meeting is not allowed when:
 
 - the member already has a role in that meeting,
 - the member's **roles per month** limit (1 or 2; "every meeting" means no limit) is reached for that calendar month. It counts meetings with a role in that month, past and already booked; answering a Table Topic doesn't count.
@@ -174,16 +174,16 @@ The recap turns the next step into a short list:
    - speech: "How about giving your next speech on 13 Jan? Next project: [Level 2: Active Listening](…)." (Ice Breaker: "How about giving your [Ice Breaker](…) on 13 Jan?")
    - education slot, outside the meeting, nothing fits: the sentences of the steps above, nothing to book.
 
-   Below a bookable action: a **"Yes, I'll take it"** link (see the next section). For a speech slot also: "You can fill in the title and description later in easy-Speak."
+   Below a bookable action: a **"Yes, I'll take it"** link (see the next section). For a speech slot also: "You can fill in the title and description later in easySPEAK."
 3. Only when the member gave a speech at this meeting: "Mark Level 1: Evaluation and Feedback (part 1) complete in [Base Camp](https://basecamp.toastmasters.org/)." (plus the level line, see Base Camp below).
 
 There is no separate goal section any more; the lead-in replaces it.
 
 ### "Yes, I'll take it"
 
-When the next step is a speech slot, a role or the Evaluator role for "Evaluation and Feedback", the recap shows a "Yes, I'll take it" link that books exactly that slot (only for members with the `take_role` flag). The link opens a confirm page; the booking goes to the club manager as a `take_role` request with `es_meeting_id`, `es_role_item_id`, `slot` and `role` (`speaker` for a speech slot). A speech slot books the Speaker line like any role; the confirm page and the "Done!" page say the member fills in the title and description later in easy-Speak. See the README.
+When the next step is a speech slot, a role or the Evaluator role for "Evaluation and Feedback", the recap shows a "Yes, I'll take it" link that books exactly that slot (only for members with the `take_role` flag). The link opens a confirm page; the booking goes to the club manager as a `take_role` request with `es_meeting_id`, `es_role_item_id`, `slot` and `role` (`speaker` for a speech slot). A speech slot books the Speaker line like any role; the confirm page and the "Done!" page say the member fills in the title and description later in easySPEAK. See the README.
 
-Not verified yet: in easy-Speak's officer view an empty Speaker line has no "assign member" control (speeches are booked through "Request a speech" / assigning a requested speech), so the club manager's `assignRoleChecked` may answer `failed` for Speaker slots. The member then sees "That didn't work. Please sign up on easy-Speak" with the link.
+Not verified yet: in easySPEAK's officer view an empty Speaker line has no "assign member" control (speeches are booked through "Request a speech" / assigning a requested speech), so the club manager's `assignRoleChecked` may answer `failed` for Speaker slots. The member then sees "That didn't work. Please sign up on easySPEAK" with the link.
 
 ## Tips after a talk
 
@@ -311,4 +311,4 @@ The plan (`mentor-page-concept.md`, sections 6.2 to 6.6) and the VPE decision tr
 12. **Goal status thresholds**: the plan gives no numbers. The code uses the member's pace for green and 15 days (2 speeches a month) as the amber / red line, from the decision tree's "red if more than 2 speeches per month". The decision tree's "amber ≤ 1.5× target" for a pure speech-pace goal is not used.
 13. **Goal e-mail** is also held back when the member changed a goal or answered the survey in the last 6 weeks; the plan only says "every N months".
 14. **First-time role e-mail** also skips the Table Topics speaker, not only Speaker.
-15. **Leadership Excellence Series**: its exact easy-Speak name is still unverified (nobody in the club has done it yet).
+15. **Leadership Excellence Series**: its exact easySPEAK name is still unverified (nobody in the club has done it yet).

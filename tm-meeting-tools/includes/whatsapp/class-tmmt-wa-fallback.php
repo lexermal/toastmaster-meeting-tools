@@ -90,7 +90,7 @@ class TMMT_WA_Fallback {
 				continue;
 			}
 			$html  = TMMT_Mail_Html::hello( $vpe['name'] );
-			$html .= TMMT_Mail_Html::p( __( 'Someone voted for a role in the WhatsApp group, but their WhatsApp account is not matched to an easy-Speak member, so nothing was booked.', 'tm-meeting-tools' ) );
+			$html .= TMMT_Mail_Html::p( __( 'Someone voted for a role in the WhatsApp group, but their WhatsApp account is not matched to an easySPEAK member, so nothing was booked.', 'tm-meeting-tools' ) );
 			$html .= TMMT_Mail_Html::ul(
 				array(
 					'<strong>' . esc_html__( 'WhatsApp name:', 'tm-meeting-tools' ) . '</strong> ' . esc_html( $name ? $name : $unknown ),
@@ -99,7 +99,7 @@ class TMMT_WA_Fallback {
 					'<strong>' . esc_html__( 'Meeting:', 'tm-meeting-tools' ) . '</strong> ' . esc_html( $date ),
 				)
 			);
-			$html .= TMMT_Mail_Html::p( __( 'Please match them under Meeting Tools > Settings > WhatsApp. They are then booked automatically while the poll is open. After that, book the role in easy-Speak yourself.', 'tm-meeting-tools' ) );
+			$html .= TMMT_Mail_Html::p( __( 'Please match them under Meeting Tools > Settings > WhatsApp. They are then booked automatically while the poll is open. After that, book the role in easySPEAK yourself.', 'tm-meeting-tools' ) );
 			$html .= TMMT_Mail_Html::button( admin_url( 'admin.php?page=tmmt-settings&tab=whatsapp' ), __( 'Match the member', 'tm-meeting-tools' ) );
 			TMMT_Email_Queue::enqueue( $vpe['tm_id'], 'wa_unmatched', $subject, TMMT_Mail_Html::doc( $html ), $key );
 		}
@@ -145,12 +145,12 @@ class TMMT_WA_Fallback {
 		$html .= TMMT_Mail_Html::h( __( 'Then', 'tm-meeting-tools' ) );
 		$html .= TMMT_Mail_Html::ul(
 			array(
-				esc_html__( 'Book each role in easy-Speak for the member who voted for it.', 'tm-meeting-tools' ),
+				esc_html__( 'Book each role in easySPEAK for the member who voted for it.', 'tm-meeting-tools' ),
 				esc_html__( 'Tell anyone whose role was already taken.', 'tm-meeting-tools' ),
 				esc_html__( 'A few hours before the meeting, ask the group again for the roles still open.', 'tm-meeting-tools' ),
 			)
 		);
-		$html .= TMMT_Mail_Html::button( 'https://tmclub.eu/view_meeting.php?t=' . rawurlencode( (string) $meeting['es_meeting_id'] ), __( 'Open the meeting on easy-Speak', 'tm-meeting-tools' ) );
+		$html .= TMMT_Mail_Html::button( 'https://tmclub.eu/view_meeting.php?t=' . rawurlencode( (string) $meeting['es_meeting_id'] ), __( 'Open the meeting on easySPEAK', 'tm-meeting-tools' ) );
 		return TMMT_Mail_Html::doc( $html );
 	}
 }

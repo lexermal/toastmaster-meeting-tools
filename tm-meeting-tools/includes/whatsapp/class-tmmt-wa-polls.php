@@ -171,7 +171,7 @@ class TMMT_WA_Polls {
 	 * Brings one voter's booking in line with their choice. The caller holds the poll's lock.
 	 *
 	 * @param int   $id   Vote row.
-	 * @param int[] $full Meetings easy-Speak already called full (speeches).
+	 * @param int[] $full Meetings easySPEAK already called full (speeches).
 	 */
 	private static function reconcile( $id, $full = array() ) {
 		$v = self::vote( $id );

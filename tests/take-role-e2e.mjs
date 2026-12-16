@@ -96,8 +96,8 @@ try {
 	await page.waitForLoadState();
 	report( codes.taken, 'done', { status: 'taken', holder: 'Someone E.' } );
 	await page.getByRole( 'heading', { name: 'Sorry, this role was just taken' } ).waitFor( { timeout: 15000 } );
-	const es = await page.getByRole( 'link', { name: 'Open the meeting on easy-Speak' } ).getAttribute( 'href' );
-	ok( es === 'https://tmclub.eu/view_meeting.php?t=tr-e-m', 'taken: "Pick another one" + easy-Speak sign-up page of the meeting' );
+	const es = await page.getByRole( 'link', { name: 'Open the meeting on easySPEAK' } ).getAttribute( 'href' );
+	ok( es === 'https://tmclub.eu/view_meeting.php?t=tr-e-m', 'taken: "Pick another one" + easySPEAK sign-up page of the meeting' );
 	await page.screenshot( { path: `${ SHOTS }/take-role-taken.png` } );
 
 	// Failed.
@@ -106,18 +106,18 @@ try {
 	await page.waitForLoadState();
 	report( codes.failed, 'failed', { status: 'failed', error: 'test' } );
 	await page.getByRole( 'heading', { name: "That didn't work" } ).waitFor( { timeout: 15000 } );
-	ok( ( await card( page ).textContent() ).includes( 'Please sign up on easy-Speak' ), 'failed: "That didn\'t work. Please sign up on easy-Speak" + link' );
+	ok( ( await card( page ).textContent() ).includes( 'Please sign up on easySPEAK' ), 'failed: "That didn\'t work. Please sign up on easySPEAK" + link' );
 	await page.screenshot( { path: `${ SHOTS }/take-role-failed.png` } );
 
 	// A speech slot: same flow, and the member learns the title and description come later.
 	await page.goto( take( codes.speech ) );
-	ok( await page.getByRole( 'heading', { name: /Speaker on / } ).isVisible() && ( await card( page ).textContent() ).includes( 'title and description later in easy-Speak' ), 'speech slot: "Speaker on …", title and description later' );
+	ok( await page.getByRole( 'heading', { name: /Speaker on / } ).isVisible() && ( await card( page ).textContent() ).includes( 'title and description later in easySPEAK' ), 'speech slot: "Speaker on …", title and description later' );
 	await page.screenshot( { path: `${ SHOTS }/take-role-speech-open.png` } );
 	await page.getByRole( 'button', { name: 'Yes, book it' } ).click();
 	await page.waitForLoadState();
 	report( codes.speech, 'done', { status: 'assigned' } );
 	await page.getByRole( 'heading', { name: 'Done!' } ).waitFor( { timeout: 15000 } );
-	ok( ( await card( page ).textContent() ).includes( 'speech title and description in easy-Speak' ) && await page.getByRole( 'link', { name: 'Open the meeting on easy-Speak' } ).isVisible(), 'speech booked: fill in the details in easy-Speak + link' );
+	ok( ( await card( page ).textContent() ).includes( 'speech title and description in easySPEAK' ) && await page.getByRole( 'link', { name: 'Open the meeting on easySPEAK' } ).isVisible(), 'speech booked: fill in the details in easySPEAK + link' );
 	await page.screenshot( { path: `${ SHOTS }/take-role-speech-done.png` } );
 
 	// Taken locally: the synced meeting already has someone in the slot, nothing goes to the bridge.

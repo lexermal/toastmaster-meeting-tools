@@ -5,7 +5,7 @@
  * server cron calls wp-cron.php and DISABLE_WP_CRON is set (README "Daily job"), so it does not
  * depend on visitors.
  *
- * Sending is not done here: easy-Speak has no mail API, so the club manager still fetches queued
+ * Sending is not done here: easySPEAK has no mail API, so the club manager still fetches queued
  * e-mails with the tick ability and sends them.
  *
  * @package TM_Meeting_Tools

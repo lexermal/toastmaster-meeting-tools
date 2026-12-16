@@ -1,11 +1,11 @@
 <?php
 /**
- * Club offices (board roles) from easy-Speak's member list, pushed daily by the club manager with the
- * set-board-roles ability. easy-Speak is the source of truth, so they are read-only here. Stored per
+ * Club offices (board roles) from easySPEAK's member list, pushed daily by the club manager with the
+ * set-board-roles ability. easySPEAK is the source of truth, so they are read-only here. Stored per
  * member in members.club_roles as a JSON list.
  *
  * Office names are normalised to OFFICES in one place (normalize()). Names that are not in the map are
- * kept as easy-Speak spells them: the members list shows them, the reminders ignore them.
+ * kept as easySPEAK spells them: the members list shows them, the reminders ignore them.
  *
  * @package TM_Meeting_Tools
  */
@@ -20,7 +20,7 @@ class TMMT_Board_Roles {
 	const OFFICES = array( 'President', 'VPE', 'VPM', 'VPPR', 'Secretary', 'Treasurer', 'SAA' );
 
 	/**
-	 * easy-Speak's office names (lower case, letters and digits only) => OFFICES. Not yet checked
+	 * easySPEAK's office names (lower case, letters and digits only) => OFFICES. Not yet checked
 	 * against the live roster (README "Board roles"): add a spelling here when the members list shows a
 	 * chip that should be one of the offices.
 	 *
@@ -52,10 +52,10 @@ class TMMT_Board_Roles {
 	}
 
 	/**
-	 * One easy-Speak office name to the fixed name, or the cleaned name when it is unknown. '' for
-	 * easy-Speak's "Member" placeholder (people without an office).
+	 * One easySPEAK office name to the fixed name, or the cleaned name when it is unknown. '' for
+	 * easySPEAK's "Member" placeholder (people without an office).
 	 *
-	 * @param string $name As easy-Speak shows it.
+	 * @param string $name As easySPEAK shows it.
 	 * @return string
 	 */
 	public static function normalize( $name ) {

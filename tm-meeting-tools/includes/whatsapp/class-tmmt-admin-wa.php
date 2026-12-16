@@ -90,7 +90,7 @@ class TMMT_Admin_WA {
 	public static function section() {
 		echo '<div class="tmmt-wa">';
 		echo '<div class="tmmt-wa-intro">';
-		echo '<p>' . esc_html__( 'This feature lets members take roles through the WhatsApp group. They do not need to log in to easy-Speak, so they are more willing to take on roles and hold speeches.', 'tm-meeting-tools' ) . '</p>';
+		echo '<p>' . esc_html__( 'This feature lets members take roles through the WhatsApp group. They do not need to log in to easySPEAK, so they are more willing to take on roles and hold speeches.', 'tm-meeting-tools' ) . '</p>';
 		echo '<p>' . esc_html__( 'Seven days before each meeting, the meeting is announced and a poll opens for the open roles. Members vote to take a role, and it is booked for them. A second poll opens a few hours before the meeting to fill the last-minute roles.', 'tm-meeting-tools' ) . '</p>';
 		echo '<p>' . esc_html__( 'With this one-tap signup in WhatsApp, roles fill up more easily and nobody has to chase people or collect answers by hand.', 'tm-meeting-tools' ) . '</p>';
 		echo '<p>' . esc_html__( 'It never sends private messages. WhatsApp passes every message of the linked number on to this website, which only uses the votes on its own polls and throws everything else away unread.', 'tm-meeting-tools' ) . '</p>';
@@ -286,7 +286,7 @@ class TMMT_Admin_WA {
 	}
 
 	/**
-	 * One row per person in the group, with the easy-Speak member to pick.
+	 * One row per person in the group, with the easySPEAK member to pick.
 	 */
 	private static function matching() {
 		$people = TMMT_WA_Sync::people();
@@ -300,7 +300,7 @@ class TMMT_Admin_WA {
 			echo '<p id="tmmt-wa-loading">' . esc_html__( 'Loading the people in the group…', 'tm-meeting-tools' ) . '</p>';
 			return;
 		}
-		echo '<p class="description">' . esc_html__( 'For the bot to book the right person, it needs to know which WhatsApp user is which easy-Speak member. Please match them below.', 'tm-meeting-tools' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'For the bot to book the right person, it needs to know which WhatsApp user is which easySPEAK member. Please match them below.', 'tm-meeting-tools' ) . '</p>';
 		$members = array_filter( TMMT_Members::all(), static fn( $m ) => 'departed' !== $m['membership'] );
 		// Named people first, by name.
 		uasort( $people, static fn( $a, $b ) => array( '' === $a['name'], strtolower( $a['name'] ) ) <=> array( '' === $b['name'], strtolower( $b['name'] ) ) );
@@ -323,7 +323,7 @@ class TMMT_Admin_WA {
 				'match',
 				'<input type="hidden" name="wa_id" value="' . esc_attr( $id ) . '"><span class="tmmt-wa-name">' . $picture . '<span>' . esc_html( $name ) . ( $phone && $phone !== $name ? '<small>' . esc_html( $phone ) . '</small>' : '' ) . '</span></span>'
 				/* translators: %s: WhatsApp name or number. */
-				. '<select name="member" aria-label="' . esc_attr( sprintf( __( 'easy-Speak member for %s', 'tm-meeting-tools' ), $name ) ) . '" onchange="this.form.submit()">' . $options . '</select><noscript><button class="button">' . esc_html__( 'Save', 'tm-meeting-tools' ) . '</button></noscript>',
+				. '<select name="member" aria-label="' . esc_attr( sprintf( __( 'easySPEAK member for %s', 'tm-meeting-tools' ), $name ) ) . '" onchange="this.form.submit()">' . $options . '</select><noscript><button class="button">' . esc_html__( 'Save', 'tm-meeting-tools' ) . '</button></noscript>',
 				'tmmt-wa-member'
 			);
 		}

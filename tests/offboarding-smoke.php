@@ -3,7 +3,7 @@
  * Smoke test for the offboarding reminders, the daily cron job, board roles and the "attendance is final"
  * rule for missed meetings. Run with:
  *   docker compose run --rm -T -v $PWD/tests:/tests:ro cli wp eval-file /tests/offboarding-smoke.php
- * Uses only made-up members (tm_id "ob-...", never a real easy-Speak user) and meetings (es_meeting_id
+ * Uses only made-up members (tm_id "ob-...", never a real easySPEAK user) and meetings (es_meeting_id
  * "ob-...", dated 2003 or the last few days), all deleted at the end with their queued e-mails. Board
  * roles and the reminder settings of the site are put back afterwards.
  */
@@ -88,7 +88,7 @@ $payload = array(
 	array( 'tm_id' => 'ob-pres', 'club_roles' => array( 'President' ) ),
 	array( 'tm_id' => 'ob-mp', 'club_roles' => array( 'Club President' ) ),
 	array( 'tm_id' => 'ob-vpm', 'club_roles' => array( 'VP Membership' ) ),
-	array( 'tm_id' => 'ob-vpe', 'club_roles' => array( 'Vice President of Education', 'Webmaster' ) ), // the spelling the live easy-Speak roster uses
+	array( 'tm_id' => 'ob-vpe', 'club_roles' => array( 'Vice President of Education', 'Webmaster' ) ), // the spelling the live easySPEAK roster uses
 	array( 'tm_id' => 'ob-a', 'club_roles' => array( 'Member' ) ),
 	array( 'tm_id' => 'ob-c', 'club_roles' => array() ),
 );
@@ -194,7 +194,7 @@ $add( 1 );
 $day_job();
 $s3 = $rows( 'ob-vpm' );
 $ok( 3 === count( $rows( 'ob-men' ) ) && 2 === count( $rows( 'ob-pres' ) ) && 1 === count( $s3 ) && 0 === count( $rows( 'ob-vpe' ) ), '8 missed: President, VPM and mentor' );
-$ok( $s3 && false !== strpos( $s3[0]->body, 'with their consent' ) && false !== strpos( $s3[0]->body, 'inactive in easy-Speak' ) && false !== strpos( $s3[0]->body, 're-join' ), 'stage 3 e-mail: appreciation, consent, door open, easy-Speak' );
+$ok( $s3 && false !== strpos( $s3[0]->body, 'with their consent' ) && false !== strpos( $s3[0]->body, 'inactive in easySPEAK' ) && false !== strpos( $s3[0]->body, 're-join' ), 'stage 3 e-mail: appreciation, consent, door open, easySPEAK' );
 $ok( 'inactive' === $find( 'ob-a' )['membership'] && 3 === $find( 'ob-a' )['offboarding_stage'], 'status inactive at the same number, marker 3' );
 $ok( 0 === count( $rows( 'ob-a', '' ) ) && 0 === count( $rows( 'ob-b', '' ) ), 'the absent members themselves get nothing' );
 $keys = $wpdb->get_col( "SELECT dedupe_key FROM $q WHERE tm_id = 'ob-men' AND type = 'offboarding' ORDER BY id" ); // phpcs:ignore

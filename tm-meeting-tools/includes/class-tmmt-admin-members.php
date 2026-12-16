@@ -40,7 +40,7 @@ class TMMT_Admin_Members {
 			<h1 class="wp-heading-inline"><?php esc_html_e( 'Members', 'tm-meeting-tools' ); ?></h1>
 			<button type="button" class="page-title-action" data-tmmt-member="{}"><?php esc_html_e( 'Add member', 'tm-meeting-tools' ); ?></button>
 			<hr class="wp-header-end">
-			<p class="description"><?php esc_html_e( 'Feature flags: e-mails and bookings in easy-Speak only happen for members who have the feature switched on here (and only when the e-mail is switched on in Settings). Try a feature with your own account first, then switch it on for more members.', 'tm-meeting-tools' ); ?></p>
+			<p class="description"><?php esc_html_e( 'Feature flags: e-mails and bookings in easySPEAK only happen for members who have the feature switched on here (and only when the e-mail is switched on in Settings). Try a feature with your own account first, then switch it on for more members.', 'tm-meeting-tools' ); ?></p>
 			<p class="description"><?php /* translators: %d: number of days. */ echo esc_html( sprintf( __( 'Members who are not seen in a meeting for %d days are removed automatically (paused members are kept; change it in Settings).', 'tm-meeting-tools' ), tmmt_member_inactive_days() ) ); ?></p>
 			<?php // Buttons in the table post this form through their form attribute; a form per row would be a lot of nonces. ?>
 			<form id="tmmt-member-actions" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
@@ -98,7 +98,7 @@ class TMMT_Admin_Members {
 		<tbody class="tmmt-member" id="tmmt-member-<?php echo esc_attr( $m['id'] ); ?>">
 			<tr>
 				<?php
-				// Offices are read-only: easy-Speak is the source of truth (set-board-roles, daily).
+				// Offices are read-only: easySPEAK is the source of truth (set-board-roles, daily).
 				$offices = implode( '', array_map( static fn( $o ) => '<span class="tmmt-flag-chip tmmt-office-chip">' . esc_html( $o ) . '</span>', $m['club_roles'] ) );
 				$cell( 'name', '<strong>' . esc_html( $m['name'] ) . '</strong>' . $offices );
 				/* translators: %s: date. */

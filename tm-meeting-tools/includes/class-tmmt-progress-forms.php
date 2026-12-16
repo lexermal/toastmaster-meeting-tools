@@ -82,8 +82,8 @@ class TMMT_Progress_Forms {
 			return $out;
 		}
 		$out .= self::open( 'forgot', null ) . '<h3 class="tmmt-h3">' . esc_html__( 'Get your link again', 'tm-meeting-tools' ) . '</h3>';
-		$out .= self::field( 'tmmt-username', __( 'Your easy-Speak username', 'tm-meeting-tools' ), '<input class="tmmt-input" id="tmmt-username" name="username" autocomplete="username" required maxlength="100">' );
-		$out .= '<p class="tmmt-muted">' . esc_html__( 'We send the link to the e-mail address you have on easy-Speak.', 'tm-meeting-tools' ) . '</p>';
+		$out .= self::field( 'tmmt-username', __( 'Your easySPEAK username', 'tm-meeting-tools' ), '<input class="tmmt-input" id="tmmt-username" name="username" autocomplete="username" required maxlength="100">' );
+		$out .= '<p class="tmmt-muted">' . esc_html__( 'We send the link to the e-mail address you have on easySPEAK.', 'tm-meeting-tools' ) . '</p>';
 		return $out . '<button type="submit" class="tmmt-btn tmmt-btn--primary">' . esc_html__( 'Send me my link', 'tm-meeting-tools' ) . '</button></form>';
 	}
 

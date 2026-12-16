@@ -149,7 +149,7 @@ class TMMT_Admin_Meetings {
 			</label>
 			<label class="tmmt-wide"><?php esc_html_e( 'Description', 'tm-meeting-tools' ); ?>
 				<textarea name="description" rows="4" maxlength="<?php echo esc_attr( TMMT_Meetings::DESCRIPTION_MAX ); ?>" aria-describedby="tmmt-description-help"><?php echo esc_textarea( $m['description'] ); ?></textarea>
-				<span id="tmmt-description-help" class="description"><?php echo esc_html( $m['es_meeting_id'] ? __( 'Shown on the meeting page. Comes from the meeting text in easy-Speak: a change there replaces what you type here.', 'tm-meeting-tools' ) : __( 'Shown on the meeting page.', 'tm-meeting-tools' ) ); ?></span>
+				<span id="tmmt-description-help" class="description"><?php echo esc_html( $m['es_meeting_id'] ? __( 'Shown on the meeting page. Comes from the meeting text in easySPEAK: a change there replaces what you type here.', 'tm-meeting-tools' ) : __( 'Shown on the meeting page.', 'tm-meeting-tools' ) ); ?></span>
 			</label>
 			<div class="tmmt-wide"><?php submit_button( __( 'Save meeting', 'tm-meeting-tools' ), 'primary', 'submit', false ); ?></div>
 		</form>

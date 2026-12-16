@@ -1,7 +1,7 @@
 <?php
 /**
- * Meetings pushed by the club manager (bridge) from easy-Speak in one call: meeting, agenda slots
- * (filled or empty) and attendance. Matched by easy-Speak's meeting ID, so pushing the same meeting
+ * Meetings pushed by the club manager (bridge) from easySPEAK in one call: meeting, agenda slots
+ * (filled or empty) and attendance. Matched by easySPEAK's meeting ID, so pushing the same meeting
  * again changes nothing; with a hash per meeting, an unchanged meeting is not even written.
  *
  * Old speeches (outside the synced window) come as meetings with source "imported" that hold only
@@ -13,7 +13,7 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * easy-Speak meeting sync.
+ * easySPEAK meeting sync.
  */
 class TMMT_Sync {
 
@@ -56,7 +56,7 @@ class TMMT_Sync {
 	 *                 items: role_type_id or role (agenda point name), slot, es_role_item_id, tm_id,
 	 *                 person_name, speech_title, path_name, level, project, green_sec, red_sec.
 	 *                 attendance: tm_id, answer (yes|no|maybe|''), attended. Left out = not touched.
-	 *                 attendance_final: officers closed the meeting in easy-Speak, so attendance is real.
+	 *                 attendance_final: officers closed the meeting in easySPEAK, so attendance is real.
 	 * @return array|WP_Error
 	 */
 	private static function sync_one( $m ) {
@@ -66,7 +66,7 @@ class TMMT_Sync {
 		$source = isset( $m['source'] ) && 'imported' === $m['source'] ? 'imported' : 'live';
 		$hash   = substr( tmmt_clean_line( isset( $m['hash'] ) ? $m['hash'] : '' ), 0, 64 );
 		if ( '' === $es_id ) {
-			return new WP_Error( 'tmmt_invalid', __( 'A synced meeting needs its easy-Speak ID.', 'tm-meeting-tools' ) );
+			return new WP_Error( 'tmmt_invalid', __( 'A synced meeting needs its easySPEAK ID.', 'tm-meeting-tools' ) );
 		}
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name only.
 		$row = $wpdb->get_row( $wpdb->prepare( "SELECT id, sync_hash FROM $table WHERE es_meeting_id = %s", $es_id ), ARRAY_A );
@@ -76,7 +76,7 @@ class TMMT_Sync {
 		$fields = array_intersect_key( $m, array_flip( array( 'date', 'time', 'theme', 'description' ) ) );
 		foreach ( array( 'theme', 'description' ) as $key ) {
 			if ( isset( $fields[ $key ] ) && '' === trim( (string) $fields[ $key ] ) ) {
-				// Empty on easy-Speak must not wipe what the officers typed here.
+				// Empty on easySPEAK must not wipe what the officers typed here.
 				unset( $fields[ $key ] );
 			}
 		}
@@ -138,7 +138,7 @@ class TMMT_Sync {
 	/**
 	 * Result row of one meeting.
 	 *
-	 * @param string   $es_id    easy-Speak meeting ID.
+	 * @param string   $es_id    easySPEAK meeting ID.
 	 * @param int      $id       Meeting.
 	 * @param string   $status   created|updated|unchanged.
 	 * @param string[] $warnings Items that were skipped.
@@ -155,14 +155,14 @@ class TMMT_Sync {
 	}
 
 	/**
-	 * Fills the agenda slots. A slot is found by its easy-Speak role item and slot, else it takes the
-	 * first agenda item of that agenda point that no easy-Speak slot holds yet (the standard agenda's
+	 * Fills the agenda slots. A slot is found by its easySPEAK role item and slot, else it takes the
+	 * first agenda item of that agenda point that no easySPEAK slot holds yet (the standard agenda's
 	 * empty lines), else it is added after the last item of that agenda point (a first Table Topic slot after the Table Topics Master).
 	 * Speaker and evaluator slots nobody needs are removed afterwards. Items added on the day
 	 * (table topic speakers from the timer) are never touched.
 	 *
 	 * @param int     $meeting_id Meeting.
-	 * @param array[] $items      Slots from easy-Speak.
+	 * @param array[] $items      Slots from easySPEAK.
 	 * @return string[] Warnings.
 	 */
 	private static function items( $meeting_id, $items ) {
@@ -247,11 +247,11 @@ class TMMT_Sync {
 	}
 
 	/**
-	 * Writes one slot. The speech title from easy-Speak only fills an empty one: officers may have
+	 * Writes one slot. The speech title from easySPEAK only fills an empty one: officers may have
 	 * written a better one here.
 	 *
 	 * @param int    $id      Agenda item.
-	 * @param string $es_item easy-Speak role item ID.
+	 * @param string $es_item easySPEAK role item ID.
 	 * @param int    $slot    Slot.
 	 * @param array  $raw     Pushed fields.
 	 */
@@ -260,7 +260,7 @@ class TMMT_Sync {
 		$table = tmmt_table( 'agenda_items' );
 		$level = isset( $raw['level'] ) && '' !== $raw['level'] && null !== $raw['level'] ? max( 1, min( 5, (int) $raw['level'] ) ) : null;
 		if ( null === $level ) {
-			// easy-Speak's speech list (imported speeches) has no level: take it from the Pathways structure.
+			// easySPEAK's speech list (imported speeches) has no level: take it from the Pathways structure.
 			$level = TMMT_Pathways::level_for( isset( $raw['path_name'] ) ? (string) $raw['path_name'] : '', isset( $raw['project'] ) ? (string) $raw['project'] : '' );
 		}
 		$row   = array(

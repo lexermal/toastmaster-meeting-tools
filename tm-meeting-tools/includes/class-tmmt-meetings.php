@@ -166,7 +166,7 @@ class TMMT_Meetings {
 	/**
 	 * The planned course of a meeting. Meet and Greet is its own section, other roles before any speech,
 	 * break or table topic are the introduction, roles after them the feedback part. A part starts when
-	 * easy-Speak says so; without that, when everything before it has run its planned time.
+	 * easySPEAK says so; without that, when everything before it has run its planned time.
 	 *
 	 * @param array $meeting Meeting with agenda.
 	 * @return array sections (key, start, items), starts (item ID => start) and end, in seconds of the day.

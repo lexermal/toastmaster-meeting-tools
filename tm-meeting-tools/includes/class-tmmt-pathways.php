@@ -26,7 +26,7 @@ class TMMT_Pathways {
 	const OUTSIDE         = 'outside';
 	const ELECTIVE        = 'elective';
 
-	/** The education series: easy-Speak lists them as their own workbook, not under the member's path. */
+	/** The education series: easySPEAK lists them as their own workbook, not under the member's path. */
 	const SERIES = array(
 		'successful_club'       => 'Successful Club Series',
 		'better_speaker'        => 'Better Speaker Series',
@@ -77,10 +77,10 @@ class TMMT_Pathways {
 	 */
 	const OUTSIDE_PROJECTS = array( 'Introduction to Toastmasters Mentoring', 'High Performance Leadership', 'Team Building', 'Manage Successful Events' );
 
-	/** Known part counts of multi-part projects (easy-Speak records them as "Name - 1", "Name - 2"). */
+	/** Known part counts of multi-part projects (easySPEAK records them as "Name - 1", "Name - 2"). */
 	const PARTS = array( 'Evaluation and Feedback' => 2 );
 
-	/** Other spellings seen in easy-Speak. Keyed by the normalised alias. */
+	/** Other spellings seen in easySPEAK. Keyed by the normalised alias. */
 	const ALIASES = array(
 		'icebreaker'                => 'Ice Breaker',
 		'theicebreaker'             => 'Ice Breaker',
@@ -106,7 +106,7 @@ class TMMT_Pathways {
 	}
 
 	/**
-	 * Path id for an easy-Speak workbook name ("Presentation Mastery", "Legacy: Effective Coaching", ...).
+	 * Path id for an easySPEAK workbook name ("Presentation Mastery", "Legacy: Effective Coaching", ...).
 	 *
 	 * @param string $name Workbook / path name.
 	 * @return string|null
@@ -203,7 +203,7 @@ class TMMT_Pathways {
 	}
 
 	/**
-	 * Splits an easy-Speak project name into the canonical name and part: "Evaluation and Feedback - 2"
+	 * Splits an easySPEAK project name into the canonical name and part: "Evaluation and Feedback - 2"
 	 * gives ["Evaluation and Feedback", 2]. Case, spacing, dashes and the spellings in ALIASES don't matter.
 	 * Unknown names come back cleaned, so they can still be listed.
 	 *
@@ -213,7 +213,7 @@ class TMMT_Pathways {
 	public static function parse_project( $project ) {
 		$project = trim( (string) $project );
 		$part    = null;
-		// easy-Speak writes "Name - 1"; some imports use "Name (Part 1)" or "Name 1".
+		// easySPEAK writes "Name - 1"; some imports use "Name (Part 1)" or "Name 1".
 		if ( preg_match( '/^(.*?)\s*(?:[-–]\s*|\(\s*part\s*|part\s+)(\d)\s*\)?$/i', $project, $m ) && '' !== trim( $m[1] ) ) {
 			$project = trim( $m[1] );
 			$part    = (int) $m[2];

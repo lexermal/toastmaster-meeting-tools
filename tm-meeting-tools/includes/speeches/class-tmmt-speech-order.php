@@ -2,7 +2,7 @@
 /**
  * Speakers in order of experience, least experienced first: highest Pathways level, then speeches done
  * in that path, ties by sign-up time. WordPress only decides the order; the club manager carries it out
- * on easy-Speak (reorder_speeches), moving each evaluator with their speaker, and reports who moved.
+ * on easySPEAK (reorder_speeches), moving each evaluator with their speaker, and reports who moved.
  *
  * @package TM_Meeting_Tools
  */
@@ -152,7 +152,7 @@ class TMMT_Speech_Order {
 	/**
 	 * Whether a reorder of this meeting is waiting for the bridge.
 	 *
-	 * @param string $es_meeting_id easy-Speak meeting.
+	 * @param string $es_meeting_id easySPEAK meeting.
 	 * @return bool
 	 */
 	private static function open( $es_meeting_id ) {

@@ -281,7 +281,7 @@ function tmmt_feedback_keep_days_consent() {
 }
 
 /**
- * Whether a feature flag (outgoing action: an e-mail type or a write to easy-Speak) is on for a member.
+ * Whether a feature flag (outgoing action: an e-mail type or a write to easySPEAK) is on for a member.
  * Every flag is off until switched on in the members list.
  *
  * @param string $tm_id Toastmasters ID.

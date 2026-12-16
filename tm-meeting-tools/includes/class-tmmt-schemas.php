@@ -156,7 +156,7 @@ class TMMT_Schemas {
 				'is_adhoc'        => array( 'type' => 'boolean' ),
 				'is_guest'        => array( 'type' => 'boolean' ),
 				'tm_id'           => self::str( 'Toastmasters ID of the person, empty when not linked.', 0 ),
-				'es_role_item_id' => self::str( 'easy-Speak role item ID, empty when not synced.', 0 ),
+				'es_role_item_id' => self::str( 'easySPEAK role item ID, empty when not synced.', 0 ),
 				'slot'            => array( 'type' => 'integer' ),
 				'path_name'       => self::str( 'Pathways path of the speech.', 0 ),
 				'level'           => array( 'type' => array( 'integer', 'null' ) ),
@@ -186,7 +186,7 @@ class TMMT_Schemas {
 				'synced_at'     => array( 'type' => array( 'string', 'null' ) ),
 				'section_starts' => array(
 					'type'        => 'object',
-					'description' => 'Planned start "HH:MM" of the parts of the meeting, as easy-Speak has them (intro, speech, break, table_topic, feedback, end). Empty for meetings not synced.',
+					'description' => 'Planned start "HH:MM" of the parts of the meeting, as easySPEAK has them (intro, speech, break, table_topic, feedback, end). Empty for meetings not synced.',
 				),
 				'agenda'       => self::arr( self::item() ),
 			)
@@ -203,7 +203,7 @@ class TMMT_Schemas {
 			array(
 				'id'             => array( 'type' => 'integer' ),
 				'name'           => array( 'type' => 'string' ),
-				'tm_id'          => self::str( 'tmclub.eu (easy-Speak) user ID, empty when not synced.', 0 ),
+				'tm_id'          => self::str( 'tmclub.eu (easySPEAK) user ID, empty when not synced.', 0 ),
 				'last_synced_at' => array(
 					'type'        => array( 'string', 'null' ),
 					'description' => 'When the club manager last saw the member in a meeting (site time, Y-m-d H:i:s).',
@@ -218,15 +218,15 @@ class TMMT_Schemas {
 					'description' => 'Date of the last meeting attended (Y-m-d).',
 				),
 				'mentor_tm_id'     => self::str( 'Mentor\'s tmclub.eu user ID, empty for none.', 0 ),
-				'mentor_name'      => self::str( 'Mentor\'s name from easy-Speak, empty for none.', 0 ),
-				'es_username'      => self::str( 'easy-Speak username, empty when unknown.', 0 ),
+				'mentor_name'      => self::str( 'Mentor\'s name from easySPEAK, empty for none.', 0 ),
+				'es_username'      => self::str( 'easySPEAK username, empty when unknown.', 0 ),
 				'joined_on'        => array( 'type' => array( 'string', 'null' ) ),
 				'link_sent_at'     => array( 'type' => array( 'string', 'null' ) ),
 				'recaps_on'        => array( 'type' => 'boolean' ),
 				'mentor_mails_on'  => array( 'type' => 'boolean' ),
 				'consent_feedback' => array( 'type' => 'boolean' ),
 				'feature_flags'    => self::arr( array( 'type' => 'string' ) ),
-				'club_roles'       => array_merge( self::arr( array( 'type' => 'string' ) ), array( 'description' => 'Club offices from easy-Speak (President, VPE, VPM, VPPR, Secretary, Treasurer, SAA; unknown names as easy-Speak spells them).' ) ),
+				'club_roles'       => array_merge( self::arr( array( 'type' => 'string' ) ), array( 'description' => 'Club offices from easySPEAK (President, VPE, VPM, VPPR, Secretary, Treasurer, SAA; unknown names as easySPEAK spells them).' ) ),
 				'offboarding_stage' => array( 'type' => 'integer', 'description' => 'Highest offboarding reminder stage already handled (0-3).' ),
 			)
 		);

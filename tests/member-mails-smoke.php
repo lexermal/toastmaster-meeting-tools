@@ -3,7 +3,7 @@
  * Smoke test for the tick-driven member and mentor e-mails (step 5): first-time role, goal e-mail every
  * N months, mentor "goals updated" and "off track", forgot-link. Run with:
  *   docker compose run --rm -T -v $PWD/tests:/tests:ro cli wp eval-file /tests/member-mails-smoke.php
- * Uses only made-up members (tm_id "mm-...", never a real easy-Speak user) and meetings (es_meeting_id
+ * Uses only made-up members (tm_id "mm-...", never a real easySPEAK user) and meetings (es_meeting_id
  * "mm-..."), all deleted at the end, with their queued e-mails.
  */
 
@@ -59,7 +59,7 @@ TMMT_Resources::save( array( 'topic' => 'role_grammarian', 'title' => 'MM Gramma
 
 // ---- 1. First-time role e-mail ----------------------------------------------------------------------
 $sync = function ( $es, $date, $items, $hash, $theme = '' ) use ( $run, $wpdb ) {
-	// A new synced meeting adopts a hand-made meeting (no easy-Speak ID) on the same day, and the cleanup
+	// A new synced meeting adopts a hand-made meeting (no easySPEAK ID) on the same day, and the cleanup
 	// would then delete it. The dates here are fixed, so stop rather than touch someone else's meeting.
 	$mt = tmmt_table( 'meetings' );
 	if ( ! $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $mt WHERE es_meeting_id = %s", $es ) ) && $wpdb->get_var( $wpdb->prepare( "SELECT id FROM $mt WHERE meeting_date = %s AND es_meeting_id IS NULL AND source = 'live'", $date ) ) ) { // phpcs:ignore

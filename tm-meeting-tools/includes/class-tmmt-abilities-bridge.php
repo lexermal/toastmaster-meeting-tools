@@ -1,6 +1,6 @@
 <?php
 /**
- * Abilities for the club manager (the bridge to easy-Speak): push meetings and board roles, fetch queued
+ * Abilities for the club manager (the bridge to easySPEAK): push meetings and board roles, fetch queued
  * work (tick), and report what it did with queued e-mails and requests. Admin only (an application password).
  *
  * @package TM_Meeting_Tools
@@ -27,25 +27,25 @@ class TMMT_Abilities_Bridge {
 			'properties'           => array(
 				'role_type_id'    => $s::int( 'Agenda point (see list-role-types). Either this or role.', 1 ),
 				'role'            => $s::str( 'Agenda point by name, e.g. "Speaker" (when role_type_id is not given).' ),
-				'slot'            => $s::int( 'easy-Speak slot number of the role (1st, 2nd ...).' ),
-				'es_role_item_id' => $s::str( 'easy-Speak role item ID (roleItemId).', 30 ),
-				'tm_id'           => $s::str( 'Holder\'s easy-Speak user ID, empty for an open slot.', 30 ),
+				'slot'            => $s::int( 'easySPEAK slot number of the role (1st, 2nd ...).' ),
+				'es_role_item_id' => $s::str( 'easySPEAK role item ID (roleItemId).', 30 ),
+				'tm_id'           => $s::str( 'Holder\'s easySPEAK user ID, empty for an open slot.', 30 ),
 				'person_name'     => $s::str( 'Holder\'s name as shown on the agenda, empty for an open slot.' ),
 				'speech_title'    => $s::str( 'Speech title (only fills an empty one).' ),
 				'speech_description' => $s::str( 'The speaker\'s introduction to the speech. Left out = not touched.', 1000 ),
 				'path_name'       => $s::str( 'Pathways path of the speech.' ),
 				'level'           => array( 'type' => array( 'integer', 'null' ), 'minimum' => 1, 'maximum' => 5, 'description' => 'Pathways level of the project.' ),
 				'project'         => $s::str( 'Pathways project of the speech.' ),
-				'green_sec'       => $s::int( 'easy-Speak minimum time of this speech. With red_sec it sets the timing of the slot.' ),
-				'red_sec'         => $s::int( 'easy-Speak maximum time of this speech.' ),
+				'green_sec'       => $s::int( 'easySPEAK minimum time of this speech. With red_sec it sets the timing of the slot.' ),
+				'red_sec'         => $s::int( 'easySPEAK maximum time of this speech.' ),
 			),
 		);
 		$attendance = array(
 			'type'                 => 'object',
 			'additionalProperties' => false,
 			'properties'           => array(
-				'tm_id'    => $s::str( 'easy-Speak user ID.', 30 ),
-				'answer'   => $s::enum( 'What they answered on easy-Speak.', TMMT_Sync::ANSWERS ),
+				'tm_id'    => $s::str( 'easySPEAK user ID.', 30 ),
+				'answer'   => $s::enum( 'What they answered on easySPEAK.', TMMT_Sync::ANSWERS ),
 				'attended' => array( 'type' => 'boolean', 'description' => 'They were there.' ),
 			),
 			'required'             => array( 'tm_id' ),
@@ -54,7 +54,7 @@ class TMMT_Abilities_Bridge {
 			'type'                 => 'object',
 			'additionalProperties' => false,
 			'properties'           => array(
-				'es_meeting_id' => $s::str( 'easy-Speak meeting ID; the meeting is matched by it.', 30 ),
+				'es_meeting_id' => $s::str( 'easySPEAK meeting ID; the meeting is matched by it.', 30 ),
 				'date'          => $s::str( 'YYYY-MM-DD (needed when the meeting is new).', 10 ),
 				'time'          => $s::str( 'Start time HH:MM.', 5 ),
 				'theme'         => $s::str( 'Theme; empty keeps the one in WordPress.' ),
@@ -67,11 +67,11 @@ class TMMT_Abilities_Bridge {
 				'section_starts' => array(
 					'type'                 => 'object',
 					'additionalProperties' => false,
-					'description'          => 'easy-Speak\'s planned start "HH:MM" of each part of the meeting. Left out = not touched.',
+					'description'          => 'easySPEAK\'s planned start "HH:MM" of each part of the meeting. Left out = not touched.',
 					'properties'           => array_fill_keys( TMMT_Meetings::SECTIONS, $s::str( 'HH:MM', 5 ) ),
 				),
 				'attendance'    => array_merge( $s::arr( $attendance ), array( 'description' => 'Replaces the meeting\'s attendance. Leave out to keep it.' ) ),
-				'attendance_final' => array( 'type' => 'boolean', 'description' => 'Officers closed the meeting in easy-Speak, so attendance shows who really came. Until then (or until the meeting is 7 days old) it does not count as missed for anyone. Leave out to keep it.' ),
+				'attendance_final' => array( 'type' => 'boolean', 'description' => 'Officers closed the meeting in easySPEAK, so attendance shows who really came. Until then (or until the meeting is 7 days old) it does not count as missed for anyone. Leave out to keep it.' ),
 			),
 			'required'             => array( 'es_meeting_id' ),
 		);
@@ -79,7 +79,7 @@ class TMMT_Abilities_Bridge {
 		TMMT_Abilities::add(
 			'sync-meetings',
 			__( 'Sync meetings', 'tm-meeting-tools' ),
-			__( 'Adds or updates meetings from easy-Speak with their role slots (filled or open) and attendance. Matched by es_meeting_id (a live meeting without one on the same date is linked); slots by es_role_item_id and slot, else the next free agenda item of that agenda point, else a new one. Safe to repeat; with an unchanged hash nothing is written.', 'tm-meeting-tools' ),
+			__( 'Adds or updates meetings from easySPEAK with their role slots (filled or open) and attendance. Matched by es_meeting_id (a live meeting without one on the same date is linked); slots by es_role_item_id and slot, else the next free agenda item of that agenda point, else a new one. Safe to repeat; with an unchanged hash nothing is written.', 'tm-meeting-tools' ),
 			$s::input( array( 'meetings' => $s::arr( $meeting ) ), array( 'meetings' ) ),
 			$s::obj(
 				array(
@@ -105,7 +105,7 @@ class TMMT_Abilities_Bridge {
 		TMMT_Abilities::add(
 			'tick',
 			__( 'Tick', 'tm-meeting-tools' ),
-			__( 'Hands out queued e-mails and open requests for the club manager to do (easy-Speak has no mail API, so the club manager sends them), after queueing what is due within minutes (recaps, first-time role, goal and mentor e-mails). Daily work such as status changes and offboarding reminders runs in the plugin\'s own daily cron job. Handed-out work is hidden from the next ticks for 10 minutes; report each result with report-email / report-request.', 'tm-meeting-tools' ),
+			__( 'Hands out queued e-mails and open requests for the club manager to do (easySPEAK has no mail API, so the club manager sends them), after queueing what is due within minutes (recaps, first-time role, goal and mentor e-mails). Daily work such as status changes and offboarding reminders runs in the plugin\'s own daily cron job. Handed-out work is hidden from the next ticks for 10 minutes; report each result with report-email / report-request.', 'tm-meeting-tools' ),
 			$s::input(
 				array(
 					'limit'          => array( 'type' => 'integer', 'minimum' => 1, 'maximum' => 50, 'description' => 'Max e-mails to hand out (default 10).' ),
@@ -118,7 +118,7 @@ class TMMT_Abilities_Bridge {
 						$s::obj(
 							array(
 								'id'      => array( 'type' => 'integer' ),
-								'tm_id'   => $s::str( 'Recipient\'s easy-Speak user ID.', 0 ),
+								'tm_id'   => $s::str( 'Recipient\'s easySPEAK user ID.', 0 ),
 								'name'    => array( 'type' => 'string' ),
 								'type'    => array( 'type' => 'string' ),
 								'subject' => array( 'type' => 'string' ),
@@ -172,7 +172,7 @@ class TMMT_Abilities_Bridge {
 		TMMT_Abilities::add(
 			'set-board-roles',
 			__( 'Set board roles', 'tm-meeting-tools' ),
-			__( 'Replaces every member\'s club offices with easy-Speak\'s member list: members not listed, or with an empty list, hold none afterwards. Office names are normalised (President, VPE, VPM, VPPR, Secretary, Treasurer, SAA); unknown names are kept as sent and easy-Speak\'s "Member" placeholder is dropped. Safe to repeat.', 'tm-meeting-tools' ),
+			__( 'Replaces every member\'s club offices with easySPEAK\'s member list: members not listed, or with an empty list, hold none afterwards. Office names are normalised (President, VPE, VPM, VPPR, Secretary, Treasurer, SAA); unknown names are kept as sent and easySPEAK\'s "Member" placeholder is dropped. Safe to repeat.', 'tm-meeting-tools' ),
 			$s::input(
 				array(
 					'members' => $s::arr(
@@ -180,8 +180,8 @@ class TMMT_Abilities_Bridge {
 							'type'                 => 'object',
 							'additionalProperties' => false,
 							'properties'           => array(
-								'tm_id'      => $s::str( 'Member\'s easy-Speak user ID.', 30 ),
-								'club_roles' => $s::arr( $s::str( 'Office as easy-Speak shows it, e.g. "President" or "VP Education".', 60 ) ),
+								'tm_id'      => $s::str( 'Member\'s easySPEAK user ID.', 30 ),
+								'club_roles' => $s::arr( $s::str( 'Office as easySPEAK shows it, e.g. "President" or "VP Education".', 60 ) ),
 							),
 							'required'             => array( 'tm_id', 'club_roles' ),
 						)
@@ -199,7 +199,7 @@ class TMMT_Abilities_Bridge {
 		TMMT_Abilities::add(
 			'set-speech-queue',
 			__( 'Set speech requests', 'tm-meeting-tools' ),
-			__( 'Replaces the list of speeches members requested in easy-Speak that wait for a meeting. With the switch "Schedule speech requests" on, the plugin books them into the next meeting with room through take-role requests.', 'tm-meeting-tools' ),
+			__( 'Replaces the list of speeches members requested in easySPEAK that wait for a meeting. With the switch "Schedule speech requests" on, the plugin books them into the next meeting with room through take-role requests.', 'tm-meeting-tools' ),
 			$s::input(
 				array(
 					'speeches' => $s::arr(
@@ -207,8 +207,8 @@ class TMMT_Abilities_Bridge {
 							'type'                 => 'object',
 							'additionalProperties' => false,
 							'properties'           => array(
-								'speech_id'    => $s::str( 'easy-Speak speech ID.', 30 ),
-								'tm_id'        => $s::str( 'Speaker\'s easy-Speak user ID.', 30 ),
+								'speech_id'    => $s::str( 'easySPEAK speech ID.', 30 ),
+								'tm_id'        => $s::str( 'Speaker\'s easySPEAK user ID.', 30 ),
 								'title'        => $s::str( 'Speech title.' ),
 								'project'      => $s::str( 'Project.' ),
 								'path'         => $s::str( 'Path or manual.' ),
@@ -237,7 +237,7 @@ class TMMT_Abilities_Bridge {
 					'id'     => $s::int( 'Queue ID from tick.', 1 ),
 					'status' => $s::enum( 'sent or failed.', array( 'sent', 'failed' ) ),
 					'error'  => $s::str( 'What went wrong (failed).', 2000 ),
-					'retry'  => array( 'type' => 'boolean', 'description' => 'Try again on a later tick (e.g. easy-Speak said wait).' ),
+					'retry'  => array( 'type' => 'boolean', 'description' => 'Try again on a later tick (e.g. easySPEAK said wait).' ),
 				),
 				array( 'id', 'status' )
 			),

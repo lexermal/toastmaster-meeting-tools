@@ -32,7 +32,7 @@ $cols = function ( $table ) use ( $wpdb ) {
 wp_set_current_user( 1 );
 $mt = tmmt_table( 'members' );
 // The member that gets feature flags here has a made-up tm_id ("test-155341") that can never be a real
-// easy-Speak user, so even a bridge running next to this test can't e-mail anyone (SAFE_RECIPIENTS blocks
+// easySPEAK user, so even a bridge running next to this test can't e-mail anyone (SAFE_RECIPIENTS blocks
 // it too), and every queued subject starts with "[Test]". Never change a member this test didn't create.
 if ( $wpdb->get_var( "SELECT COUNT(*) FROM $mt WHERE tm_id = 'test-155341' AND name NOT LIKE 'Mentor smoke%'" ) ) { // phpcs:ignore
 	echo "FAIL a member with tm_id test-155341 not made by this test exists in this database; this test would change it. Stopping.\n";
@@ -220,10 +220,10 @@ $retry = $run( 'report-email', array( 'id' => $q2, 'status' => 'failed', 'error'
 $ok( 'queued' === $retry['status'], 'failed with retry goes back to the queue' );
 $back = $run( 'tick', array( 'limit' => 50 ) );
 $ok( in_array( $q2, wp_list_pluck( $back['emails'], 'id' ), true ), 'retried e-mail handed out again' );
-$fail = $run( 'report-email', array( 'id' => $q2, 'status' => 'failed', 'error' => 'easy-Speak said no' ) );
-$ok( 'failed' === $fail['status'] && 'easy-Speak said no' === $wpdb->get_var( $wpdb->prepare( "SELECT error FROM $qt WHERE id = %d", $q2 ) ), 'report-email marks failed with the error' ); // phpcs:ignore
+$fail = $run( 'report-email', array( 'id' => $q2, 'status' => 'failed', 'error' => 'easySPEAK said no' ) );
+$ok( 'failed' === $fail['status'] && 'easySPEAK said no' === $wpdb->get_var( $wpdb->prepare( "SELECT error FROM $qt WHERE id = %d", $q2 ) ), 'report-email marks failed with the error' ); // phpcs:ignore
 $log = file_get_contents( $today_file );
-$ok( false !== strpos( $log, '"sent"' ) && false !== strpos( $log, '"retry"' ) && false !== strpos( $log, 'easy-Speak said no' ), 'sent, retry and failed written to the log' );
+$ok( false !== strpos( $log, '"sent"' ) && false !== strpos( $log, '"retry"' ) && false !== strpos( $log, 'easySPEAK said no' ), 'sent, retry and failed written to the log' );
 $ok( 0 === strpos( $log, '<?php exit; ?>' ), 'log file starts with an exit guard' );
 $entries = TMMT_Email_Log::read( current_time( 'Y-m-d' ) );
 $ok( $entries && 'failed' === $entries[0]['event'], 'admin log reader shows the newest entry first' );

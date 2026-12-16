@@ -64,7 +64,7 @@ class TMMT_Admin_Members_Dialog {
 				<input type="hidden" name="action" value="tmmt_save_member">
 				<?php wp_nonce_field( 'tmmt_save_member' ); ?>
 				<input type="hidden" name="member_id" value="0">
-				<?php // The mentor is only written when it changed, so an untouched easy-Speak mentor stays exactly as synced. ?>
+				<?php // The mentor is only written when it changed, so an untouched easySPEAK mentor stays exactly as synced. ?>
 				<input type="hidden" name="mentor_before" value="">
 				<h2 id="tmmt-member-title"><?php esc_html_e( 'Add a member', 'tm-meeting-tools' ); ?></h2>
 				<div class="tmmt-member-fields">
@@ -91,7 +91,7 @@ class TMMT_Admin_Members_Dialog {
 								<option value="<?php echo esc_attr( $m['tm_id'] ); ?>"><?php echo esc_html( $m['name'] ); ?></option>
 							<?php endforeach; ?>
 						</select>
-						<span class="description"><?php esc_html_e( 'The next member sync from easy-Speak replaces this with the mentor set there.', 'tm-meeting-tools' ); ?></span>
+						<span class="description"><?php esc_html_e( 'The next member sync from easySPEAK replaces this with the mentor set there.', 'tm-meeting-tools' ); ?></span>
 					</label>
 				</div>
 				<fieldset class="tmmt-member-flags">

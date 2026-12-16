@@ -232,13 +232,13 @@ try {
 	ok( ! ( await stranger.getByRole( 'heading', { name: 'Progress overview' } ).count() ), 'without a code no member is shown' );
 
 	// Forgot link: same answer for a known and an unknown username.
-	await stranger.getByLabel( 'Your easy-Speak username' ).fill( 'pge1user' );
+	await stranger.getByLabel( 'Your easySPEAK username' ).fill( 'pge1user' );
 	await stranger.getByRole( 'button', { name: 'Send me my link' } ).click();
 	const known = await stranger.locator( '.tmmt-notice' ).innerText();
 	await stranger.screenshot( { path: `${ SHOTS }/progress-forgot.png`, fullPage: true } );
 	const other = await newPage();
 	await other.goto( `${ BASE }/progress/` );
-	await other.getByLabel( 'Your easy-Speak username' ).fill( 'pg-e-nobody' );
+	await other.getByLabel( 'Your easySPEAK username' ).fill( 'pg-e-nobody' );
 	await other.getByRole( 'button', { name: 'Send me my link' } ).click();
 	const unknown = await other.locator( '.tmmt-notice' ).innerText();
 	ok( known === unknown && known.includes( 'within a few minutes' ), 'forgot link: same answer for known and unknown usernames' );

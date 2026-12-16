@@ -54,7 +54,7 @@ class TMMT_Admin_Email {
 		};
 		?>
 		<h2><?php esc_html_e( 'E-mails and member progress', 'tm-meeting-tools' ); ?></h2>
-		<p class="description"><?php esc_html_e( 'E-mails only go to members whose feature flag is ticked in the members list, and only while the e-mail is switched on here. The club manager sends them through easy-Speak.', 'tm-meeting-tools' ); ?></p>
+		<p class="description"><?php esc_html_e( 'E-mails only go to members whose feature flag is ticked in the members list, and only while the e-mail is switched on here. The club manager sends them through easySPEAK.', 'tm-meeting-tools' ); ?></p>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="tmmt_save_email_settings">
 			<?php wp_nonce_field( 'tmmt_save_email_settings' ); ?>
@@ -126,7 +126,7 @@ class TMMT_Admin_Email {
 			'recap_fillers'          => __( 'Filler words per talk (per minute and which ones), whether the member used the Word of the Day, and the Grammarian\'s notes.', 'tm-meeting-tools' ),
 			'recap_votes'            => __( 'Not in use yet: the meeting tools do not record votes, so this section is always empty.', 'tm-meeting-tools' ),
 			'recap_tips'             => __( 'Tips and praise based on the ratings, with a recommended resource, when the member gave a speech or a Table Topics answer. Always the suggested next role or speech, and for speakers a reminder to mark the project complete in Base Camp.', 'tm-meeting-tools' ),
-			'recap_take_role'        => __( 'A button that books the suggested open role or speech slot in easy-Speak with one click. Needs "Tips and next step" on and the member\'s "Take this role" flag in the members list, and only shows while that meeting has not started.', 'tm-meeting-tools' ),
+			'recap_take_role'        => __( 'A button that books the suggested open role or speech slot in easySPEAK with one click. Needs "Tips and next step" on and the member\'s "Take this role" flag in the members list, and only shows while that meeting has not started.', 'tm-meeting-tools' ),
 			'recap_goal_progress'    => __( 'One sentence on how the member is doing with the goal of their main path. Only for members who set a goal.', 'tm-meeting-tools' ),
 			'first_role'             => sprintf(
 				/* translators: 1: days before, 2: days before for the Grammarian. */
@@ -152,7 +152,7 @@ class TMMT_Admin_Email {
 				__( 'When a member gave the last speech of a Pathways level, reminds them to submit it in Base Camp and the VP Education to approve it. Sent by the daily job, once per member and level, and only for levels finished in the last %d days. Both need the "Level finished reminder" flag in the members list.', 'tm-meeting-tools' ),
 				TMMT_Level_Mails::RECENT_DAYS
 			),
-			'forgot_link'            => __( 'Members who lost their personal progress link enter their easy-Speak username on the site and get a new link by e-mail. Limited to a few requests a day. Off also hides that form.', 'tm-meeting-tools' ),
+			'forgot_link'            => __( 'Members who lost their personal progress link enter their easySPEAK username on the site and get a new link by e-mail. Limited to a few requests a day. Off also hides that form.', 'tm-meeting-tools' ),
 		);
 	}
 

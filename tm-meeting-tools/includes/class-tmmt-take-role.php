@@ -3,7 +3,7 @@
  * "Yes, take this role" (plan section 9): the recap's next-step button carries a short single-use code
  * bound to one member, one meeting and one role slot, valid until the meeting starts. The link opens
  * ?tmmt_take=CODE (TMMT_Take_Role_Page). The page checks the synced meeting first; if the slot is still
- * open the member confirms and a take_role request goes to the club manager, which books it in easy-Speak.
+ * open the member confirms and a take_role request goes to the club manager, which books it in easySPEAK.
  *
  * A speech slot's button books the next meeting with room (TMMT_Speeches), which may be a later day.
  *
@@ -102,9 +102,9 @@ class TMMT_Take_Role {
 	}
 
 	/**
-	 * The easy-Speak sign-up page of a meeting.
+	 * The easySPEAK sign-up page of a meeting.
 	 *
-	 * @param string $es_meeting_id easy-Speak meeting ID.
+	 * @param string $es_meeting_id easySPEAK meeting ID.
 	 * @return string
 	 */
 	public static function easy_speak_url( $es_meeting_id ) {

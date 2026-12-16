@@ -80,14 +80,14 @@ class TMMT_Take_Role_Page {
 	public static function card( $s ) {
 		$c = $s['c'];
 		if ( 'invalid' === $s['state'] ) {
-			return '<h1>' . esc_html__( 'This link doesn\'t work', 'tm-meeting-tools' ) . '</h1><p>' . esc_html__( 'Please sign up for roles on easy-Speak.', 'tm-meeting-tools' ) . '</p>';
+			return '<h1>' . esc_html__( 'This link doesn\'t work', 'tm-meeting-tools' ) . '</h1><p>' . esc_html__( 'Please sign up for roles on easySPEAK.', 'tm-meeting-tools' ) . '</p>';
 		}
 		list( $role, $date ) = self::what( $c );
-		$es                  = '<p><a class="btn" href="' . esc_url( TMMT_Take_Role::easy_speak_url( $c['es_meeting_id'] ) ) . '">' . esc_html__( 'Open the meeting on easy-Speak', 'tm-meeting-tools' ) . '</a></p>';
+		$es                  = '<p><a class="btn" href="' . esc_url( TMMT_Take_Role::easy_speak_url( $c['es_meeting_id'] ) ) . '">' . esc_html__( 'Open the meeting on easySPEAK', 'tm-meeting-tools' ) . '</a></p>';
 		switch ( $s['state'] ) {
 			case 'open':
 				$ask = 'speaker' === $c['role']
-					? __( 'The speech slot is still free. Shall we book it for you? You can fill in the title and description later in easy-Speak.', 'tm-meeting-tools' )
+					? __( 'The speech slot is still free. Shall we book it for you? You can fill in the title and description later in easySPEAK.', 'tm-meeting-tools' )
 					: __( 'The role is still free. Shall we book it for you?', 'tm-meeting-tools' );
 				/* translators: 1: role, 2: date. */
 				return '<h1>' . esc_html( sprintf( __( '%1$s on %2$s', 'tm-meeting-tools' ), $role, $date ) ) . '</h1><p>' . esc_html( $ask ) . '</p>'
@@ -104,7 +104,7 @@ class TMMT_Take_Role_Page {
 				$out  = '<h1>' . esc_html__( 'Done!', 'tm-meeting-tools' ) . '</h1><p>' . esc_html( sprintf( __( 'You\'re %1$s on %2$s.', 'tm-meeting-tools' ), $role, $date ) ) . '</p>';
 				$out .= $res ? '<p><a href="' . esc_url( $res['link'] ) . '">' . esc_html( $res['title'] ) . '</a></p>' : '';
 				if ( 'speaker' === $c['role'] ) {
-					$out .= '<p>' . esc_html__( 'Fill in your speech title and description in easy-Speak whenever you\'re ready.', 'tm-meeting-tools' ) . '</p>' . $es;
+					$out .= '<p>' . esc_html__( 'Fill in your speech title and description in easySPEAK whenever you\'re ready.', 'tm-meeting-tools' ) . '</p>' . $es;
 				}
 				return $out;
 			case 'taken':
@@ -113,7 +113,7 @@ class TMMT_Take_Role_Page {
 				return '<h1>' . esc_html__( 'Too late for this link', 'tm-meeting-tools' ) . '</h1><p>' . esc_html__( 'The meeting has started, so roles can\'t be booked here any more.', 'tm-meeting-tools' ) . '</p>';
 		}
 		// failed, no_flag.
-		return '<h1>' . esc_html__( 'That didn\'t work', 'tm-meeting-tools' ) . '</h1><p>' . esc_html__( 'Please sign up on easy-Speak:', 'tm-meeting-tools' ) . '</p>' . $es;
+		return '<h1>' . esc_html__( 'That didn\'t work', 'tm-meeting-tools' ) . '</h1><p>' . esc_html__( 'Please sign up on easySPEAK:', 'tm-meeting-tools' ) . '</p>' . $es;
 	}
 
 	/**

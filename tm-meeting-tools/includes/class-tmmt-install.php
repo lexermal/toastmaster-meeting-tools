@@ -219,7 +219,7 @@ class TMMT_Install {
 			KEY tm_id (tm_id)
 		) $c;";
 
-		// One row per member per synced meeting: what they answered on easy-Speak and whether they came.
+		// One row per member per synced meeting: what they answered on easySPEAK and whether they came.
 		$sql[] = 'CREATE TABLE ' . tmmt_table( 'meeting_attendance' ) . " (
 			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 			meeting_id bigint(20) unsigned NOT NULL,

@@ -82,7 +82,7 @@ your speech on {date} is coming up. Thank you for taking a speaking slot!
 {missing_items}
 
 ## What to do
-- Fill in what is missing on easy-Speak: {meeting_link}
+- Fill in what is missing on easySPEAK: {meeting_link}
 - Talk to your evaluator, {evaluator}, about your speech and your goals.
 - You have no evaluator yet: ask {toastmaster_without_evaluator} to help you find one.
 - Connect your speech to the theme of the evening: {theme}',
@@ -106,7 +106,7 @@ your speech on {date} is coming up. Thank you for taking a speaking slot!
 		return array(
 			'tm_prep'        => $both + array(
 				'time'              => __( 'Start time', 'tm-meeting-tools' ),
-				'room'              => __( 'Room (venue on easy-Speak)', 'tm-meeting-tools' ),
+				'room'              => __( 'Room (venue on easySPEAK)', 'tm-meeting-tools' ),
 				'description'       => __( 'Meeting description', 'tm-meeting-tools' ),
 				'speaker_count'     => __( 'Number of speakers signed up', 'tm-meeting-tools' ),
 				'speakers'          => __( 'List of speakers with speech title and evaluator', 'tm-meeting-tools' ),
@@ -118,7 +118,7 @@ your speech on {date} is coming up. Thank you for taking a speaking slot!
 			),
 			'speech_missing' => $both + array(
 				'missing_items'                 => __( 'List of what is missing', 'tm-meeting-tools' ),
-				'meeting_link'                  => __( 'Link to the meeting on easy-Speak', 'tm-meeting-tools' ),
+				'meeting_link'                  => __( 'Link to the meeting on easySPEAK', 'tm-meeting-tools' ),
 				'evaluator'                     => __( 'Name of the evaluator, when there is one', 'tm-meeting-tools' ),
 				'toastmaster_without_evaluator' => __( 'Name of the Toastmaster, only when there is no evaluator', 'tm-meeting-tools' ),
 			),

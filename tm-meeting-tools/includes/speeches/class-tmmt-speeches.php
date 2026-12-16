@@ -1,7 +1,7 @@
 <?php
 /**
  * Where a speech goes: the next meeting with room. Used by the WhatsApp "Speaker" vote, the recap's
- * "take this role" button and the speech requests members made in easy-Speak (the club manager sends
+ * "take this role" button and the speech requests members made in easySPEAK (the club manager sends
  * that list with its sync). Booking itself is a take_role request, as for every role.
  *
  * @package TM_Meeting_Tools
@@ -91,7 +91,7 @@ class TMMT_Speeches {
 	/**
 	 * Members whose speaker booking for a meeting is still under way.
 	 *
-	 * @param string $es_meeting_id easy-Speak meeting.
+	 * @param string $es_meeting_id easySPEAK meeting.
 	 * @return string[] tm_ids.
 	 */
 	public static function pending( $es_meeting_id ) {
@@ -115,7 +115,7 @@ class TMMT_Speeches {
 	 *
 	 * @param string     $tm_id      Member.
 	 * @param array|null $from       First meeting to look at, null = the next one.
-	 * @param int[]      $full       Meetings easy-Speak already called full.
+	 * @param int[]      $full       Meetings easySPEAK already called full.
 	 * @param int        $not_before Skip meetings starting earlier.
 	 * @return array|null meeting, held (bool), pending (bool, not confirmed yet).
 	 */
@@ -143,7 +143,7 @@ class TMMT_Speeches {
 	 * Whether an agenda slot is a speech slot.
 	 *
 	 * @param int    $meeting_id Meeting.
-	 * @param string $item       easy-Speak role item.
+	 * @param string $item       easySPEAK role item.
 	 * @return bool
 	 */
 	public static function is_speech_slot( $meeting_id, $item ) {
@@ -157,7 +157,7 @@ class TMMT_Speeches {
 
 	/**
 	 * take_role payload of a speech: the club manager picks the free slot. With a speech the member
-	 * requested in easy-Speak, that one is put there, so title and project come with it.
+	 * requested in easySPEAK, that one is put there, so title and project come with it.
 	 *
 	 * @param string $tm_id   Member.
 	 * @param array  $meeting Meeting from target().
@@ -193,7 +193,7 @@ class TMMT_Speeches {
 	}
 
 	/**
-	 * Stores the request list the club manager read from easy-Speak.
+	 * Stores the request list the club manager read from easySPEAK.
 	 *
 	 * @param array[] $speeches speech_id, tm_id, title, project, path, requested_on, preferences (Y-m-d).
 	 * @return int Stored.

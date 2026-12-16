@@ -29,7 +29,7 @@ class TMMT_Admin_Offboarding {
 		return array(
 			1 => array( __( '1. Encourage', 'tm-meeting-tools' ), __( 'The member is marked drifting. The e-mail asks to reach out personally and invite them back.', 'tm-meeting-tools' ) ),
 			2 => array( __( '2. Check in', 'tm-meeting-tools' ), __( 'The e-mail asks for a conversation about the reasons and the options: a break (pause date), coming less often, another club or a supporter role.', 'tm-meeting-tools' ) ),
-			3 => array( __( '3. Inactive', 'tm-meeting-tools' ), __( 'The member is marked inactive. The e-mail asks for a final conversation, a thank-you, staying in touch (with their consent) and keeping the door open, then to set them inactive in easy-Speak.', 'tm-meeting-tools' ) ),
+			3 => array( __( '3. Inactive', 'tm-meeting-tools' ), __( 'The member is marked inactive. The e-mail asks for a final conversation, a thank-you, staying in touch (with their consent) and keeping the door open, then to set them inactive in easySPEAK.', 'tm-meeting-tools' ) ),
 		);
 	}
 
@@ -41,7 +41,7 @@ class TMMT_Admin_Offboarding {
 		$labels   = TMMT_Offboarding_Settings::recipient_labels();
 		?>
 		<h2 id="tmmt-offboarding"><?php esc_html_e( 'Offboarding reminders', 'tm-meeting-tools' ); ?></h2>
-		<p class="description"><?php esc_html_e( 'When a member keeps missing meetings, different board members get reminders to keep the member engaged in the club and to be clear about where their relationship with the club stands. This gives the member a more professional impression and keeps the connection friendly. A meeting counts as missed once officers have closed it in easy-Speak, or 7 days after it.', 'tm-meeting-tools' ); ?></p>
+		<p class="description"><?php esc_html_e( 'When a member keeps missing meetings, different board members get reminders to keep the member engaged in the club and to be clear about where their relationship with the club stands. This gives the member a more professional impression and keeps the connection friendly. A meeting counts as missed once officers have closed it in easySPEAK, or 7 days after it.', 'tm-meeting-tools' ); ?></p>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="tmmt_save_offboarding">
 			<?php wp_nonce_field( 'tmmt_save_offboarding' ); ?>

@@ -1,7 +1,7 @@
 <?php
 /**
  * Club members: name and Toastmasters member ID. The agenda editor picks people from this list.
- * The club manager syncs them from tmclub.eu (easy-Speak); tm_id is the tmclub.eu user ID. Members
+ * The club manager syncs them from tmclub.eu (easySPEAK); tm_id is the tmclub.eu user ID. Members
  * it has not seen for the configured number of days (Settings) are removed.
  *
  * Membership: active, drifting (missed a few meetings), inactive (missed many), paused (until a date) or departed. A sync
@@ -20,13 +20,13 @@ class TMMT_Members {
 	const MEMBERSHIPS = array( 'active', 'drifting', 'inactive', 'paused', 'departed' );
 
 	/**
-	 * Days after which a held meeting counts even when officers never closed it in easy-Speak (the club
+	 * Days after which a held meeting counts even when officers never closed it in easySPEAK (the club
 	 * manager stops looking for the attendance list after the same time).
 	 */
 	const FINAL_AFTER_DAYS = 7;
 
 	/**
-	 * Feature flags: one per outgoing action (e-mails, writes to easy-Speak). All off by default, so a
+	 * Feature flags: one per outgoing action (e-mails, writes to easySPEAK). All off by default, so a
 	 * feature can be tried with one member first and then switched on for more.
 	 */
 	const FLAGS = array( 'email_recap', 'email_first_role', 'email_tm_prep', 'email_speech_missing', 'email_goals', 'email_mentor', 'email_offboarding', 'email_level_complete', 'email_forgot_link', 'take_role' );
@@ -126,7 +126,7 @@ class TMMT_Members {
 
 	/**
 	 * Mentor columns for a mentor picked by Toastmasters ID ('' = none). The name is copied from the
-	 * members list, like the easy-Speak sync stores it.
+	 * members list, like the easySPEAK sync stores it.
 	 *
 	 * @param string $mentor_tm_id Mentor's Toastmasters ID.
 	 * @param string $own_tm_id    The member's own ID (nobody mentors themselves).
@@ -238,8 +238,8 @@ class TMMT_Members {
 	}
 
 	/**
-	 * Replaces all mentors with what easy-Speak has: members not listed have none. This also replaces
-	 * a mentor picked in wp-admin, since easy-Speak is the source of truth. It does not count as seeing anyone.
+	 * Replaces all mentors with what easySPEAK has: members not listed have none. This also replaces
+	 * a mentor picked in wp-admin, since easySPEAK is the source of truth. It does not count as seeing anyone.
 	 *
 	 * @param array[] $mentors List of { tm_id, mentor_tm_id, mentor_name }.
 	 * @return int Members that now have a mentor.
@@ -320,7 +320,7 @@ class TMMT_Members {
 				++$updated;
 			} else {
 				$membership = isset( $person['membership'] ) ? $person['membership'] : '';
-				// A pause needs a date, which easy-Speak does not have.
+				// A pause needs a date, which easySPEAK does not have.
 				$row['membership']       = in_array( $membership, array( 'inactive', 'departed' ), true ) ? $membership : 'active';
 				$row['last_attended_on'] = '' !== $attended ? $attended : current_time( 'Y-m-d' );
 				$wpdb->insert( $table, $row );
@@ -339,7 +339,7 @@ class TMMT_Members {
 	 * Shared by the status (refresh_memberships()) and the reminders (missed_counts()), so they can never
 	 * disagree.
 	 *
-	 * A meeting only counts once its attendance is final: before officers close it in easy-Speak only
+	 * A meeting only counts once its attendance is final: before officers close it in easySPEAK only
 	 * RSVPs and role holders are known, and someone who came without an RSVP would look absent. Final
 	 * means the club manager said so (attendance_final) or the meeting is FINAL_AFTER_DAYS old.
 	 *

@@ -65,7 +65,7 @@ $ok( ! is_wp_error( $up ) && "Line one\nLine two" === $up['description'], 'updat
 $up = $run( 'update-meeting', array( 'meeting_id' => $mid, 'theme' => 'Smoke test' ) );
 $ok( ! is_wp_error( $up ) && "Line one\nLine two" === $up['description'], 'partial update keeps the description' );
 
-// sync-meetings: the description comes from easy-Speak; an empty one keeps what is in WordPress.
+// sync-meetings: the description comes from easySPEAK; an empty one keeps what is in WordPress.
 // An imported meeting far in the past, so no real meeting on that date gets linked.
 $sync = function ( $desc, $hash ) use ( $run ) {
 	return $run( 'sync-meetings', array( 'meetings' => array( array( 'es_meeting_id' => 'smoke-desc', 'date' => '1990-01-01', 'source' => 'imported', 'description' => $desc, 'hash' => $hash ) ) ) );
@@ -428,7 +428,7 @@ $sync_one = static function ( $extra ) use ( $run ) {
 };
 $sync_one( array( 'membership' => 'departed' ) );
 $ms = current( array_filter( TMMT_Members::all(), static fn( $m ) => 'smoke-ms' === $m['tm_id'] ) )['id'];
-$ok( 'departed' === $find( $ms )['membership'], 'new synced member takes the easy-Speak membership' );
+$ok( 'departed' === $find( $ms )['membership'], 'new synced member takes the easySPEAK membership' );
 $sync_one( array( 'membership' => 'active' ) );
 $ok( 'departed' === $find( $ms )['membership'], 'later syncs keep the membership' );
 $base = array( 'name' => 'Smoke Membership', 'tm_id' => 'smoke-ms' );
